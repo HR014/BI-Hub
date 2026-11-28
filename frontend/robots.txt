@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Allow: /index.html
+Allow: /shared/Malgudi_Cranes_Brochure.pdf
+
+Disallow: /leads.html
+Disallow: /sales.html
+Disallow: /projects.html
+Disallow: /services.html
+Disallow: /design.html
+Disallow: /accounts.html
+Disallow: /login.html
+Disallow: /api/
+
+Sitemap: https://www.malgudicranes.com/sitemap.xml

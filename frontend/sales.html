@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
+<title>MCE Sales Dashboard — Malgudi Hub</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared/style.css">
+  <style>
+    .hide-amt .kpi-amt,
+    .hide-amt #kpi-revenue,
+    .hide-amt #kpi-gross,
+    .hide-amt #kpi-avg,
+    .hide-amt #kpi-combined,
+    .hide-amt #kpi-target,
+    .hide-amt #kpi-gap,
+    .hide-amt #kpi-monthly-pending-value {
+      filter: blur(6px);
+      user-select: none;
+      pointer-events: none;
+      transition: filter 0.3s ease;
+    }
+    .sales-ent-row{display:flex;gap:5px;}
+    .filter-bar .btn-sm.blue[onclick="exportPDF()"]{display:none;}
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body onload="initSalesHub()">
+  <header class="header">
+    <div class="hdr-brand">
+      <div class="hdr-logo" style="background:#fff;border-radius:8px;padding:3px 6px;height:40px;width:auto;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.18);"><img src="shared/malgudi_logo.jpg" alt="Malgudi Cranes" style="height:32px;width:auto;object-fit:contain;display:block;"></div>
+      <div>
+        <div class="hdr-name">Sales</div>
+        <div class="hdr-sub">Malgudi Cranes BI Hub</div>
+      </div>
+    </div>
+    <nav class="hdr-nav" id="mainNav"></nav>
+    <div class="hdr-right">
+      <span id="syncStatus" style="font-size:.75rem;display:flex;align-items:center;gap:5px;"></span>
+      <div class="refresh-bar"><span class="pulse"></span>Syncing in <span id="cdown">30</span>s</div>
+      <button class="btn-sm green" onclick="exportPDF()">Export PDF</button>
+      <button class="btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+      <div class="user-pill" onclick="doLogout()">
+        <div class="user-av" id="userAv">A</div>
+        <div class="user-nm" id="userNm">Admin</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- FILTERS -->
+  <div class="filter-bar">
+      <div class="fg">
+        <label>Entity</label>
+        <div class="sales-ent-row">
+          <button class="btn-sm active sales-ent-btn" data-ent="mce" onclick="switchSalesEntity('mce')">MCE</button>
+          <button class="btn-sm sales-ent-btn" data-ent="ma" onclick="switchSalesEntity('ma')">MA</button>
+          <button class="btn-sm sales-ent-btn" data-ent="combined" onclick="switchSalesEntity('combined')">Combined</button>
+        </div>
+      </div>
+      <div class="fg"><label>From</label><input type="date" id="filter-from"></div>
+      <div class="fg"><label>To</label><input type="date" id="filter-to"></div>
+      <div class="fg"><label>FY</label><select id="filter-fy" onchange="switchFY(this.value)"></select></div>
+      <div class="fg"><label>Product</label><select id="filter-product"><option value="">All Products</option></select></div>
+      <div class="fg"><label>PO Search</label><input type="text" id="filter-po" placeholder="Search PO No..."></div>
+      <div class="fg"><label>Customer</label><select id="filter-customer"><option value="">All Customers</option></select></div>
+      <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
+      <button class="btn-sm blue" onclick="exportPDF()" style="margin-left:auto">📊 Export PDF</button>
+    </div>
+
+  <main class="main anim" id="salesReport">
+    <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+      <label style="display:flex; align-items:center; gap:8px; font-size:0.75rem; color:var(--txt2); cursor:pointer; background:var(--s1); padding:6px 12px; border-radius:6px; border:1px solid var(--bdr);">
+        <input type="checkbox" id="amtToggle" onchange="toggleSalesPrivacy(this.checked)"> Privacy Mode (Hide Amounts)
+      </label>
+    </div>
+
+    <!-- KPI GRID -->
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--kc:var(--blue)">
+        <div class="kpi-ico">💰</div>
+        <div class="kpi-meta"><span class="kpi-lbl">Basic Value (Excl. GST)</span></div>
+        <div class="kpi-val" id="kpi-revenue">—</div>
+        <div class="kpi-sub" id="kpi-revenue-exact">—</div>
+      </div>
+      <div class="kpi-card" style="--kc:var(--teal)">
+        <div class="kpi-ico">📊</div>
+        <div class="kpi-meta"><span class="kpi-lbl">Gross Total (With GST)</span></div>
+        <div class="kpi-val" id="kpi-gross">—</div>
+        <div class="kpi-sub" id="kpi-gross-exact">—</div>
+      </div>
+      <div class="kpi-card" style="--kc:var(--purple)">
+        <div class="kpi-ico">🧾</div>
+        <div class="kpi-meta"><span class="kpi-lbl">Total Invoices</span></div>
+        <div class="kpi-val" id="kpi-orders">—</div>
+        <div class="kpi-sub">Sales transactions</div>
+      </div>
+      <div class="kpi-card" style="--kc:var(--orange)">
+        <div class="kpi-ico">📈</div>
+        <div class="kpi-meta"><span class="kpi-lbl">Avg Invoice Value (Basic)</span></div>
+        <div class="kpi-val" id="kpi-avg">—</div>
+        <div class="kpi-sub" id="kpi-avg-exact">—</div>
+      </div>
+      <div class="kpi-card" id="kpi-combined-card" style="--kc:var(--indigo)">
+        <div class="kpi-ico">🤝</div>
+        <div class="kpi-meta"><span class="kpi-lbl">Combined Sales Value</span></div>
+        <div class="kpi-val" id="kpi-combined">—</div>
+        <div class="kpi-sub" id="kpi-combined-exact">MCE + MA this FY</div>
+      </div>
+      <div class="kpi-card span2" id="kpi-target-card" style="--kc:var(--amber); display:none;">
+        <div class="kpi-ico">🎯</div>
+        <div class="kpi-meta"><span class="kpi-lbl">FY Target</span></div>
+        <div class="kpi-val" id="kpi-target">—</div>
+        <div class="kpi-sub" id="kpi-target-exact">Set target in Excel</div>
+      </div>
+      <div class="kpi-card" id="kpi-gap-card" style="--kc:var(--red)">
+        <div class="kpi-ico">⚠️</div>
+        <div class="kpi-meta"><span class="kpi-lbl">Shortfall</span></div>
+        <div class="kpi-val" id="kpi-gap">—</div>
+        <div class="kpi-sub" id="kpi-gap-exact">Gap vs target</div>
+      </div>
+      <div class="kpi-card" id="kpi-monthly-pending" style="--kc:var(--rose); display:none">
+        <div class="kpi-ico">⏳</div>
+        <div class="kpi-meta"><span class="kpi-lbl">Current Month Pending</span></div>
+        <div class="kpi-val" id="kpi-monthly-pending-value">—</div>
+        <div class="kpi-sub" id="kpi-monthly-pending-sub">To reach monthly target</div>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div id="combined-dashboard-section" style="display:none">
+      <div class="sec-title">Entity Comparison</div>
+      <div class="row row-3">
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">MCE vs MA Revenue</div></div>
+          <div class="chart-box h220"><canvas id="chart-entity-compare"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">Growth Analytics</div></div>
+          <div class="chart-box h220"><canvas id="chart-growth"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">Business Insights</div></div>
+          <div id="insights-body" style="padding:15px; font-size:0.85rem; display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row row-2">
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">Monthly Revenue Trend</div></div>
+        <div class="chart-box h260"><canvas id="chart-monthly"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">Product Category Mix</div></div>
+        <div class="chart-box h260"><canvas id="chart-product-pie"></canvas></div>
+      </div>
+    </div>
+
+    <div class="row row-2">
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">Top 10 Customers by Revenue</div></div>
+        <div class="chart-box h260"><canvas id="chart-customers"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">GST Distribution (Interstate vs Local)</div></div>
+        <div class="chart-box h260"><canvas id="chart-gst-pie"></canvas></div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="sec-title">Sales Register</div>
+    <div class="tbl-card">
+      <div class="tbl-top">
+        <input type="text" id="txn-search" class="tbl-search" placeholder="Search Invoice, PO or Customer...">
+        <div class="refresh-bar">Showing <span id="txn-search-count">0</span> / <span id="txn-count">0</span></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortTable('Date')" style="cursor:pointer">Date ↕</th>
+              <th onclick="sortTable('InvoiceNo')" style="cursor:pointer">Invoice ↕</th>
+              <th onclick="sortTable('PO')" style="cursor:pointer">PO No ↕</th>
+              <th onclick="sortTable('Customer')" style="cursor:pointer">Customer ↕</th>
+              <th onclick="sortTable('Product')" style="cursor:pointer">Product ↕</th>
+              <th onclick="sortTable('QTY')" style="cursor:pointer; text-align:center">Qty ↕</th>
+              <th onclick="sortTable('Revenue')" style="cursor:pointer; text-align:right">Revenue ↕</th>
+              <th onclick="sortTable('GrossTotal')" style="cursor:pointer; text-align:right">Gross ↕</th>
+              <th onclick="sortTable('TotalGST')" style="cursor:pointer; text-align:right">GST ↕</th>
+            </tr>
+          </thead>
+          <tbody id="txn-body"></tbody>
+        </table>
+      </div>
+      <div class="tbl-pag">
+        <button class="btn-pg" id="prev-page">← Previous</button>
+        <select id="page-size" class="btn-pg"><option value="25">25 per page</option><option value="50">50 per page</option></select>
+        <button class="btn-pg" id="next-page">Next →</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="shared/nav.js"></script>
+  <script src="sales_mce_ma.js"></script>
+  <script>
+    function initSalesHub() { buildNav('sales'); initTheme(); initSalesMceMa(); }
+    function toggleSalesPrivacy(hide) {
+      const report = document.getElementById('salesReport');
+      if (report) report.classList.toggle('hide-amt', hide);
+    }
+    async function exportPDF() {
+      const report = document.getElementById('salesReport');
+      if (!report || typeof html2canvas === 'undefined' || !window.jspdf) {
+        alert('PDF export library not loaded');
+        return;
+      }
+      const canvas = await html2canvas(report, {
+        scale: 2,
+        backgroundColor: getComputedStyle(document.body).backgroundColor
+      });
+      const img = canvas.toDataURL('image/png');
+      const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgH = canvas.height * pageW / canvas.width;
+      let y = 0;
+      pdf.addImage(img, 'PNG', 0, y, pageW, imgH);
+      for (let remaining = imgH - pageH; remaining > 0; remaining -= pageH) {
+        y -= pageH;
+        pdf.addPage();
+        pdf.addImage(img, 'PNG', 0, y, pageW, imgH);
+      }
+      pdf.save(`MalgudiSales_${new Date().toISOString().slice(0,10)}.pdf`);
+    }
+  </script>
+</body>
+</html>

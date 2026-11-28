@@ -1,0 +1,114 @@
+[
+  {
+    "id": "carlstahl_cert",
+    "title": "Carl Stahl Craftsman Channel Partner Certificate (2026–27)",
+    "category": "Certificate & Partnership",
+    "file": "shared/carlstahl_certificate_2026_27.jpg",
+    "visible": true
+  },
+  {
+    "id": "leadership_award",
+    "title": "Leadership & Carl Stahl Award Photo",
+    "category": "Leadership",
+    "file": "shared/leadership_award.jpg",
+    "visible": true
+  },
+  {
+    "id": "hero_1",
+    "title": "Hero Slide 1 — Double Girder EOT Crane",
+    "category": "Hero Slider",
+    "file": "shared/overhead_crane.jpg",
+    "visible": true
+  },
+  {
+    "id": "hero_2",
+    "title": "Hero Slide 2 — Gantry & Goliath Crane",
+    "category": "Hero Slider",
+    "file": "shared/gantry_crane.jpg",
+    "visible": true
+  },
+  {
+    "id": "hero_3",
+    "title": "Hero Slide 3 — Workstation Jib Crane",
+    "category": "Hero Slider",
+    "file": "shared/jib_crane.jpg",
+    "visible": true
+  },
+  {
+    "id": "hero_4",
+    "title": "Hero Slide 4 — Semi-Goliath / Factory Bay",
+    "category": "Hero Slider",
+    "file": "shared/factory_crane.jpg",
+    "visible": true
+  },
+  {
+    "id": "cat_dg",
+    "title": "Catalog Card 1 — Double Girder EOT",
+    "category": "Product Catalog",
+    "file": "shared/overhead_crane.jpg",
+    "visible": true
+  },
+  {
+    "id": "cat_sg",
+    "title": "Catalog Card 2 — Single Girder EOT",
+    "category": "Product Catalog",
+    "file": "shared/single_girder_crane.jpg",
+    "visible": true
+  },
+  {
+    "id": "cat_gantry",
+    "title": "Catalog Card 3 — Gantry & Semi-Gantry",
+    "category": "Product Catalog",
+    "file": "shared/gantry_crane.jpg",
+    "visible": true
+  },
+  {
+    "id": "cat_jib",
+    "title": "Catalog Card 4 — Jib Cranes",
+    "category": "Product Catalog",
+    "file": "shared/jib_crane.jpg",
+    "visible": true
+  },
+  {
+    "id": "hoist_1",
+    "title": "Hoist Slide 1 — Malgudi SWL-5T Wire Rope Hoist",
+    "category": "Hoist Slider",
+    "file": "shared/hoists/malgudi_swl5t_hoist.jpg",
+    "visible": true
+  },
+  {
+    "id": "hoist_2",
+    "title": "Hoist Slide 2 — Carl Stahl Chain Hoist",
+    "category": "Hoist Slider",
+    "file": "shared/hoists/carlstahl_chain_hoist.jpg",
+    "visible": true
+  },
+  {
+    "id": "hoist_3",
+    "title": "Hoist Slide 3 — Carl Stahl ST Wire Rope Hoist",
+    "category": "Hoist Slider",
+    "file": "shared/hoists/carlstahl_st_wire_rope.jpg",
+    "visible": true
+  },
+  {
+    "id": "hoist_4",
+    "title": "Hoist Slide 4 — Malgudi Double Girder Crab",
+    "category": "Hoist Slider",
+    "file": "shared/hoists/malgudi_dg_crab.jpg",
+    "visible": true
+  },
+  {
+    "id": "hoist_5",
+    "title": "Hoist Slide 5 — Carl Stahl ST Double Girder Trolley",
+    "category": "Hoist Slider",
+    "file": "shared/hoists/carlstahl_double_girder_trolley.jpg",
+    "visible": true
+  },
+  {
+    "id": "hoist_6",
+    "title": "Hoist Slide 6 — Carl Stahl Twin Chain Hoist",
+    "category": "Hoist Slider",
+    "file": "shared/hoists/carlstahl_twin_hoist.jpg",
+    "visible": true
+  }
+]

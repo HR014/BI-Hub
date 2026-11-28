@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+
+# Environment & Secrets
+.env
+backend/.env
+
+# Sensitive & Large Local Data (Synced via OneDrive / Private)
+backend/data/compliance_docs/
+backend/data/backups/
+backend/data/*.xlsx
+backend/data/*.pptx
+backend/data/*.docx
+~$*
+
+# Logs & OS Files
+*.log
+.DS_Store
+Thumbs.db

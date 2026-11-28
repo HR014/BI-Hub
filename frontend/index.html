@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
+
+<meta name="description" content="Malgudi Cranes and Equipments Pvt. Ltd. (Estd. 2003, Pune) — ISO 9001:2015 certified manufacturer of EOT Cranes (1T-200T), Gantry & Goliath Cranes, Jib Cranes, KBK Light Crane Systems & Carl Stahl Craftsman Electric Hoists.">
+<meta name="keywords" content="Malgudi Cranes, EOT Crane Manufacturer Pune, Double Girder EOT Crane, Single Girder EOT Crane, Gantry Crane, Jib Crane, Wire Rope Hoist, Chain Hoist, Carl Stahl Craftsman Partner, Material Handling Equipment India">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://www.malgudicranes.com/">
+
+<!-- Open Graph / WhatsApp / LinkedIn Preview -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Malgudi Cranes & Equipments Pvt. Ltd.">
+<meta property="og:title" content="Malgudi Cranes & Equipments Pvt. Ltd. — We Build to Lift, Design to Last">
+<meta property="og:description" content="ISO 9001:2015 certified manufacturer of EOT Cranes, Goliath & Gantry Cranes, Jib Cranes, Light Crane Systems & Electric Hoists in Bhosari, Pune. 2,300+ cranes installed across India.">
+<meta property="og:url" content="https://www.malgudicranes.com/">
+<meta property="og:image" content="https://www.malgudicranes.com/shared/malgudi_logo.jpg">
+<meta property="og:image:alt" content="Malgudi Cranes and Equipments Pvt. Ltd. Logo">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Malgudi Cranes & Equipments Pvt. Ltd. — Industrial Crane Manufacturer">
+<meta name="twitter:description" content="Precision-engineered EOT, Gantry, Jib Cranes & Electric Hoists since 2003. Authorized Carl Stahl Craftsman Channel Partner.">
+<meta name="twitter:image" content="https://www.malgudicranes.com/shared/malgudi_logo.jpg">
+
+<title>Home — Malgudi Cranes & Equipments Pvt Ltd</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/style.css?v=20261128b">
+<link rel="stylesheet" href="shared/home.css?v=20261128b">
+</head>
+<body>
+<script src="shared/nav.js?v=20261128b"></script>
+<script>initTheme();</script>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="hdr-brand">
+    <div class="hdr-logo" style="background:#fff;border-radius:8px;padding:3px 6px;height:40px;width:auto;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.18);">
+      <img src="shared/malgudi_logo.jpg" alt="Malgudi Cranes" style="height:32px;width:auto;object-fit:contain;display:block;">
+    </div>
+    <div>
+      <div class="hdr-name">Malgudi Cranes & Equipments Pvt Ltd</div>
+      <div class="hdr-sub">We Build to Lift, Design to Last</div>
+    </div>
+  </div>
+  <nav class="hdr-nav" id="mainNav"></nav>
+  <div class="hdr-right" id="hdrRight">
+    <div class="refresh-bar"><span class="pulse"></span> Live · <span id="cdown">30</span>s</div>
+    <button class="btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    <div class="auth-btns-group" id="authBtnsGroup" style="display:flex;">
+      <button class="btn-auth btn-auth-signin" onclick="openAuthModal('login')">🔑 Sign In</button>
+      <button class="btn-auth btn-auth-signup" onclick="openAuthModal('signup')">✨ Sign Up</button>
+    </div>
+    <div class="user-pill" id="userPill" onclick="doLogout()" style="display:none;" title="Click to Sign Out">
+      <div class="user-av" id="userAv">A</div>
+      <span id="userNm">admin</span>
+    </div>
+  </div>
+</header>
+<!-- CUSTOMER WELCOME BANNER -->
+<div class="customer-welcome-strip" id="customerWelcomeStrip" style="background:linear-gradient(90deg,rgba(220,38,38,.08),rgba(245,158,11,.08),rgba(59,130,246,.08));border-bottom:1px solid var(--bdr);padding:10px 28px;display:flex;align-items:center;justify-content:space-between;font-size:0.83rem;gap:12px;flex-wrap:wrap;">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span style="font-size:1.1rem;">👋</span>
+    <span><strong>Welcome to Malgudi Cranes & Equipments!</strong> India's trusted manufacturer of EOT, Gantry, and Jib Cranes. Request quotation or sign in for BI Hub.</span>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <button onclick="openCustomerRfqModal()" class="btn-sm" style="background:var(--blue);color:#fff;border:none;font-weight:700;padding:6px 14px;">📝 Request a Quote</button>
+    <button onclick="openAuthModal('login')" class="btn-sm" style="background:var(--s2);color:var(--txt);border:1px solid var(--bdr2);padding:6px 12px;">🔑 Staff Sign In</button>
+  </div>
+</div>
+
+<div class="filter-bar" id="staffFilterBar" style="display:none;">
+  <div class="fg"><label>📅 From</label><input type="date" id="fFrom" onchange="applyFilters()"></div>
+  <div class="fg"><label>To</label><input type="date" id="fTo" onchange="applyFilters()"></div>
+  <div class="fg"><label>🗺 State</label><select id="fState" onchange="applyFilters()"><option value="">All</option></select></div>
+  <div class="fg"><label>📦 Product</label><select id="fProd" onchange="applyFilters()"><option value="">All</option></select></div>
+  <div class="fg"><label>👤 Owner</label><select id="fOwner" onchange="applyFilters()"><option value="">All</option></select></div>
+  <div class="fg"><label>📡 Source</label><select id="fSrc" onchange="applyFilters()"><option value="">All</option></select></div>
+  <div class="fg"><label>🔁 Status</label><select id="fStatus" onchange="applyFilters()"><option value="">All</option></select></div>
+  <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
+</div>
+
+<main class="main">
+
+
+
+  <!-- HERO SLIDER -->
+  <div class="hero anim">
+    <div class="hero-slides" id="heroSlides">
+
+      <!-- SLIDE 1 — EOT Cranes -->
+      <div class="hero-slide">
+        <div class="slide-bg slide-bg-1">
+          <div class="slide-crane-art">
+            <svg viewBox="0 0 600 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax meet">
+              <!-- EOT Bridge Crane Silhouette -->
+              <g fill="white" opacity="0.9">
+                <!-- Main bridge girder -->
+                <rect x="30" y="140" width="540" height="22" rx="3"/>
+                <!-- End truck left -->
+                <rect x="20" y="162" width="80" height="16" rx="2"/>
+                <rect x="25" y="178" width="15" height="30" rx="2"/>
+                <rect x="55" y="178" width="15" height="30" rx="2"/>
+                <circle cx="32" cy="210" r="10" fill="none" stroke="white" stroke-width="3"/>
+                <circle cx="32" cy="210" r="4"/>
+                <circle cx="62" cy="210" r="10" fill="none" stroke="white" stroke-width="3"/>
+                <circle cx="62" cy="210" r="4"/>
+                <!-- End truck right -->
+                <rect x="500" y="162" width="80" height="16" rx="2"/>
+                <rect x="505" y="178" width="15" height="30" rx="2"/>
+                <rect x="535" y="178" width="15" height="30" rx="2"/>
+                <circle cx="512" cy="210" r="10" fill="none" stroke="white" stroke-width="3"/>
+                <circle cx="512" cy="210" r="4"/>
+                <circle cx="542" cy="210" r="10" fill="none" stroke="white" stroke-width="3"/>
+                <circle cx="542" cy="210" r="4"/>
+                <!-- Cross girder -->
+                <rect x="275" y="130" width="18" height="32" rx="2"/>
+                <!-- Crab/trolley -->
+                <rect x="240" y="162" width="100" height="20" rx="3"/>
+                <rect x="255" y="182" width="18" height="8" rx="2"/>
+                <rect x="307" y="182" width="18" height="8" rx="2"/>
+                <!-- Hoist unit -->
+                <rect x="265" y="190" width="60" height="35" rx="4"/>
+                <line x1="295" y1="225" x2="295" y2="320" stroke="white" stroke-width="3"/>
+                <!-- Hook assembly -->
+                <path d="M280 320 Q280 345 295 345 Q310 345 310 320" fill="none" stroke="white" stroke-width="3"/>
+                <path d="M295 345 Q295 360 285 360" fill="none" stroke="white" stroke-width="3.5"/>
+                <!-- Rails -->
+                <rect x="0" y="220" width="600" height="8" rx="2"/>
+                <!-- Structure columns -->
+                <rect x="20" y="230" width="12" height="270" rx="2"/>
+                <rect x="568" y="230" width="12" height="270" rx="2"/>
+                <!-- Diagonal bracing -->
+                <line x1="32" y1="230" x2="75" y2="340" stroke="white" stroke-width="2"/>
+                <line x1="32" y1="290" x2="75" y2="400" stroke="white" stroke-width="2"/>
+                <line x1="580" y1="230" x2="537" y2="340" stroke="white" stroke-width="2"/>
+                <line x1="580" y1="290" x2="537" y2="400" stroke="white" stroke-width="2"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-overlay"></div>
+        <div class="slide-content">
+          <div class="slide-tag" style="background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.4);color:#93c5fd;">🏆 India's Trusted Crane Manufacturer</div>
+          <div class="slide-title">
+            <span>Electric Overhead</span>
+            <span style="background:linear-gradient(135deg,#3b82f6,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Travelling Cranes</span>
+          </div>
+          <div class="slide-desc">Precision-engineered EOT cranes from 1T to 200T capacity. Custom-built for steel plants, automobile industries, and heavy engineering workshops across India.</div>
+          <div class="slide-btns">
+            <button onclick="openCustomerRfqModal('Electric Overhead Travelling (EOT) Crane')" class="btn-pri" style="background:#3b82f6;">📝 Request a Quote →</button>
+            <a href="leads.html" class="btn-sec staff-hero-btn">📋 Lead Tracker</a>
+            <a href="sales.html" class="btn-sec staff-hero-btn">💹 Sales Hub</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 2 — Gantry Cranes -->
+      <div class="hero-slide">
+        <div class="slide-bg slide-bg-2">
+          <div class="slide-crane-art">
+            <svg viewBox="0 0 600 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax meet">
+              <!-- Gantry Crane Silhouette -->
+              <g fill="white" opacity="0.9">
+                <!-- Main girder top -->
+                <rect x="40" y="100" width="520" height="24" rx="3"/>
+                <!-- Left leg -->
+                <rect x="40" y="124" width="25" height="280" rx="3"/>
+                <!-- Right leg -->
+                <rect x="535" y="124" width="25" height="280" rx="3"/>
+                <!-- Left leg diagonal brace -->
+                <line x1="40" y1="200" x2="80" y2="404" stroke="white" stroke-width="3"/>
+                <!-- Right leg diagonal brace -->
+                <line x1="560" y1="200" x2="520" y2="404" stroke="white" stroke-width="3"/>
+                <!-- Left base -->
+                <rect x="20" y="400" width="80" height="12" rx="3"/>
+                <circle cx="35" cy="416" r="8" fill="none" stroke="white" stroke-width="2.5"/>
+                <circle cx="85" cy="416" r="8" fill="none" stroke="white" stroke-width="2.5"/>
+                <!-- Right base -->
+                <rect x="500" y="400" width="80" height="12" rx="3"/>
+                <circle cx="515" cy="416" r="8" fill="none" stroke="white" stroke-width="2.5"/>
+                <circle cx="565" cy="416" r="8" fill="none" stroke="white" stroke-width="2.5"/>
+                <!-- Trolley -->
+                <rect x="220" y="124" width="120" height="18" rx="3"/>
+                <rect x="245" y="142" width="18" height="8" rx="2"/>
+                <rect x="297" y="142" width="18" height="8" rx="2"/>
+                <!-- Hoist -->
+                <rect x="255" y="150" width="50" height="30" rx="4"/>
+                <line x1="280" y1="180" x2="280" y2="290" stroke="white" stroke-width="3"/>
+                <!-- Hook -->
+                <path d="M265 290 Q265 315 280 315 Q295 315 295 290" fill="none" stroke="white" stroke-width="3"/>
+                <path d="M280 315 Q280 328 270 328" fill="none" stroke="white" stroke-width="3.5"/>
+                <!-- Ground rail -->
+                <rect x="0" y="424" width="600" height="6" rx="2"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-overlay" style="background:linear-gradient(to right,rgba(10,32,24,.92) 0%,rgba(10,32,24,.65) 55%,rgba(10,32,24,.15) 100%)"></div>
+        <div class="slide-content">
+          <div class="slide-tag" style="background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.4);color:#6ee7b7;">⚙️ Heavy Duty Solutions</div>
+          <div class="slide-title">
+            <span>Gantry &</span>
+            <span style="background:linear-gradient(135deg,#10b981,#14b8a6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Semi-Gantry Cranes</span>
+          </div>
+          <div class="slide-desc">Versatile gantry systems for outdoor yards, warehouses, and open-bay workshops. Available in single and double girder configurations with spans up to 40M.</div>
+          <div class="slide-btns">
+            <button onclick="openCustomerRfqModal('Gantry / Semi-Gantry Crane')" class="btn-pri" style="background:var(--green);">📝 Inquire Gantry Crane →</button>
+            <a href="projects.html" class="btn-sec staff-hero-btn">🔧 View Projects</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 3 — Jib & Hoist -->
+      <div class="hero-slide">
+        <div class="slide-bg slide-bg-3">
+          <div class="slide-crane-art">
+            <svg viewBox="0 0 600 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax meet">
+              <!-- Jib Crane Silhouette -->
+              <g fill="white" opacity="0.9">
+                <!-- Vertical mast/column -->
+                <rect x="180" y="60" width="30" height="380" rx="4"/>
+                <!-- Jib arm -->
+                <rect x="210" y="100" width="320" height="20" rx="3"/>
+                <!-- Jib tie rod (diagonal) -->
+                <line x1="195" y1="75" x2="530" y2="110" stroke="white" stroke-width="3"/>
+                <!-- Trolley on jib -->
+                <rect x="360" y="120" width="70" height="16" rx="3"/>
+                <rect x="370" y="136" width="14" height="8" rx="2"/>
+                <rect x="406" y="136" width="14" height="8" rx="2"/>
+                <!-- Hoist unit -->
+                <rect x="375" y="144" width="40" height="28" rx="4"/>
+                <line x1="395" y1="172" x2="395" y2="300" stroke="white" stroke-width="3"/>
+                <!-- Hook -->
+                <path d="M383 300 Q383 322 395 322 Q407 322 407 300" fill="none" stroke="white" stroke-width="3"/>
+                <path d="M395 322 Q395 334 386 334" fill="none" stroke="white" stroke-width="3.5"/>
+                <!-- Column base plate -->
+                <rect x="155" y="440" width="80" height="14" rx="3"/>
+                <!-- Anchor bolts -->
+                <rect x="163" y="454" width="6" height="16" rx="2"/>
+                <rect x="175" y="454" width="6" height="16" rx="2"/>
+                <rect x="209" y="454" width="6" height="16" rx="2"/>
+                <rect x="221" y="454" width="6" height="16" rx="2"/>
+                <!-- Wall bracket (simplified) -->
+                <rect x="130" y="80" width="50" height="16" rx="3"/>
+                <rect x="130" y="200" width="50" height="16" rx="3"/>
+                <line x1="130" y1="96" x2="150" y2="200" stroke="white" stroke-width="2.5"/>
+                <line x1="130" y1="216" x2="160" y2="300" stroke="white" stroke-width="2.5"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-overlay" style="background:linear-gradient(to right,rgba(14,8,28,.92) 0%,rgba(14,8,28,.65) 55%,rgba(14,8,28,.15) 100%)"></div>
+        <div class="slide-content">
+          <div class="slide-tag" style="background:rgba(168,85,247,.15);border-color:rgba(168,85,247,.4);color:#d8b4fe;">📐 Compact Lifting Solutions</div>
+          <div class="slide-title">
+            <span>Jib Cranes &</span>
+            <span style="background:linear-gradient(135deg,#a855f7,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Electric Hoists</span>
+          </div>
+          <div class="slide-desc">Space-efficient jib cranes for workstations, pillar-mounted configurations, and wall-bracket types. Wire rope and chain hoists for every application.</div>
+          <div class="slide-btns">
+            <button onclick="openCustomerRfqModal('Jib Crane / Electric Hoist')" class="btn-pri" style="background:var(--purple);">📝 Inquire Jib Cranes →</button>
+            <a href="services.html" class="btn-sec staff-hero-btn">⚙️ Services Dashboard</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 4 — Company Overview -->
+      <div class="hero-slide">
+        <div class="slide-bg slide-bg-4">
+          <div class="slide-crane-art">
+            <svg viewBox="0 0 600 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax meet">
+              <!-- Factory / plant silhouette with multiple cranes -->
+              <g fill="white" opacity="0.85">
+                <!-- Factory building outline -->
+                <rect x="30" y="320" width="540" height="130" rx="0"/>
+                <rect x="30" y="320" width="540" height="130" fill="none" stroke="white" stroke-width="2"/>
+                <!-- Windows -->
+                <rect x="60" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <rect x="110" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <rect x="160" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <rect x="380" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <rect x="430" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <rect x="480" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <!-- Chimney stacks -->
+                <rect x="230" y="260" width="20" height="60" rx="3"/>
+                <rect x="280" y="240" width="20" height="80" rx="3"/>
+                <rect x="330" y="255" width="20" height="65" rx="3"/>
+                <!-- Mini EOT on top of factory -->
+                <!-- Rail on factory roof -->
+                <rect x="40" y="316" width="520" height="6" rx="2"/>
+                <!-- Crane on top -->
+                <rect x="50" y="280" width="250" height="16" rx="2"/>
+                <rect x="50" y="268" width="12" height="48" rx="2"/>
+                <rect x="288" y="268" width="12" height="48" rx="2"/>
+                <rect x="140" y="296" width="60" height="14" rx="2"/>
+                <line x1="170" y1="310" x2="170" y2="340" stroke="white" stroke-width="2"/>
+                <path d="M160 340 Q160 352 170 352 Q180 352 180 340" fill="none" stroke="white" stroke-width="2"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-overlay" style="background:linear-gradient(to right,rgba(15,10,0,.92) 0%,rgba(15,10,0,.65) 55%,rgba(15,10,0,.15) 100%)"></div>
+        <div class="slide-content">
+          <div class="slide-tag" style="background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);color:#fcd34d;">🏗️ Est. Since Decades</div>
+          <div class="slide-title">
+            <span>Malgudi Cranes &</span>
+            <span style="background:linear-gradient(135deg,#f59e0b,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Equipments Pvt Ltd</span>
+          </div>
+          <div class="slide-desc">A complete material handling solutions company — design, manufacture, supply, erection, and annual maintenance of industrial cranes across India.</div>
+          <div class="slide-btns">
+            <button onclick="openCustomerRfqModal('Custom Industrial Crane Solution')" class="btn-pri" style="background:var(--amber);color:#000;">📝 Get Custom Proposal →</button>
+            <a href="leads.html" class="btn-sec staff-hero-btn">📋 Full BI Hub</a>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /hero-slides -->
+
+    <!-- CONTROLS -->
+    <div class="slide-dots" id="slideDots">
+      <div class="sdot active" onclick="goSlide(0)"></div>
+      <div class="sdot" onclick="goSlide(1)"></div>
+      <div class="sdot" onclick="goSlide(2)"></div>
+      <div class="sdot" onclick="goSlide(3)"></div>
+    </div>
+    <div class="slide-arrows">
+      <div class="sarrow" onclick="prevSlide()">‹</div>
+      <div class="sarrow" onclick="nextSlide()">›</div>
+    </div>
+    <div class="slide-counter"><span id="slideNum">1</span> / 4</div>
+    <div class="slide-progress" id="slideProgress"></div>
+  </div><!-- /hero -->
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- CUSTOMER PUBLIC VIEW: VISIBLE TO ALL GUESTS & CUSTOMERS          -->
+  <!-- ZERO CONFIDENTIAL BUSINESS DATA LOADED OR EXPOSED               -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <div id="customerPublicView">
+
+    <!-- 1. PUBLIC CAPABILITY & ENGINEERING METRICS (REPLACES FINANCIAL KPIS) -->
+    <div class="pub-cap-strip">
+      <div class="strip-card anim pub-cap-card" style="cursor:default;">
+        <div class="strip-ico" style="background:rgba(59,130,246,.15);">🏗️</div>
+        <div>
+          <div class="strip-val" style="color:#60a5fa;">1T – 200T</div>
+          <div class="strip-lbl">Lifting Capacity Range</div>
+          <div class="strip-delta" style="color:var(--txt3);">Custom Built Girders</div>
+        </div>
+      </div>
+      <div class="strip-card anim pub-cap-card" style="cursor:default;">
+        <div class="strip-ico" style="background:rgba(16,185,129,.15);">📏</div>
+        <div>
+          <div class="strip-val" style="color:#34d399;">Up to 40M</div>
+          <div class="strip-lbl">Span Coverage</div>
+          <div class="strip-delta" style="color:var(--txt3);">Single & Double Girder</div>
+        </div>
+      </div>
+      <div class="strip-card anim pub-cap-card" style="cursor:default;">
+        <div class="strip-ico" style="background:rgba(245,158,11,.15);">🏭</div>
+        <div>
+          <div class="strip-val" style="color:#fbbf24;">2,300+</div>
+          <div class="strip-lbl">Cranes Installed Across India</div>
+          <div class="strip-delta" style="color:var(--txt3);">Pan-India Operations</div>
+        </div>
+      </div>
+      <div class="strip-card anim pub-cap-card" style="cursor:default;">
+        <div class="strip-ico" style="background:rgba(168,85,247,.15);">🛡️</div>
+        <div>
+          <div class="strip-val" style="color:#c084fc;">400+</div>
+          <div class="strip-lbl">Satisfied Industrial Clients</div>
+          <div class="strip-delta" style="color:var(--txt3);">IS:3177 · IS:807 · FEM</div>
+        </div>
+      </div>
+      <div class="strip-card anim pub-cap-card" style="cursor:default;">
+        <div class="strip-ico" style="background:rgba(6,182,212,.15);">⚡</div>
+        <div>
+          <div class="strip-val" style="color:#22d3ee;">24/7 Support</div>
+          <div class="strip-lbl">Pan-India Service & AMC</div>
+          <div class="strip-delta" style="color:var(--txt3);">Factory Certified Team</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. CRANE MACHINERY CATALOG SECTION -->
+    
+    
+    <!-- ESTEEMED CLIENTS ROSTER (EXTRACTED FROM OFFICIAL BROCHURE PAGE 6 + LOGOS) -->
+    <div style="background:var(--s1);border:1px solid var(--bdr2);border-radius:16px;padding:22px 24px;margin-bottom:28px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div style="font-size:0.75rem;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:1px;">⭐ ESTEEMED CLIENTELE</div>
+          <h3 style="font-size:1.15rem;font-weight:800;color:var(--txt);margin-top:2px;">Trusted by 400+ Industrial Leaders Across India</h3>
+        </div>
+        <span style="font-size:0.75rem;color:var(--txt3);font-family:var(--mono);">Estd. 2003 · ISO 9001:2015</span>
+      </div>
+      <div class="client-logos-grid">
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/jcb.png" alt="JCB India" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">JCB India</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/tatamotors.png" alt="TATA Motors" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">TATA Motors</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/tatasteel.png" alt="TATA Steel" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">TATA Steel</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/mahindra.png" alt="Mahindra & Mahindra" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Mahindra & Mahindra</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/cummins.png" alt="Cummins India" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Cummins India</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#059669;color:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.85rem;box-shadow:0 2px 8px rgba(0,0,0,0.15);letter-spacing:0.5px;">KR</div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Kirloskar</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/ksb.png" alt="KSB Pumps" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">KSB Pumps</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/indianrailways.png" alt="Indian Railways / ICF" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Indian Railways / ICF</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/gm.png" alt="General Motors (GM)" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">General Motors (GM)</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#005eb8;color:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.68rem;box-shadow:0 2px 8px rgba(0,0,0,0.15);letter-spacing:0.5px;">EATON</div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">EATON</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/dana.png" alt="DANA" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">DANA</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/newholland.png" alt="New Holland (CNH)" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">New Holland (CNH)</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/carraro.png" alt="Carraro" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Carraro</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/bharatforge.png" alt="Kalyani (Bharat Forge)" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Kalyani (Bharat Forge)</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/hitachi.png" alt="Hitachi Energy" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Hitachi Energy</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/schneider.png" alt="Schneider Electric" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Schneider Electric</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/atlascopco.png" alt="Atlas Copco" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Atlas Copco</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/sany.png" alt="SANY Heavy Industry" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">SANY Heavy Industry</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#1d4ed8;color:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.7rem;box-shadow:0 2px 8px rgba(0,0,0,0.15);letter-spacing:0.5px;">TACO</div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">TATA AutoComp (TACO)</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#b45309;color:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.85rem;box-shadow:0 2px 8px rgba(0,0,0,0.15);letter-spacing:0.5px;">JF</div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">John Finlay Mining</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/metso.png" alt="Metso" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Metso</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/netzsch.png" alt="Netzsch" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Netzsch</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#4f46e5;color:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.72rem;box-shadow:0 2px 8px rgba(0,0,0,0.15);letter-spacing:0.5px;">SYS</div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Syscon</span>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px 10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .2s,border-color .2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.borderColor='var(--blue)'" onmouseout="this.style.transform='none';this.style.borderColor='var(--bdr)'">
+          <div style="width:44px;height:44px;background:#fff;border-radius:10px;padding:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.12);"><img src="shared/clients/pitti.png" alt="Pitti Engineering" style="max-width:100%;max-height:100%;object-fit:contain;display:block;"></div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--txt);line-height:1.25;">Pitti Engineering</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="craneCatalogSection" style="margin-bottom:32px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <h2 style="font-size:1.35rem;font-weight:800;color:var(--txt);">🏗️ Heavy Duty Industrial Crane Solutions</h2>
+          <p style="font-size:0.83rem;color:var(--txt2);margin-top:2px;">Custom designed and manufactured to exact bay parameters, duty cycles, and material handling applications.</p>
+        </div>
+        <button onclick="openCustomerRfqModal()" class="btn-sm" style="background:var(--blue);color:#fff;border:none;padding:7px 16px;font-weight:700;">+ Request Custom Quote</button>
+      </div>
+
+      <div class="catalog-grid">
+        <!-- CARD 1: DOUBLE GIRDER EOT -->
+        <div class="card anim crane-product-card" style="display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--bdr2);padding:18px;">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3);">HEAVY DUTY · CLASS IV</span>
+              <span style="font-family:var(--mono);font-size:0.8rem;color:var(--txt3);">Cap: 5T – 200T</span>
+            </div>
+            <div style="height:205px;border-radius:12px;overflow:hidden;margin-bottom:12px;position:relative;box-shadow:0 4px 14px rgba(0,0,0,0.3);">
+              <img data-media-img="cat_dg" src="shared/overhead_crane.jpg" alt="Double Girder EOT Crane" style="width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease;">
+              <span style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.65);color:#fff;font-size:0.68rem;padding:3px 8px;border-radius:4px;font-family:var(--mono);">Class IV · Up to 200T</span>
+            </div>
+            <h3 style="font-size:1.15rem;font-weight:800;color:var(--txt);margin-bottom:8px;">Double Girder EOT Cranes</h3>
+            <p style="font-size:0.83rem;color:var(--txt2);line-height:1.5;margin-bottom:14px;">
+              Built for high lifts, wide spans, and severe duty cycles (M5 to M8). Ideal for steel melting shops, rolling mills, heavy machine shops, and power plants.
+            </p>
+            <div class="spec-mini-grid">
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Span:</strong> Up to 40 Meters</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Lift:</strong> Up to 35 Meters</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Drives:</strong> VFD Jerk-free</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Hoisting:</strong> Dual Crab / Aux Hook</div>
+            </div>
+          </div>
+          <button onclick="openCustomerRfqModal('Double Girder EOT Crane')" class="btn-pri" style="width:100%;justify-content:center;background:#3b82f6;">📝 Request Double Girder Quote →</button>
+        </div>
+
+        <!-- CARD 2: SINGLE GIRDER EOT -->
+        <div class="card anim crane-product-card" style="display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--bdr2);padding:18px;">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3);">OPTIMUM HEADROOM · CLASS II/III</span>
+              <span style="font-family:var(--mono);font-size:0.8rem;color:var(--txt3);">Cap: 1T – 25T</span>
+            </div>
+            <div style="height:205px;border-radius:12px;overflow:hidden;margin-bottom:12px;position:relative;box-shadow:0 4px 14px rgba(0,0,0,0.3);">
+              <img data-media-img="cat_sg" src="shared/single_girder_crane.jpg" alt="Single Girder EOT Crane" style="width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease;">
+              <span style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.65);color:#fff;font-size:0.68rem;padding:3px 8px;border-radius:4px;font-family:var(--mono);">Low Headroom · Up to 25T</span>
+            </div>
+            <h3 style="font-size:1.15rem;font-weight:800;color:var(--txt);margin-bottom:8px;">Single Girder EOT Cranes</h3>
+            <p style="font-size:0.83rem;color:var(--txt2);line-height:1.5;margin-bottom:14px;">
+              Engineered with rolled section or fabricated box girder to maximize hook approach and building clearance. Cost-effective for workshops and assembly bays.
+            </p>
+            <div class="spec-mini-grid">
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Span:</strong> Up to 32 Meters</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Lift:</strong> Up to 20 Meters</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Structure:</strong> Low Wheel Load</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Control:</strong> Pendant / Wireless Radio</div>
+            </div>
+          </div>
+          <button onclick="openCustomerRfqModal('Single Girder EOT Crane')" class="btn-pri" style="width:100%;justify-content:center;background:var(--green);">📝 Request Single Girder Quote →</button>
+        </div>
+
+        <!-- CARD 3: GANTRY & SEMI-GANTRY -->
+        <div class="card anim crane-product-card" style="display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--bdr2);padding:18px;">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3);">OUTDOOR & YARD · RAIL MOUNTED</span>
+              <span style="font-family:var(--mono);font-size:0.8rem;color:var(--txt3);">Cap: 3T – 100T</span>
+            </div>
+            <div style="height:205px;border-radius:12px;overflow:hidden;margin-bottom:12px;position:relative;box-shadow:0 4px 14px rgba(0,0,0,0.3);">
+              <img data-media-img="cat_gantry" src="shared/gantry_crane.jpg" alt="Gantry Crane" style="width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease;">
+              <span style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.65);color:#fff;font-size:0.68rem;padding:3px 8px;border-radius:4px;font-family:var(--mono);">Outdoor Rail · Spans to 40M</span>
+            </div>
+            <h3 style="font-size:1.15rem;font-weight:800;color:var(--txt);margin-bottom:8px;">Gantry & Semi-Gantry Cranes</h3>
+            <p style="font-size:0.83rem;color:var(--txt2);line-height:1.5;margin-bottom:14px;">
+              Operates on ground rails without requiring building support columns. Perfect for open scrap yards, precast concrete plants, railway sidings, and shipping docks.
+            </p>
+            <div class="spec-mini-grid">
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Span:</strong> Spans up to 40M + Cantilevers</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Weather:</strong> Storm Locks & IP65 Enclosures</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Config:</strong> Full Gantry / Semi Gantry</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Rail Clamps:</strong> Hydraulic / Manual</div>
+            </div>
+          </div>
+          <button onclick="openCustomerRfqModal('Gantry / Semi-Gantry Crane')" class="btn-pri" style="width:100%;justify-content:center;background:var(--amber);color:#000;">📝 Request Gantry Crane Quote →</button>
+        </div>
+
+        <!-- CARD 4: JIB CRANES & ELECTRIC HOISTS -->
+        <div class="card anim crane-product-card" style="display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--bdr2);padding:18px;">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <span style="font-size:0.7rem;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(168,85,247,.15);color:#d8b4fe;border:1px solid rgba(168,85,247,.3);">WORKSTATION · SLEWING</span>
+              <span style="font-family:var(--mono);font-size:0.8rem;color:var(--txt3);">Cap: 0.5T – 10T</span>
+            </div>
+            <div style="height:205px;border-radius:12px;overflow:hidden;margin-bottom:12px;position:relative;box-shadow:0 4px 14px rgba(0,0,0,0.3);">
+              <img data-media-img="cat_jib" src="shared/jib_crane.jpg" alt="Jib Crane & Wire Rope Hoist" style="width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease;">
+              <span style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.65);color:#fff;font-size:0.68rem;padding:3px 8px;border-radius:4px;font-family:var(--mono);">Workstation · 360° Slewing</span>
+            </div>
+            <h3 style="font-size:1.15rem;font-weight:800;color:var(--txt);margin-bottom:8px;">Jib Cranes & Wire Rope Hoists</h3>
+            <p style="font-size:0.83rem;color:var(--txt2);line-height:1.5;margin-bottom:14px;">
+              Pillar-mounted 360° slewing or wall-bracket 180° slewing cranes for dedicated assembly, CNC machining, loading/unloading bays, and compact workstations.
+            </p>
+            <div class="spec-mini-grid">
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Arm Radius:</strong> Up to 10 Meters</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Rotation:</strong> Manual / Motorized 360°</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Hoist:</strong> Modular Electric Wire Rope</div>
+              <div style="background:var(--s2);padding:7px 10px;border-radius:6px;border:1px solid var(--bdr);"><strong>Mounting:</strong> Base Flange / Wall Bracket</div>
+            </div>
+          </div>
+          <button onclick="openCustomerRfqModal('Jib Crane / Electric Hoist')" class="btn-pri" style="width:100%;justify-content:center;background:var(--purple);">📝 Request Jib Crane Quote →</button>
+        </div>
+      </div>
+    </div>
+
+    
+    <!-- 2B. DEDICATED ELECTRIC HOIST SECTION (MALGUDI & CARL STAHL CRAFTSMAN SLIDER) -->
+    <div id="hoistShowcaseSection" class="hoist-section anim d2">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.35);padding:3px 10px;border-radius:20px;font-size:0.7rem;font-weight:800;color:var(--green);margin-bottom:6px;">
+            ⛓️ MALGUDI HOISTS &amp; CARL STAHL CRAFTSMAN CHANNEL PARTNER
+          </div>
+          <h2 style="font-size:1.35rem;font-weight:800;color:var(--txt);">Electric Wire Rope Hoists &amp; Electric Chain Hoists</h2>
+          <p style="font-size:0.83rem;color:var(--txt2);margin-top:2px;">Modular low-headroom hoists with imported gearboxes, S4 crane duty motors, and precision disc brakes.</p>
+        </div>
+        <button onclick="openCustomerRfqModal('Electric Hoist')" class="btn-pri" style="background:var(--green);">⛓️ Request Hoist Quote →</button>
+      </div>
+
+      <div class="hoist-carousel-wrap">
+        <!-- LEFT: SLIDING HOIST STAGE -->
+        <div>
+          <div class="hoist-stage" id="hoistStage">
+            <button class="hoist-nav-btn hoist-prev" onclick="prevHoistSlide()" title="Previous Hoist">‹</button>
+            <button class="hoist-nav-btn hoist-next" onclick="nextHoistSlide()" title="Next Hoist">›</button>
+            <div class="hoist-slides" id="hoistSlides">
+              <div class="hoist-slide">
+                <img data-media-img="hoist_1" src="shared/hoists/malgudi_swl5t_hoist.jpg" alt="Malgudi SWL-5T Electric Wire Rope Hoist">
+                <div class="hoist-slide-caption">Malgudi SWL-5T Electric Wire Rope Hoist</div>
+                <div class="hoist-slide-sub">Modular Single Girder Monorail Hoist · S4 Duty Motor</div>
+              </div>
+              <div class="hoist-slide">
+                <img data-media-img="hoist_2" src="shared/hoists/carlstahl_chain_hoist.jpg" alt="Carl Stahl Craftsman Electric Chain Hoist">
+                <div class="hoist-slide-caption">Carl Stahl Craftsman Electric Chain Hoist</div>
+                <div class="hoist-slide-sub">Compact Headroom · Precision German Engineering</div>
+              </div>
+              <div class="hoist-slide">
+                <img data-media-img="hoist_3" src="shared/hoists/carlstahl_st_wire_rope.jpg" alt="Carl Stahl ST Electric Wire Rope Hoist">
+                <div class="hoist-slide-caption">Carl Stahl ST Series Wire Rope Hoist</div>
+                <div class="hoist-slide-sub">Low-Noise Imported Gearbox · Monorail &amp; Low Headroom</div>
+              </div>
+              <div class="hoist-slide">
+                <img data-media-img="hoist_4" src="shared/hoists/malgudi_dg_crab.jpg" alt="Malgudi Double Girder Wire Rope Crab">
+                <div class="hoist-slide-caption">Malgudi Double Girder Wire Rope Crab</div>
+                <div class="hoist-slide-sub">Heavy Duty 5T – 200T Capacity · EOT &amp; Goliath Cranes</div>
+              </div>
+              <div class="hoist-slide">
+                <img data-media-img="hoist_5" src="shared/hoists/carlstahl_double_girder_trolley.jpg" alt="Carl Stahl Double Girder Wire Rope Trolley">
+                <div class="hoist-slide-caption">Carl Stahl ST Double Girder Hoist Trolley</div>
+                <div class="hoist-slide-sub">Dual-Hook / Synchronized Heavy Lifting Configuration</div>
+              </div>
+              <div class="hoist-slide">
+                <img data-media-img="hoist_6" src="shared/hoists/carlstahl_twin_hoist.jpg" alt="Carl Stahl Twin Chain Hoist">
+                <div class="hoist-slide-caption">Carl Stahl Twin / Articulated Chain Hoist</div>
+                <div class="hoist-slide-sub">Synchronized Workstation &amp; Assembly Line Lifting</div>
+              </div>
+            </div>
+          </div>
+          <div class="hoist-dots" id="hoistDots">
+            <div class="hdot active" onclick="goHoistSlide(0)"></div>
+            <div class="hdot" onclick="goHoistSlide(1)"></div>
+            <div class="hdot" onclick="goHoistSlide(2)"></div>
+            <div class="hdot" onclick="goHoistSlide(3)"></div>
+            <div class="hdot" onclick="goHoistSlide(4)"></div>
+            <div class="hdot" onclick="goHoistSlide(5)"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT: WIRE ROPE VS CHAIN HOIST COMPARISON -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="background:var(--s2);border:1px solid var(--bdr);border-left:3px solid var(--blue);border-radius:10px;padding:16px;">
+            <div style="font-weight:800;font-size:0.98rem;color:var(--txt);margin-bottom:6px;">🔵 Electric Wire Rope Hoists (1T – 80T+)</div>
+            <ul style="list-style:none;font-size:0.8rem;color:var(--txt2);line-height:1.65;">
+              <li>• Single Girder Low-Headroom &amp; Double Girder Crab Units</li>
+              <li>• Modular design with imported gearboxes &amp; S4 crane duty motors</li>
+              <li>• Electromagnetic fail-safe disc brakes &amp; upper/lower limit switches</li>
+              <li>• Ideal for continuous industrial duty (IS:3938 / FEM)</li>
+            </ul>
+          </div>
+          <div style="background:var(--s2);border:1px solid var(--bdr);border-left:3px solid #dc2626;border-radius:10px;padding:16px;">
+            <div style="font-weight:800;font-size:0.98rem;color:var(--txt);margin-bottom:6px;">🔴 Electric Chain Hoists (250 kg – 5T)</div>
+            <ul style="list-style:none;font-size:0.8rem;color:var(--txt2);line-height:1.65;">
+              <li>• Authorized <strong>Carl Stahl Craftsman</strong> Channel Partner</li>
+              <li>• Ultra-compact for Jib Cranes, KBK Light Systems &amp; Monorails</li>
+              <li>• Power Trolley or Manual Push/Pull for ISMB &amp; Box Beams</li>
+              <li>• Operator-friendly, low noise, minimal maintenance</li>
+            </ul>
+          </div>
+          <button onclick="openCustomerRfqModal('Electric Hoist')" class="btn-sec" style="width:100%;text-align:center;color:var(--txt);border-color:var(--bdr2);background:var(--s2);font-weight:700;">
+            📋 Compare &amp; Request Hoist Quotation →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. SUMMARIZED RFQ LAUNCHER SECTION (CLICK TO OPEN TAILORED FORM) -->
+    <div id="customerRfqSection" class="card anim d3" style="background:var(--s1);border:1px solid var(--bdr2);padding:26px;margin-bottom:32px;border-radius:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:1.7rem;">📝</span>
+          <div>
+            <h2 style="font-size:1.25rem;font-weight:800;color:var(--txt);">Request a Technical Quotation (RFQ)</h2>
+            <p style="font-size:0.83rem;color:var(--txt2);">Select your equipment category below to open its tailored engineering &amp; scope form.</p>
+          </div>
+        </div>
+        <div style="font-size:0.75rem;color:var(--txt3);font-family:var(--mono);">
+          📲 WhatsApp: +91 89569 47817 &nbsp;|&nbsp; ✉️ sales@malgudicranes.com
+        </div>
+      </div>
+
+      <div class="rfq-launcher-grid">
+        <div class="rfq-launch-card" onclick="openCustomerRfqModal('Double Girder EOT Crane')">
+          <div>
+            <div style="font-size:1.5rem;margin-bottom:8px;">🏗️</div>
+            <h3 style="font-size:1.02rem;font-weight:800;color:var(--txt);margin-bottom:4px;">EOT / Gantry Crane RFQ</h3>
+            <p style="font-size:0.78rem;color:var(--txt2);line-height:1.45;">SWL, Span, Travel Length, HOL, Duty Class, Bay Anti-Collision &amp; Structure Scope.</p>
+          </div>
+          <span class="btn-sm" style="background:var(--blue);color:#fff;border:none;font-weight:700;text-align:center;padding:8px 12px;">Open EOT RFQ Form →</span>
+        </div>
+
+        <div class="rfq-launch-card" onclick="openCustomerRfqModal('Jib Crane')">
+          <div>
+            <div style="font-size:1.5rem;margin-bottom:8px;">🔄</div>
+            <h3 style="font-size:1.02rem;font-weight:800;color:var(--txt);margin-bottom:4px;">JIB Crane RFQ</h3>
+            <p style="font-size:0.78rem;color:var(--txt2);line-height:1.45;">Arm Span, Rotation Angle (180°–360°), Pillar/Wall Mount, Outdoor/Indoor &amp; Ship Location.</p>
+          </div>
+          <span class="btn-sm" style="background:var(--purple);color:#fff;border:none;font-weight:700;text-align:center;padding:8px 12px;">Open JIB RFQ Form →</span>
+        </div>
+
+        <div class="rfq-launch-card" onclick="openCustomerRfqModal('Electric Hoist')">
+          <div>
+            <div style="font-size:1.5rem;margin-bottom:8px;">⛓️</div>
+            <h3 style="font-size:1.02rem;font-weight:800;color:var(--txt);margin-bottom:4px;">Electric Hoist RFQ</h3>
+            <p style="font-size:0.78rem;color:var(--txt2);line-height:1.45;">Wire Rope or Chain Hoist, Power/Manual Trolley, HOL &amp; ISMB Beam Flange Width.</p>
+          </div>
+          <span class="btn-sm" style="background:var(--green);color:#fff;border:none;font-weight:700;text-align:center;padding:8px 12px;">Open Hoist RFQ Form →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. ENGINEERING QUALITY & COMPLIANCE SECTION -->
+    <div id="qualitySpecsSection" style="margin-bottom:32px;">
+      <h2 style="font-size:1.25rem;font-weight:800;color:var(--txt);margin-bottom:14px;">🛡️ Precision Engineering & Compliance Standards</h2>
+      <div class="quality-grid">
+        <div class="card anim d1" style="background:var(--s2);padding:18px;">
+          <div style="font-size:1.6rem;margin-bottom:8px;">📐</div>
+          <h4 style="font-weight:700;font-size:0.92rem;color:var(--txt);margin-bottom:4px;">FEM / IS Standards</h4>
+          <p style="font-size:0.78rem;color:var(--txt2);line-height:1.5;">Designed according to IS:807, IS:3177, and FEM classification for structural fatigue life.</p>
+        </div>
+        <div class="card anim d2" style="background:var(--s2);padding:18px;">
+          <div style="font-size:1.6rem;margin-bottom:8px;">⚙️</div>
+          <h4 style="font-weight:700;font-size:0.92rem;color:var(--txt);margin-bottom:4px;">Premium Drive Systems</h4>
+          <p style="font-size:0.78rem;color:var(--txt2);line-height:1.5;">Geared motors from Siemens, ABB, Bonfiglioli, and Bharat Bijlee with VFD acceleration.</p>
+        </div>
+        <div class="card anim d3" style="background:var(--s2);padding:18px;">
+          <div style="font-size:1.6rem;margin-bottom:8px;">🦺</div>
+          <h4 style="font-weight:700;font-size:0.92rem;color:var(--txt);margin-bottom:4px;">100% Tested Safety</h4>
+          <p style="font-size:0.78rem;color:var(--txt2);line-height:1.5;">Electronic overload cutoffs, anti-collision sensors, dual emergency braking, and limit switches.</p>
+        </div>
+        <div class="card anim d4" style="background:var(--s2);padding:18px;">
+          <div style="font-size:1.6rem;margin-bottom:8px;">🔧</div>
+          <h4 style="font-weight:700;font-size:0.92rem;color:var(--txt);margin-bottom:4px;">Turnkey Commissioning</h4>
+          <p style="font-size:0.78rem;color:var(--txt2);line-height:1.5;">Complete supply, on-site erection, load testing, statutory documentation, and annual maintenance.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. CORPORATE & MANUFACTURING PLANT CONTACT -->
+    
+    <!-- 4B. LEADERSHIP, VISION & MISSION (PUBLIC BRAND CREDIBILITY — ZERO PRIVATE DATA) -->
+    <div id="leadershipVisionSection" class="card anim d3" style="background:var(--s1);border:1px solid var(--bdr2);border-radius:16px;padding:28px;margin-bottom:32px;">
+      <div class="leadership-grid">
+        <div>
+          <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.35);padding:4px 12px;border-radius:20px;font-size:0.72rem;font-weight:700;color:#fbbf24;margin-bottom:12px;">
+            🏆 LEADERSHIP &amp; VISION · "WE BUILD TO LIFT, DESIGN TO LAST"
+          </div>
+          <h2 style="font-size:1.35rem;font-weight:800;color:var(--txt);margin-bottom:10px;">Driven by Engineering Excellence &amp; Trusted Partnerships</h2>
+          <div style="background:var(--s2);border-left:3px solid var(--blue);padding:12px 14px;border-radius:6px;margin-bottom:12px;">
+            <div style="font-size:0.72rem;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:3px;">Our Vision</div>
+            <p style="font-size:0.83rem;color:var(--txt2);line-height:1.5;">To be India's top, most trusted material handling solutions provider, recognized for innovation, quality, customer satisfaction, and sustainable growth.</p>
+          </div>
+          <div style="background:var(--s2);border-left:3px solid var(--green);padding:12px 14px;border-radius:6px;margin-bottom:16px;">
+            <div style="font-size:0.72rem;font-weight:800;color:var(--green);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:3px;">Our Mission</div>
+            <p style="font-size:0.83rem;color:var(--txt2);line-height:1.5;">Deliver reliable, customized, and innovative material handling solutions that enhance productivity, safety, and customer success through engineering excellence.</p>
+          </div>
+          <div class="directors-grid">
+            <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px;border-radius:10px;">
+              <div style="font-weight:800;font-size:0.9rem;color:var(--txt);">Mallesh B. K.</div>
+              <div style="font-size:0.72rem;color:var(--blue);font-weight:700;margin-bottom:4px;">Managing Director</div>
+              <div style="font-size:0.75rem;color:var(--txt3);line-height:1.4;">"Driving innovation, quality, and sustainable growth in material handling."</div>
+            </div>
+            <div style="background:var(--s2);border:1px solid var(--bdr);padding:12px;border-radius:10px;">
+              <div style="font-weight:800;font-size:0.9rem;color:var(--txt);">Ravi M. Kummur</div>
+              <div style="font-size:0.72rem;color:var(--amber);font-weight:700;margin-bottom:4px;">Sales Manager &amp; Director</div>
+              <div style="font-size:0.75rem;color:var(--txt3);line-height:1.4;">"Strengthening customer relationships and delivering business excellence."</div>
+            </div>
+          </div>
+        </div>
+        <div style="position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--bdr2);box-shadow:0 12px 32px rgba(0,0,0,0.4);">
+          <img data-media-img="leadership_award" src="shared/leadership_award.jpg" alt="Malgudi Cranes Leadership & Carl Stahl Craftsman Partnership" style="width:100%;height:auto;display:block;object-fit:cover;">
+          <div style="background:linear-gradient(to top,rgba(7,11,18,0.95),transparent);padding:18px 16px 12px;position:absolute;bottom:0;left:0;right:0;">
+            <div style="font-size:0.78rem;font-weight:800;color:#fff;">🏆 Official Channel Partner — Carl Stahl Craftsman</div>
+            <div style="font-size:0.7rem;color:rgba(255,255,255,0.75);margin-top:2px;">"Success is not achieved by one person, but by one team."</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    <!-- 4C. AUTHORIZED CHANNEL PARTNER CERTIFICATE (CONTROLLABLE BY ADMIN) -->
+    <div id="partnerCertSection" data-media-wrap="carlstahl_cert" class="card anim d4" style="background:var(--s1);border:1px solid var(--bdr2);border-radius:16px;padding:26px;margin-bottom:32px;">
+      <div class="leadership-grid">
+        <div style="border-radius:12px;overflow:hidden;border:1px solid var(--bdr2);box-shadow:0 12px 32px rgba(0,0,0,0.35);background:#fff;">
+          <img data-media-img="carlstahl_cert" src="shared/carlstahl_certificate_2026_27.jpg" alt="Carl Stahl Craftsman Channel Partner Certificate 2026-27" style="width:100%;height:auto;display:block;object-fit:contain;">
+        </div>
+        <div>
+          <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(220,38,38,0.14);border:1px solid rgba(220,38,38,0.35);padding:4px 12px;border-radius:20px;font-size:0.72rem;font-weight:800;color:#f87171;margin-bottom:10px;">
+            🏅 OFFICIAL CHANNEL PARTNER · 2026–27
+          </div>
+          <h2 style="font-size:1.3rem;font-weight:800;color:var(--txt);margin-bottom:8px;">Authorized Channel Partner — Carl Stahl Craftsman</h2>
+          <p style="font-size:0.84rem;color:var(--txt2);line-height:1.6;margin-bottom:14px;">
+            Malgudi Associates / Malgudi Cranes &amp; Equipments Pvt. Ltd. (Pune, Maharashtra) is an officially certified <strong>Authorized Channel Partner for Sales &amp; Services of CCEPL Material Handling Equipments</strong> — a joint venture of <strong>Craftsman Automation Limited</strong> and <strong>Carl Stahl GmbH</strong>.
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:0.78rem;">
+            <div style="background:var(--s2);border:1px solid var(--bdr);padding:10px 12px;border-radius:8px;">
+              <div style="color:var(--txt3);font-size:0.66rem;font-weight:700;text-transform:uppercase;">Authorization Scope</div>
+              <div style="font-weight:700;color:var(--txt);margin-top:2px;">Sales &amp; Services (CCEPL)</div>
+            </div>
+            <div style="background:var(--s2);border:1px solid var(--bdr);padding:10px 12px;border-radius:8px;">
+              <div style="color:var(--txt3);font-size:0.66rem;font-weight:700;text-transform:uppercase;">Certificate Validity</div>
+              <div style="font-weight:700;color:var(--green);margin-top:2px;">Valid up to March 31, 2027</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="company-card anim d4" style="margin-bottom:24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div style="background:#fff;border-radius:12px;padding:8px 14px;box-shadow:0 4px 16px rgba(0,0,0,0.15);display:flex;align-items:center;">
+            <img src="shared/malgudi_logo.jpg" alt="Malgudi Cranes and Equipments Pvt Ltd" style="height:48px;width:auto;object-fit:contain;">
+          </div>
+          <div>
+            <div class="company-fullname">Malgudi Cranes & Equipments Pvt Ltd</div>
+            <div class="company-reg">Material Handling Engineers & Industrial Crane Manufacturers · Estd. Decades</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button onclick="openCustomerRfqModal()" class="btn-pri" style="background:var(--blue);">📝 Request Technical Offer</button>
+          <button onclick="openAuthModal('login')" class="btn-sec">🔑 Staff Login</button>
+        </div>
+      </div>
+      <div class="company-info-grid">
+        <div class="info-item"><div class="info-key">Corporate Identity (CIN)</div><div class="info-val" style="font-family:var(--mono);font-size:0.76rem;">U29102PN2023PTC221386</div></div>
+        <div class="info-item"><div class="info-key">GSTIN Registration</div><div class="info-val" style="font-family:var(--mono);font-size:0.78rem;">27AAQCM9724L1ZM</div></div>
+        <div class="info-item"><div class="info-key">MSME Udyam No.</div><div class="info-val" style="font-family:var(--mono);font-size:0.78rem;">UDYAM-MH-26-0869153</div></div>
+        <div class="info-item"><div class="info-key">Company PAN</div><div class="info-val" style="font-family:var(--mono);font-size:0.78rem;">AAQCM9724L</div></div>
+        <div class="info-item"><div class="info-key">Registered Works</div><div class="info-val">Plot 238, Sec 7, PCNTDA, Bhosari, Pune - 411026</div></div>
+        <div class="info-item"><div class="info-key">Incorporated / Est.</div><div class="info-val">Est. 2003 · Inc. 14 Jun 2023</div></div>
+        <div class="info-item"><div class="info-key">Major Activity</div><div class="info-val">Manufacturing (ISO 9001:2015)</div></div>
+        <div class="info-item"><div class="info-key">Sales Helpline</div><div class="info-val">+91 89569 47817</div></div>
+      </div>
+    </div>
+
+  
+    
+    <!-- 6. 2-TONE SPLIT CORPORATE FOOTER -->
+    <footer class="split-footer-wrap">
+      <!-- LEFT BLACK BRAND PANEL -->
+      <div class="sf-left">
+        <div>
+          <div style="display:inline-flex;align-items:center;background:#fff;padding:6px 12px;border-radius:8px;margin-bottom:18px;">
+            <img src="shared/malgudi_logo.jpg" alt="Malgudi Cranes" style="height:36px;width:auto;object-fit:contain;">
+          </div>
+          <p style="font-size:0.82rem;color:#cbd5e1;line-height:1.65;margin-bottom:16px;">
+            Malgudi Cranes &amp; Equipments Pvt. Ltd. offers precision lifting solutions with EOT Cranes, Goliath &amp; Gantry Cranes, Jib Cranes, Electric Hoists, and Light Crane Systems across India.
+          </p>
+          <a href="#leadershipVisionSection" style="display:inline-flex;align-items:center;gap:6px;color:#fff;font-size:0.8rem;font-weight:700;text-decoration:none;margin-bottom:20px;">
+            <span>View More</span> <span style="color:#ef4444;font-size:1rem;">→</span>
+          </a>
+          <div>
+            <button onclick="openCustomerRfqModal()" style="background:#fff;color:#0f172a;border:none;padding:11px 20px;border-radius:4px;font-weight:700;font-size:0.8rem;cursor:pointer;box-shadow:0 4px 14px rgba(255,255,255,0.12);">
+              Request Technical Quote
+            </button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.78rem;color:#94a3b8;font-weight:600;margin-bottom:8px;">Connect With Us</div>
+          <div class="sf-social-row">
+            <a href="https://wa.me/918956947817" target="_blank" class="sf-social-ico" title="WhatsApp">💬</a>
+            <a href="mailto:sales@malgudicranes.com" class="sf-social-ico" title="Email">✉️</a>
+            <a href="tel:+918956947817" class="sf-social-ico" title="Call">📞</a>
+            <a href="https://www.malgudicranes.com" target="_blank" class="sf-social-ico" title="Website">🌐</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT LIGHT SITEMAP PANEL -->
+      <div class="sf-right">
+        <div class="sf-cols">
+          <div>
+            <div class="sf-col-title">About Us</div>
+            <ul class="sf-list">
+              <li><a href="#leadershipVisionSection">Company Profile</a></li>
+              <li><a href="#leadershipVisionSection">Vision &amp; Mission</a></li>
+              <li><a href="#leadershipVisionSection">Leadership Team</a></li>
+              <li><a href="#partnerCertSection">Carl Stahl Partner Cert.</a></li>
+              <li><a href="#customerPublicView">Esteemed Clients</a></li>
+            </ul>
+          </div>
+          <div>
+            <div class="sf-col-title">Cranes &amp; Hoists</div>
+            <ul class="sf-list">
+              <li onclick="openCustomerRfqModal('Single Girder EOT Crane')">Single Girder EOT Cranes</li>
+              <li onclick="openCustomerRfqModal('Double Girder EOT Crane')">Double Girder EOT Cranes</li>
+              <li onclick="openCustomerRfqModal('Gantry / Goliath Crane')">Goliath &amp; Gantry Cranes</li>
+              <li onclick="openCustomerRfqModal('Underslung Crane')">Semi-Goliath &amp; Underslung</li>
+              <li onclick="openCustomerRfqModal('Electric Wire Rope Hoist')">Electric Wire Rope Hoists</li>
+              <li onclick="openCustomerRfqModal('Electric Chain Hoist')">Electric Chain Hoists</li>
+            </ul>
+          </div>
+          <div>
+            <div class="sf-col-title">Jib, LCS &amp; Kits</div>
+            <ul class="sf-list">
+              <li onclick="openCustomerRfqModal('Jib Crane')">Base Mounted Jib Cranes</li>
+              <li onclick="openCustomerRfqModal('Jib Crane')">Wall Travelling Jib Cranes</li>
+              <li onclick="openCustomerRfqModal('Jib Crane')">Articulating Arm Jibs</li>
+              <li onclick="openCustomerRfqModal('KBK / Light Crane')">KBK / Light Crane Systems</li>
+              <li onclick="openCustomerRfqModal('Manipulator')">Manipulators &amp; Monorails</li>
+              <li onclick="openCustomerRfqModal('Transfer Trolley')">Transfer Trolleys &amp; Conveyors</li>
+            </ul>
+          </div>
+          <div>
+            <div class="sf-col-title">Support &amp; Downloads</div>
+            <ul class="sf-list">
+              <li onclick="openCustomerRfqModal()">Submit Technical RFQ</li>
+              <li onclick="openContactDirectoryModal()" style="color:#dc2626;font-weight:700;">📞 Full Contact Directory &amp; Escalation →</li>
+              <li><a href="tel:+918956947817">Sales: +91 89569 47817</a></li>
+              <li><a href="tel:+918380000859">Engg: +91 83800 00859</a></li>
+              <li><a href="mailto:sales@malgudicranes.com">✉️ sales@malgudicranes.com</a></li>
+              <li><a href="javascript:void(0)" onclick="openAuthModal('login')">🔒 Staff BI Portal</a></li>
+            </ul>
+            <div style="margin-top:14px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:0.68rem;font-weight:800;color:#0f172a;">
+              🦁 MAKE IN INDIA · PUNE
+            </div>
+            <div>
+              <a href="/api/brochure/download" class="sf-brochure-btn">
+                <span>Download<br><small style="font-weight:500;opacity:0.9;">E-Brochure (PDF)</small></span>
+                <span style="font-size:1.1rem;">↓</span>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="sf-bottom-bar">
+          <span>© 2026 Malgudi Cranes and Equipments Pvt. Ltd. All rights reserved.</span>
+          <span>Plot No. 238, Sec 7, PCNTDA, Bhosari, Pune - 411026 · UDYAM-MH-26-0869153</span>
+        </div>
+      </div>
+    </footer>
+
+  </div><!-- /customerPublicView -->
+
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- STAFF EXECUTIVE BI HUB: VISIBLE ONLY WHEN STAFF IS LOGGED IN     -->
+  <!-- CONTAINS CONFIDENTIAL FINANCIAL KPIS, REVENUE CHARTS & PIPELINE  -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <div id="staffBiDashboardView" style="display:none;">
+    <!-- DATA SOURCE BAR -->
+  <div class="datasrc-bar">
+    <span id="syncStatus"><span class="gsync-dot offline"></span> Checking data source…</span>
+    <span style="color:var(--txt3);font-size:.78rem;margin-left:8px;">All dashboards sync automatically</span>
+    <span class="datasrc-info" id="lastSync">—</span>
+    <a href="shared/nav.js" style="color:var(--blue);font-size:.72rem;margin-left:16px;" onclick="event.preventDefault();alert('Leads are loaded from backend/data/Lead Tracker.xlsx')">Excel Lead Tracker</a>
+  </div>
+
+  <!-- HERO SLIDER -->
+  <div class="hero anim">
+    <div class="hero-slides" id="heroSlides">
+
+      <!-- SLIDE 1 — EOT Cranes -->
+      <div class="hero-slide">
+        <div class="slide-bg slide-bg-1">
+          <div class="slide-crane-art">
+            <svg viewBox="0 0 600 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax meet">
+              <!-- EOT Bridge Crane Silhouette -->
+              <g fill="white" opacity="0.9">
+                <!-- Main bridge girder -->
+                <rect x="30" y="140" width="540" height="22" rx="3"/>
+                <!-- End truck left -->
+                <rect x="20" y="162" width="80" height="16" rx="2"/>
+                <rect x="25" y="178" width="15" height="30" rx="2"/>
+                <rect x="55" y="178" width="15" height="30" rx="2"/>
+                <circle cx="32" cy="210" r="10" fill="none" stroke="white" stroke-width="3"/>
+                <circle cx="32" cy="210" r="4"/>
+                <circle cx="62" cy="210" r="10" fill="none" stroke="white" stroke-width="3"/>
+                <circle cx="62" cy="210" r="4"/>
+                <!-- End truck right -->
+                <rect x="500" y="162" width="80" height="16" rx="2"/>
+                <rect x="505" y="178" width="15" height="30" rx="2"/>
+                <rect x="535" y="178" width="15" height="30" rx="2"/>
+                <circle cx="512" cy="210" r="10" fill="none" stroke="white" stroke-width="3"/>
+                <circle cx="512" cy="210" r="4"/>
+                <circle cx="542" cy="210" r="10" fill="none" stroke="white" stroke-width="3"/>
+                <circle cx="542" cy="210" r="4"/>
+                <!-- Cross girder -->
+                <rect x="275" y="130" width="18" height="32" rx="2"/>
+                <!-- Crab/trolley -->
+                <rect x="240" y="162" width="100" height="20" rx="3"/>
+                <rect x="255" y="182" width="18" height="8" rx="2"/>
+                <rect x="307" y="182" width="18" height="8" rx="2"/>
+                <!-- Hoist unit -->
+                <rect x="265" y="190" width="60" height="35" rx="4"/>
+                <line x1="295" y1="225" x2="295" y2="320" stroke="white" stroke-width="3"/>
+                <!-- Hook assembly -->
+                <path d="M280 320 Q280 345 295 345 Q310 345 310 320" fill="none" stroke="white" stroke-width="3"/>
+                <path d="M295 345 Q295 360 285 360" fill="none" stroke="white" stroke-width="3.5"/>
+                <!-- Rails -->
+                <rect x="0" y="220" width="600" height="8" rx="2"/>
+                <!-- Structure columns -->
+                <rect x="20" y="230" width="12" height="270" rx="2"/>
+                <rect x="568" y="230" width="12" height="270" rx="2"/>
+                <!-- Diagonal bracing -->
+                <line x1="32" y1="230" x2="75" y2="340" stroke="white" stroke-width="2"/>
+                <line x1="32" y1="290" x2="75" y2="400" stroke="white" stroke-width="2"/>
+                <line x1="580" y1="230" x2="537" y2="340" stroke="white" stroke-width="2"/>
+                <line x1="580" y1="290" x2="537" y2="400" stroke="white" stroke-width="2"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-overlay"></div>
+        <div class="slide-content">
+          <div class="slide-tag" style="background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.4);color:#93c5fd;">🏆 India's Trusted Crane Manufacturer</div>
+          <div class="slide-title">
+            <span>Electric Overhead</span>
+            <span style="background:linear-gradient(135deg,#3b82f6,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Travelling Cranes</span>
+          </div>
+          <div class="slide-desc">Precision-engineered EOT cranes from 1T to 200T capacity. Custom-built for steel plants, automobile industries, and heavy engineering workshops across India.</div>
+          <div class="slide-btns">
+            <button onclick="openCustomerRfqModal('Electric Overhead Travelling (EOT) Crane')" class="btn-pri" style="background:#3b82f6;">📝 Request a Quote →</button>
+            <a href="leads.html" class="btn-sec staff-hero-btn">📋 Lead Tracker</a>
+            <a href="sales.html" class="btn-sec staff-hero-btn">💹 Sales Hub</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 2 — Gantry Cranes -->
+      <div class="hero-slide">
+        <div class="slide-bg slide-bg-2">
+          <div class="slide-crane-art">
+            <svg viewBox="0 0 600 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax meet">
+              <!-- Gantry Crane Silhouette -->
+              <g fill="white" opacity="0.9">
+                <!-- Main girder top -->
+                <rect x="40" y="100" width="520" height="24" rx="3"/>
+                <!-- Left leg -->
+                <rect x="40" y="124" width="25" height="280" rx="3"/>
+                <!-- Right leg -->
+                <rect x="535" y="124" width="25" height="280" rx="3"/>
+                <!-- Left leg diagonal brace -->
+                <line x1="40" y1="200" x2="80" y2="404" stroke="white" stroke-width="3"/>
+                <!-- Right leg diagonal brace -->
+                <line x1="560" y1="200" x2="520" y2="404" stroke="white" stroke-width="3"/>
+                <!-- Left base -->
+                <rect x="20" y="400" width="80" height="12" rx="3"/>
+                <circle cx="35" cy="416" r="8" fill="none" stroke="white" stroke-width="2.5"/>
+                <circle cx="85" cy="416" r="8" fill="none" stroke="white" stroke-width="2.5"/>
+                <!-- Right base -->
+                <rect x="500" y="400" width="80" height="12" rx="3"/>
+                <circle cx="515" cy="416" r="8" fill="none" stroke="white" stroke-width="2.5"/>
+                <circle cx="565" cy="416" r="8" fill="none" stroke="white" stroke-width="2.5"/>
+                <!-- Trolley -->
+                <rect x="220" y="124" width="120" height="18" rx="3"/>
+                <rect x="245" y="142" width="18" height="8" rx="2"/>
+                <rect x="297" y="142" width="18" height="8" rx="2"/>
+                <!-- Hoist -->
+                <rect x="255" y="150" width="50" height="30" rx="4"/>
+                <line x1="280" y1="180" x2="280" y2="290" stroke="white" stroke-width="3"/>
+                <!-- Hook -->
+                <path d="M265 290 Q265 315 280 315 Q295 315 295 290" fill="none" stroke="white" stroke-width="3"/>
+                <path d="M280 315 Q280 328 270 328" fill="none" stroke="white" stroke-width="3.5"/>
+                <!-- Ground rail -->
+                <rect x="0" y="424" width="600" height="6" rx="2"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-overlay" style="background:linear-gradient(to right,rgba(10,32,24,.92) 0%,rgba(10,32,24,.65) 55%,rgba(10,32,24,.15) 100%)"></div>
+        <div class="slide-content">
+          <div class="slide-tag" style="background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.4);color:#6ee7b7;">⚙️ Heavy Duty Solutions</div>
+          <div class="slide-title">
+            <span>Gantry &</span>
+            <span style="background:linear-gradient(135deg,#10b981,#14b8a6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Semi-Gantry Cranes</span>
+          </div>
+          <div class="slide-desc">Versatile gantry systems for outdoor yards, warehouses, and open-bay workshops. Available in single and double girder configurations with spans up to 40M.</div>
+          <div class="slide-btns">
+            <button onclick="openCustomerRfqModal('Gantry / Semi-Gantry Crane')" class="btn-pri" style="background:var(--green);">📝 Inquire Gantry Crane →</button>
+            <a href="projects.html" class="btn-sec staff-hero-btn">🔧 View Projects</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 3 — Jib & Hoist -->
+      <div class="hero-slide">
+        <div class="slide-bg slide-bg-3">
+          <div class="slide-crane-art">
+            <svg viewBox="0 0 600 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax meet">
+              <!-- Jib Crane Silhouette -->
+              <g fill="white" opacity="0.9">
+                <!-- Vertical mast/column -->
+                <rect x="180" y="60" width="30" height="380" rx="4"/>
+                <!-- Jib arm -->
+                <rect x="210" y="100" width="320" height="20" rx="3"/>
+                <!-- Jib tie rod (diagonal) -->
+                <line x1="195" y1="75" x2="530" y2="110" stroke="white" stroke-width="3"/>
+                <!-- Trolley on jib -->
+                <rect x="360" y="120" width="70" height="16" rx="3"/>
+                <rect x="370" y="136" width="14" height="8" rx="2"/>
+                <rect x="406" y="136" width="14" height="8" rx="2"/>
+                <!-- Hoist unit -->
+                <rect x="375" y="144" width="40" height="28" rx="4"/>
+                <line x1="395" y1="172" x2="395" y2="300" stroke="white" stroke-width="3"/>
+                <!-- Hook -->
+                <path d="M383 300 Q383 322 395 322 Q407 322 407 300" fill="none" stroke="white" stroke-width="3"/>
+                <path d="M395 322 Q395 334 386 334" fill="none" stroke="white" stroke-width="3.5"/>
+                <!-- Column base plate -->
+                <rect x="155" y="440" width="80" height="14" rx="3"/>
+                <!-- Anchor bolts -->
+                <rect x="163" y="454" width="6" height="16" rx="2"/>
+                <rect x="175" y="454" width="6" height="16" rx="2"/>
+                <rect x="209" y="454" width="6" height="16" rx="2"/>
+                <rect x="221" y="454" width="6" height="16" rx="2"/>
+                <!-- Wall bracket (simplified) -->
+                <rect x="130" y="80" width="50" height="16" rx="3"/>
+                <rect x="130" y="200" width="50" height="16" rx="3"/>
+                <line x1="130" y1="96" x2="150" y2="200" stroke="white" stroke-width="2.5"/>
+                <line x1="130" y1="216" x2="160" y2="300" stroke="white" stroke-width="2.5"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-overlay" style="background:linear-gradient(to right,rgba(14,8,28,.92) 0%,rgba(14,8,28,.65) 55%,rgba(14,8,28,.15) 100%)"></div>
+        <div class="slide-content">
+          <div class="slide-tag" style="background:rgba(168,85,247,.15);border-color:rgba(168,85,247,.4);color:#d8b4fe;">📐 Compact Lifting Solutions</div>
+          <div class="slide-title">
+            <span>Jib Cranes &</span>
+            <span style="background:linear-gradient(135deg,#a855f7,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Electric Hoists</span>
+          </div>
+          <div class="slide-desc">Space-efficient jib cranes for workstations, pillar-mounted configurations, and wall-bracket types. Wire rope and chain hoists for every application.</div>
+          <div class="slide-btns">
+            <button onclick="openCustomerRfqModal('Jib Crane / Electric Hoist')" class="btn-pri" style="background:var(--purple);">📝 Inquire Jib Cranes →</button>
+            <a href="services.html" class="btn-sec staff-hero-btn">⚙️ Services Dashboard</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 4 — Company Overview -->
+      <div class="hero-slide">
+        <div class="slide-bg slide-bg-4">
+          <div class="slide-crane-art">
+            <svg viewBox="0 0 600 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax meet">
+              <!-- Factory / plant silhouette with multiple cranes -->
+              <g fill="white" opacity="0.85">
+                <!-- Factory building outline -->
+                <rect x="30" y="320" width="540" height="130" rx="0"/>
+                <rect x="30" y="320" width="540" height="130" fill="none" stroke="white" stroke-width="2"/>
+                <!-- Windows -->
+                <rect x="60" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <rect x="110" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <rect x="160" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <rect x="380" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <rect x="430" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <rect x="480" y="350" width="30" height="25" rx="2" fill="rgba(255,200,80,.3)" stroke="white" stroke-width="1.5"/>
+                <!-- Chimney stacks -->
+                <rect x="230" y="260" width="20" height="60" rx="3"/>
+                <rect x="280" y="240" width="20" height="80" rx="3"/>
+                <rect x="330" y="255" width="20" height="65" rx="3"/>
+                <!-- Mini EOT on top of factory -->
+                <!-- Rail on factory roof -->
+                <rect x="40" y="316" width="520" height="6" rx="2"/>
+                <!-- Crane on top -->
+                <rect x="50" y="280" width="250" height="16" rx="2"/>
+                <rect x="50" y="268" width="12" height="48" rx="2"/>
+                <rect x="288" y="268" width="12" height="48" rx="2"/>
+                <rect x="140" y="296" width="60" height="14" rx="2"/>
+                <line x1="170" y1="310" x2="170" y2="340" stroke="white" stroke-width="2"/>
+                <path d="M160 340 Q160 352 170 352 Q180 352 180 340" fill="none" stroke="white" stroke-width="2"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-overlay" style="background:linear-gradient(to right,rgba(15,10,0,.92) 0%,rgba(15,10,0,.65) 55%,rgba(15,10,0,.15) 100%)"></div>
+        <div class="slide-content">
+          <div class="slide-tag" style="background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);color:#fcd34d;">🏗️ Est. Since Decades</div>
+          <div class="slide-title">
+            <span>Malgudi Cranes &</span>
+            <span style="background:linear-gradient(135deg,#f59e0b,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Equipments Pvt Ltd</span>
+          </div>
+          <div class="slide-desc">A complete material handling solutions company — design, manufacture, supply, erection, and annual maintenance of industrial cranes across India.</div>
+          <div class="slide-btns">
+            <button onclick="openCustomerRfqModal('Custom Industrial Crane Solution')" class="btn-pri" style="background:var(--amber);color:#000;">📝 Get Custom Proposal →</button>
+            <a href="leads.html" class="btn-sec staff-hero-btn">📋 Full BI Hub</a>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /hero-slides -->
+
+    <!-- CONTROLS -->
+    <div class="slide-dots" id="slideDots">
+      <div class="sdot active" onclick="goSlide(0)"></div>
+      <div class="sdot" onclick="goSlide(1)"></div>
+      <div class="sdot" onclick="goSlide(2)"></div>
+      <div class="sdot" onclick="goSlide(3)"></div>
+    </div>
+    <div class="slide-arrows">
+      <div class="sarrow" onclick="prevSlide()">‹</div>
+      <div class="sarrow" onclick="nextSlide()">›</div>
+    </div>
+    <div class="slide-counter"><span id="slideNum">1</span> / 4</div>
+    <div class="slide-progress" id="slideProgress"></div>
+  </div><!-- /hero -->
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip">
+    <a class="strip-card anim d1" href="leads.html">
+      <div class="strip-ico" style="background:rgba(99,102,241,.15);">📋</div>
+      <div>
+        <div class="strip-val" id="h-leads">0</div>
+        <div class="strip-lbl">FY Leads</div>
+        <div class="strip-delta delta-up" id="h-leads-d">FY 2025–26</div>
+      </div>
+    </a>
+    <a class="strip-card anim d2" href="leads.html" style="--kc:var(--green)">
+      <div class="strip-ico" style="background:rgba(16,185,129,.15);">🏆</div>
+      <div>
+        <div class="strip-val kpi-amt" id="h-won">₹0</div>
+        <div class="strip-lbl">Total Confirmed</div>
+        <div class="strip-delta delta-up" id="h-conv">—% conv.</div>
+      </div>
+    </a>
+    <a class="strip-card anim d2" href="leads.html" style="--kc:var(--green)">
+      <div class="strip-ico" style="background:rgba(16,185,129,.15);">🤝</div>
+      <div>
+        <div class="strip-val kpi-amt" id="h-rev-month">₹0</div>
+        <div class="strip-lbl">Won (Month)</div>
+        <div class="strip-delta delta-up"><span id="h-won-month">0</span> Orders</div>
+      </div>
+    </a>
+    <a class="strip-card anim d3" href="leads.html">
+      <div class="strip-ico" style="background:rgba(59,130,246,.15);">💰</div>
+      <div>
+        <div class="strip-val kpi-amt" id="h-rev">₹0</div>
+        <div class="strip-lbl">Pipeline Value</div>
+        <div class="strip-delta delta-up">Expected</div>
+      </div>
+    </a>
+    <a class="strip-card anim d4" href="projects.html">
+      <div class="strip-ico" style="background:rgba(245,158,11,.15);">🔧</div>
+      <div>
+        <div class="strip-val" id="h-proj">—</div>
+        <div class="strip-lbl">Active Projects</div>
+        <div class="strip-delta" style="color:var(--amber)">In progress</div>
+      </div>
+    </a>
+    <a class="strip-card anim d5" href="services.html">
+      <div class="strip-ico" style="background:rgba(6,182,212,.15);">⚙️</div>
+      <div>
+        <div class="strip-val" id="h-svc">—</div>
+        <div class="strip-lbl">Service Tickets</div>
+        <div class="strip-delta" style="color:var(--cyan)">Open</div>
+      </div>
+    </a>
+  </div>
+
+  <!-- CHARTS + COMPANY INFO -->
+  <div class="home-grid">
+    <!-- Revenue Trend -->
+    <div class="card anim">
+      <div class="card-hdr">
+        <div class="card-title">📈 Monthly Revenue Pipeline</div>
+        <div class="card-sub">Expected order value trend — all leads</div>
+      </div>
+      <div class="mini-chart-wrap"><canvas id="c-home-rev"></canvas></div>
+    </div>
+    <!-- Company Info -->
+    <div class="company-card anim d2">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+        <div class="company-mark">🏗️</div>
+        <div>
+          <div class="company-fullname">Malgudi Cranes &<br>Equipments Pvt Ltd</div>
+          <div class="company-reg">Udyam: UDYAM-MH-26-0869153 · Estd. 2003 (Formerly Malgudi Associates)</div>
+        </div>
+      </div>
+      <div class="info-grid">
+        <div class="info-item"><div class="info-key">Industry</div><div class="info-val">Material Handling</div></div>
+        <div class="info-item"><div class="info-key">Products</div><div class="info-val">EOT, Gantry, Jib, KBK/LCS, Manipulators</div></div>
+        <div class="info-item"><div class="info-key">Capacity Range</div><div class="info-val">1T – 200T</div></div>
+        <div class="info-item"><div class="info-key">Pan India</div><div class="info-val">25+ States</div></div>
+        <div class="info-item"><div class="info-key">Works & Office</div><div class="info-val">PCNTDA, Bhosari, Pune</div></div>
+        <div class="info-item"><div class="info-key">Standards</div><div class="info-val">IS:3177 / FEM</div></div>
+      </div>
+      <!-- Quick Access -->
+      <div style="margin-top:14px;">
+        <div class="sec-title">Quick Access</div>
+        <div class="quick-access">
+          <a href="leads.html" class="qa-card"><div class="qa-ico" style="background:rgba(99,102,241,.15)">📋</div><div><div class="qa-name">Leads</div><div class="qa-desc">Funnel & analytics</div></div><span class="qa-arrow">›</span></a>
+          <a href="sales.html" class="qa-card"><div class="qa-ico" style="background:rgba(16,185,129,.15)">💹</div><div><div class="qa-name">Sales</div><div class="qa-desc">Revenue tracking</div></div><span class="qa-arrow">›</span></a>
+          <a href="projects.html" class="qa-card"><div class="qa-ico" style="background:rgba(245,158,11,.15)">🔧</div><div><div class="qa-name">Projects</div><div class="qa-desc">Pipeline status</div></div><span class="qa-arrow">›</span></a>
+          <a href="services.html" class="qa-card"><div class="qa-ico" style="background:rgba(6,182,212,.15)">⚙️</div><div><div class="qa-name">Services</div><div class="qa-desc">AMC & tickets</div></div><span class="qa-arrow">›</span></a>
+          <a href="design.html" class="qa-card"><div class="qa-ico" style="background:rgba(168,85,247,.15)">📐</div><div><div class="qa-name">Design</div><div class="qa-desc">Job allocation</div></div><span class="qa-arrow">›</span></a>
+          <a href="accounts.html" class="qa-card"><div class="qa-ico" style="background:rgba(244,63,94,.15)">🏦</div><div><div class="qa-name">Accounts</div><div class="qa-desc">Revenue & AR</div></div><span class="qa-arrow">›</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-CHART ROW -->
+  <div class="home-grid-3">
+    <div class="card anim">
+      <div class="card-hdr"><div class="card-title">🔀 Sales Funnel</div><div class="card-sub">Inquiry to Won conversion</div></div>
+      <div class="mini-chart-wrap"><canvas id="c-home-funnel"></canvas></div>
+    </div>
+    <div class="card anim d2">
+      <div class="card-hdr"><div class="card-title">🗺 By State</div><div class="card-sub">Lead geographic spread</div></div>
+      <div class="mini-chart-wrap"><canvas id="c-home-state"></canvas></div>
+    </div>
+    <div class="card anim d3">
+      <div class="card-hdr"><div class="card-title">📦 By Product</div><div class="card-sub">Revenue distribution</div></div>
+      <div class="mini-chart-wrap"><canvas id="c-home-prod"></canvas></div>
+    </div>
+  </div>
+
+  
+  <!-- ADMIN-ONLY STATUTORY COMPLIANCE DOCUMENTS VAULT -->
+  <div id="adminComplianceVault" class="card anim d4" style="display:none;margin-top:16px;border:1px solid rgba(245,158,11,0.35);background:linear-gradient(145deg,var(--s1),var(--s2));">
+    <div class="card-hdr" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div class="card-title" style="color:var(--amber);">🔐 Admin-Only Statutory &amp; Compliance Certificates (PDF Vault)</div>
+        <div class="card-sub">Restricted to Admin login — customers can only view registration numbers under Company Information.</div>
+      </div>
+      <span style="font-size:0.7rem;font-family:var(--mono);background:rgba(245,158,11,0.15);color:#fbbf24;padding:4px 10px;border-radius:6px;border:1px solid rgba(245,158,11,0.3);">ADMIN ACCESS ONLY</span>
+    </div>
+    <div class="vault-grid">
+      <div style="background:var(--s2);border:1px solid var(--bdr2);border-radius:10px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div>
+          <div style="font-size:0.7rem;font-weight:700;color:var(--blue);text-transform:uppercase;">Form GST REG-06</div>
+          <div style="font-weight:800;font-size:0.9rem;color:var(--txt);margin-top:2px;">GST Registration Certificate</div>
+          <div style="font-size:0.74rem;color:var(--txt3);font-family:var(--mono);margin-top:4px;">27AAQCM9724L1ZM</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a href="/api/admin/compliance/gst?user=admin" target="_blank" class="btn-sm" style="flex:1;text-align:center;background:var(--blue);color:#fff;border:none;font-weight:700;">👁️ View PDF</a>
+          <a href="/api/admin/compliance/gst?user=admin" download="GST_Certificate_Malgudi.pdf" class="btn-sm" style="background:var(--s1);border:1px solid var(--bdr2);">📥</a>
+        </div>
+      </div>
+      <div style="background:var(--s2);border:1px solid var(--bdr2);border-radius:10px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div>
+          <div style="font-size:0.7rem;font-weight:700;color:var(--green);text-transform:uppercase;">Ministry of Corporate Affairs</div>
+          <div style="font-weight:800;font-size:0.9rem;color:var(--txt);margin-top:2px;">Certificate of Incorporation</div>
+          <div style="font-size:0.74rem;color:var(--txt3);font-family:var(--mono);margin-top:4px;">U29102PN2023PTC221386</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a href="/api/admin/compliance/coi?user=admin" target="_blank" class="btn-sm" style="flex:1;text-align:center;background:var(--green);color:#fff;border:none;font-weight:700;">👁️ View PDF</a>
+          <a href="/api/admin/compliance/coi?user=admin" download="Certificate_of_Incorporation_Malgudi.pdf" class="btn-sm" style="background:var(--s1);border:1px solid var(--bdr2);">📥</a>
+        </div>
+      </div>
+      <div style="background:var(--s2);border:1px solid var(--bdr2);border-radius:10px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div>
+          <div style="font-size:0.7rem;font-weight:700;color:var(--purple);text-transform:uppercase;">Income Tax Department</div>
+          <div style="font-weight:800;font-size:0.9rem;color:var(--txt);margin-top:2px;">Company e-PAN Card</div>
+          <div style="font-size:0.74rem;color:var(--txt3);font-family:var(--mono);margin-top:4px;">AAQCM9724L</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a href="/api/admin/compliance/pan?user=admin" target="_blank" class="btn-sm" style="flex:1;text-align:center;background:var(--purple);color:#fff;border:none;font-weight:700;">👁️ View PDF</a>
+          <a href="/api/admin/compliance/pan?user=admin" download="Company_PAN_Malgudi.pdf" class="btn-sm" style="background:var(--s1);border:1px solid var(--bdr2);">📥</a>
+        </div>
+      </div>
+      <div style="background:var(--s2);border:1px solid var(--bdr2);border-radius:10px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div>
+          <div style="font-size:0.7rem;font-weight:700;color:var(--amber);text-transform:uppercase;">Ministry of MSME</div>
+          <div style="font-weight:800;font-size:0.9rem;color:var(--txt);margin-top:2px;">Udyam Registration</div>
+          <div style="font-size:0.74rem;color:var(--txt3);font-family:var(--mono);margin-top:4px;">UDYAM-MH-26-0869153</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a href="/api/admin/compliance/udyam?user=admin" target="_blank" class="btn-sm" style="flex:1;text-align:center;background:var(--amber);color:#000;border:none;font-weight:700;">👁️ View PDF</a>
+          <a href="/api/admin/compliance/udyam?user=admin" download="Udyam_Registration_Malgudi.pdf" class="btn-sm" style="background:var(--s1);border:1px solid var(--bdr2);">📥</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ADMIN-ONLY WEBSITE PHOTO & VISIBILITY MANAGER -->
+  <div id="adminMediaManager" class="card anim d4" style="display:none;margin-top:16px;border:1px solid rgba(59,130,246,0.35);background:linear-gradient(145deg,var(--s1),var(--s2));">
+    <div class="card-hdr" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div class="card-title" style="color:var(--blue);">🖼️ Admin Website Photo &amp; Visibility Manager</div>
+        <div class="card-sub">Control which photos &amp; certificates are displayed on the public website, or upload replacement images anytime.</div>
+      </div>
+      <span style="font-size:0.7rem;font-family:var(--mono);background:rgba(59,130,246,0.15);color:#60a5fa;padding:4px 10px;border-radius:6px;border:1px solid rgba(59,130,246,0.3);">ADMIN CMS</span>
+    </div>
+    <div id="adminMediaGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px;">
+      <div style="color:var(--txt3);font-size:0.8rem;">Loading website media controls...</div>
+    </div>
+  </div>
+
+  <div style="text-align:center;color:var(--txt3);font-size:.72rem;padding:12px 0 24px;font-family:var(--mono);" id="lastUpdated">—</div>
+  </div>
+  
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="shared/home.js?v=20261128b"></script>
+
+<!-- RIGHT-EDGE FLOATING QUICK-ACTION DOCK -->
+<div class="float-dock" id="publicFloatDock">
+  <button type="button" onclick="openContactDirectoryModal()" class="fd-item" title="Open Contact Directory &amp; Escalation Matrix">
+    <span class="fd-circle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></span>
+    <span>Contact Directory</span>
+  </button>
+  <button type="button" onclick="openCustomerRfqModal()" class="fd-item" title="Send Technical Enquiry">
+    <span class="fd-circle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg></span>
+    <span>Send Enquiry</span>
+  </button>
+  <a href="/api/brochure/download" class="fd-item" title="Download Brochure PDF">
+    <span class="fd-circle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></span>
+    <span>Download Brochure</span>
+  </a>
+</div>
+
+
+<!-- MR. CRANE SMART CHATBOT POPUP -->
+<div class="mr-crane-chatbox" id="mrCraneChatBox">
+  <div class="mc-chat-hdr">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img src="shared/mr_crane.png" alt="Mr. Crane" style="height:32px;width:32px;object-fit:contain;background:#fff;border-radius:50%;padding:2px;">
+      <div>
+        <div style="font-weight:800;font-size:0.9rem;">Mr. Crane · Malgudi Assistant</div>
+        <div style="font-size:0.68rem;opacity:0.9;">● Online · Ask specs, delivery or quotes</div>
+      </div>
+    </div>
+    <button onclick="toggleMrCraneChat()" style="background:none;border:none;color:#fff;font-size:1.3rem;cursor:pointer;line-height:1;">&times;</button>
+  </div>
+  <div class="mc-chat-body" id="mcChatBody">
+    <div class="mc-msg-bot">
+      👋 Hello! I'm <strong>Mr. Crane</strong>, Brand Ambassador of <strong>Malgudi Cranes &amp; Equipments Pvt. Ltd.</strong><br>
+      How can I help you today? Pick a quick topic below or type your question!
+    </div>
+  </div>
+  <div class="mc-quick-opts">
+    <button class="mc-opt-btn" onclick="askMrCrane('products')">🏗️ Cranes &amp; Hoists</button>
+    <button class="mc-opt-btn" onclick="askMrCrane('delivery')">⏱️ Delivery &amp; Warranty</button>
+    <button class="mc-opt-btn" onclick="askMrCrane('location')">📍 Factory &amp; Contact</button>
+    <button class="mc-opt-btn" onclick="askMrCrane('rfq')">📝 Request Quote</button>
+    <button class="mc-opt-btn" onclick="askMrCrane('brochure')">📥 Brochure PDF</button>
+  </div>
+  <div class="mc-chat-input-row">
+    <input type="text" id="mcChatInput" class="mc-chat-input" placeholder="Ask about EOT, JIB, Hoist, Span..." onkeydown="if(event.key==='Enter')sendMrCraneQuery()">
+    <button onclick="sendMrCraneQuery()" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:0 14px;font-weight:700;font-size:0.78rem;cursor:pointer;">Send</button>
+  </div>
+</div>
+
+<!-- MR. CRANE BRAND AMBASSADOR WIDGET & BACK TO TOP -->
+<div class="mr-crane-widget" id="mrCraneWidget">
+  <div class="mr-crane-char" onclick="toggleMrCraneChat()" title="Chat with Mr. Crane — Malgudi Cranes Assistant">
+    <div class="mr-crane-bubble">
+      <strong>Hi, I'm Mr. Crane</strong><br>
+      Brand Ambassador of Malgudi Cranes! Click me to ask a question or request a quote.
+    </div>
+    <img src="shared/mr_crane.png" alt="Mr. Crane — Malgudi Cranes Brand Ambassador">
+  </div>
+  <button class="back-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to Top">^</button>
+</div>
+
+</body>
+</html>

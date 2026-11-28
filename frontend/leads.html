@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
+<title>Lead Tracker — Malgudi BI Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/style.css">
+<style>
+  .hide-amt .kpi-amt {
+    filter: blur(6px);
+    user-select: none;
+    pointer-events: none;
+    transition: filter 0.3s ease;
+  }
+  /* Modals & Dropzone */
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--s1);
+    border: 1px solid var(--bdr2);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 980px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+    display: flex;
+    flex-direction: column;
+    animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.96) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-hdr {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--bdr);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    background: var(--s1);
+    z-index: 10;
+  }
+  .modal-title { font-size: 1.12rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .modal-close {
+    background: transparent; border: none; color: var(--txt2); font-size: 1.5rem; cursor: pointer; padding: 4px 8px; border-radius: 6px;
+  }
+  .modal-close:hover { color: var(--txt); background: var(--s2); }
+  .modal-body { padding: 22px 24px; }
+  .rfq-dropzone {
+    border: 2px dashed rgba(59,130,246,0.45);
+    background: rgba(59,130,246,0.03);
+    border-radius: 12px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .rfq-dropzone:hover, .rfq-dropzone.dragover {
+    border-color: var(--blue);
+    background: rgba(59,130,246,0.08);
+    transform: scale(1.005);
+  }
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.74rem; font-weight: 600; color: var(--txt2); }
+  .form-group input, .form-group select, .form-group textarea {
+    background: var(--s2);
+    border: 1px solid var(--bdr2);
+    color: var(--txt);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-family: var(--font);
+    font-size: 0.84rem;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none;
+    border-color: var(--blue);
+  }
+  .wa-preview-box {
+    background: #0b141a;
+    border: 1px solid #1f2c34;
+    border-radius: 10px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: #e9edef;
+    white-space: pre-wrap;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .btn-whatsapp-action {
+    background: #25D366;
+    color: #0b141a !important;
+    font-weight: 700;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    font-size: 0.88rem;
+    transition: all 0.2s;
+  }
+  .btn-whatsapp-action:hover {
+    background: #20bd5a;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(37,211,102,0.3);
+  }
+  .btn-rfq-action {
+    background: linear-gradient(135deg, #f97316, #ec4899);
+    color: #fff !important;
+    font-weight: 700;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+    box-shadow: 0 2px 10px rgba(249,115,22,0.35);
+  }
+  .btn-rfq-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(249,115,22,0.5);
+  }
+  .pill-badge {
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pill-urgent { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+  .pill-due { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .pill-recent { background: rgba(59, 130, 246, 0.18); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+<script src="shared/nav.js"></script>
+<script>initTheme();</script>
+<header class="header">
+  <div class="hdr-brand"><div class="hdr-logo">📋</div><div><div class="hdr-name">Lead Tracker</div><div class="hdr-sub">Malgudi Cranes BI Hub</div></div></div>
+  <nav class="hdr-nav" id="mainNav"></nav>
+  <div class="hdr-right">
+    <button class="btn-rfq-action" onclick="openRfqModal()" title="Drop screenshot of email or message to auto-add as Quotation Required">📷 + Drop RFQ Screenshot</button>
+    <button class="btn-sm" style="background:#25D366;color:#0b141a;font-weight:700;border:none;" onclick="openQuotationReqModal()" title="View & send Quotation Required WhatsApp list">📲 WhatsApp RFQs (<span id="quotReqBtnCount">0</span>)</button>
+    <button class="btn-sm" style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);font-weight:700;" onclick="openFollowUpModal()" title="Follow-up on Quotations Shared">⏳ Follow-ups (<span id="followUpBtnCount">0</span>)</button>
+    <a href="/api/rfq/download" class="btn-sm" style="border-color:rgba(16,185,129,0.35); color:var(--green); font-weight:600; text-decoration:none;" title="Download standalone RFQ.xlsx"><span style="color:var(--green)">📥</span> RFQ.xlsx</a>
+    <span id="syncStatus" style="font-size:.75rem;display:flex;align-items:center;gap:5px;"></span>
+    <div class="refresh-bar"><span class="pulse"></span><span id="cdown">30</span>s</div>
+    <button class="btn-sm green" onclick="exportLeads()">⬇ Export</button>
+    <button class="btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    <div class="user-pill" onclick="doLogout()"><div class="user-av" id="userAv">A</div><span id="userNm">admin</span></div>
+  </div>
+</header>
+
+<!-- EXCEL LOCK / SYNC NOTIFICATION BANNER -->
+<div id="excelLockBanner" style="display:none; background:linear-gradient(90deg, rgba(245,158,11,0.18), rgba(234,88,12,0.18)); border-bottom:1px solid rgba(245,158,11,0.35); color:#fde68a; padding:9px 28px; font-size:0.8rem; align-items:center; justify-content:space-between; z-index:400;">
+  <div style="display:flex; align-items:center; gap:8px;">
+    <span>⚡</span>
+    <span id="excelLockMsg"><strong>Excel Lock Active:</strong> Lead Tracker.xlsx is open. New RFQ leads are safely buffered in dashboard.</span>
+  </div>
+  <button onclick="syncExcelNow()" class="btn-sm" style="background:#f59e0b; color:#0b141a; font-weight:700; border:none; padding:4px 10px; font-size:0.75rem;">🔄 Sync to Excel Now</button>
+</div>
+
+<!-- FILTERS -->
+<div class="filter-bar">
+  <div class="fg"><label>📅 From</label><input type="date" id="fFrom" title="From date" onchange="applyFilters()"></div>
+  <div class="fg"><label>To</label><input type="date" id="fTo" title="To date" onchange="applyFilters()"></div>
+  <div class="fg fy-switch"><label>FY</label><button type="button" class="btn-fy" id="fFyBtn" title="Switch financial year" onclick="cycleLeadFY()">FY</button></div>
+  <div class="fg"><label>🗺 State</label><select id="fState" title="Filter by state" aria-label="Filter by state" onchange="applyFilters()"><option value="">All States</option></select></div>
+  <div class="fg"><label>📦 Product</label><select id="fProd" title="Filter by product" aria-label="Filter by product" onchange="applyFilters()"><option value="">All Products</option></select></div>
+  <div class="fg"><label>👤 Owner</label><select id="fOwner" title="Filter by owner" aria-label="Filter by owner" onchange="applyFilters()"><option value="">All Owners</option></select></div>
+  <div class="fg"><label>📡 Source</label><select id="fSrc" title="Filter by source" aria-label="Filter by source" onchange="applyFilters()"><option value="">All Sources</option></select></div>
+  <div class="fg"><label>🔁 Status</label><select id="fStatus" title="Filter by inquiry status" aria-label="Filter by inquiry status" onchange="applyFilters()"><option value="">All Status</option></select></div>
+  <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
+</div>
+
+<main class="main">
+<!-- PRIVACY TOGGLE -->
+<div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+  <label style="display:flex; align-items:center; gap:8px; font-size:0.75rem; color:var(--txt2); cursor:pointer; background:var(--s1); padding:6px 12px; border-radius:6px; border:1px solid var(--bdr);">
+    <input type="checkbox" id="amtToggle" onchange="togglePrivacy(this.checked)"> 🔒 Privacy Mode (Hide Amounts)
+  </label>
+</div>
+
+<!-- KPI SECTION: FINANCIAL AMOUNTS -->
+<div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+  <div class="kpi-card" style="--kc:#3b82f6"><div class="kpi-ico">💰</div><div class="kpi-meta"><div class="kpi-lbl">Pipeline Value</div><div class="kpi-sub">Total Potential</div></div><div class="kpi-val kpi-amt" id="vRev">—</div></div>
+  <div class="kpi-card" style="--kc:#10b981"><div class="kpi-ico">🏦</div><div class="kpi-meta"><div class="kpi-lbl">Total Confirmed</div><div class="kpi-sub">PO Received Value</div></div><div class="kpi-val kpi-amt" id="vWonRev">—</div></div>
+  <div class="kpi-card" style="--kc:#10b981"><div class="kpi-ico">💵</div><div class="kpi-meta"><div class="kpi-lbl">PO Recd Value</div><div class="kpi-sub">This Month</div></div><div class="kpi-val kpi-amt" id="vWonMonthRev">-</div></div>
+  <div class="kpi-card" style="--kc:#f97316"><div class="kpi-ico">📨</div><div class="kpi-meta"><div class="kpi-lbl">PO Expected</div><div class="kpi-sub">Expected PO Value</div></div><div class="kpi-val kpi-amt" id="vPOExpected">—</div></div>
+  <div class="kpi-card" style="--kc:#06b6d4"><div class="kpi-ico">💳</div><div class="kpi-meta"><div class="kpi-lbl">Avg Order Value</div><div class="kpi-sub">Per Won Deal</div></div><div class="kpi-val kpi-amt" id="vAvgOrder">—</div></div>
+</div>
+
+<!-- KPI SECTION: PERFORMANCE COUNTS -->
+<div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+  <div class="kpi-card" style="--kc:#6366f1"><div class="kpi-ico">📋</div><div class="kpi-meta"><div class="kpi-lbl">Total Leads</div><div class="kpi-sub" id="vFyLabel">Current FY</div></div><div class="kpi-val" id="vTotal">—</div></div>
+  <div class="kpi-card" style="--kc:#3b82f6"><div class="kpi-ico">📅</div><div class="kpi-meta"><div class="kpi-lbl">This Month</div><div class="kpi-sub">New Leads</div></div><div class="kpi-val" id="vMonth">-</div></div>
+  <div class="kpi-card" style="--kc:#10b981"><div class="kpi-ico">🤝</div><div class="kpi-meta"><div class="kpi-lbl">Won (Month)</div><div class="kpi-sub">Order Count</div></div><div class="kpi-val" id="vWonMonth">-</div></div>
+  <div class="kpi-card" style="--kc:#a855f7"><div class="kpi-ico">📈</div><div class="kpi-meta"><div class="kpi-lbl">Conversion %</div><div class="kpi-sub">Won / Total</div></div><div class="kpi-val" id="vConv">—</div></div>
+  <div class="kpi-card" style="--kc:#10b981"><div class="kpi-ico">🏆</div><div class="kpi-meta"><div class="kpi-lbl">Orders Won</div><div class="kpi-sub" id="dWon">Confirmed</div></div><div class="kpi-val" id="vWon">—</div></div>
+  <div class="kpi-card" style="--kc:#ef4444"><div class="kpi-ico">❌</div><div class="kpi-meta"><div class="kpi-lbl">Orders Lost</div><div class="kpi-sub">Not converted</div></div><div class="kpi-val" id="vLost">—</div></div>
+</div>
+
+<!-- KPI SECTION: INQUIRY FUNNEL STATUS -->
+<div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+  <div class="kpi-card" style="--kc:#06b6d4"><div class="kpi-ico">🔥</div><div class="kpi-meta"><div class="kpi-lbl">Active</div><div class="kpi-sub">Open pipeline</div></div><div class="kpi-val" id="vActive">—</div></div>
+  <div class="kpi-card" style="--kc:#f59e0b; cursor:pointer;" onclick="openFollowUpModal()" title="Click to view & take follow-up on shared quotations"><div class="kpi-ico">📄</div><div class="kpi-meta"><div class="kpi-lbl">Quotations</div><div class="kpi-sub">Generated • Follow-up Action ⏳</div></div><div class="kpi-val" id="vQuot">—</div></div>
+  <div class="kpi-card" style="--kc:#f97316; cursor:pointer;" onclick="openQuotationReqModal()" title="Click to view & send WhatsApp reminder for pending RFQs"><div class="kpi-ico">📝</div><div class="kpi-meta"><div class="kpi-lbl">Quot. Required</div><div class="kpi-sub">Pending quote • WhatsApp List 📲</div></div><div class="kpi-val" id="vQuotReq">—</div></div>
+</div>
+
+<!-- FUNNEL + PIE ROW -->
+<div class="row row-3" style="margin-bottom:14px;">
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">Sales Funnel</div><div class="card-sub">Inquiry → Quotation → Won/Lost</div></div>
+    <div class="chart-box h220"><canvas id="cFunnel"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">Leads by Source</div><div class="card-sub">Distribution by channel</div></div>
+    <div class="chart-box h220"><canvas id="cSource"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">Revenue by Product</div><div class="card-sub">Expected value breakdown</div></div>
+    <div class="chart-box h220"><canvas id="cProduct"></canvas></div>
+  </div>
+</div>
+
+<!-- TREND + STATE -->
+<div class="row row-3" style="margin-bottom:14px;">
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">Monthly Lead Trend</div><div class="card-sub">Leads received vs Quotations vs Won</div></div>
+    <div class="chart-box h160"><canvas id="cTrend"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">Monthly Quotation Shared</div><div class="card-sub">Quotes shared or sent by month</div></div>
+    <div class="chart-box h160"><canvas id="cQuotShared"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">Leads by State</div><div class="card-sub">Geographic distribution</div></div>
+    <div class="chart-box h260"><canvas id="cState"></canvas></div>
+  </div>
+</div>
+
+<!-- OWNER + LOSS + REV STATE -->
+<div class="row row-3" style="margin-bottom:14px;">
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">Salesperson Performance</div><div class="card-sub">Leads, Won & Conversion %</div></div>
+    <div class="chart-box h220"><canvas id="cOwner"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">Order Loss Analysis</div><div class="card-sub">Root cause of lost deals</div></div>
+    <div class="chart-box h220"><canvas id="cLoss"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">Revenue by State</div><div class="card-sub">Expected order value</div></div>
+    <div class="chart-box h220"><canvas id="cRevState"></canvas></div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="tbl-card">
+  <div class="tbl-top">
+    <div><div style="font-weight:700;font-size:.88rem;">Lead Register</div><div style="font-size:.7rem;color:var(--txt3)" id="tblCount">—</div></div>
+    <input class="tbl-search" id="tblSearch" placeholder="🔍 Search company, contact, state..." oninput="searchTable()">
+  </div>
+  <div class="tbl-wrap">
+    <table><thead><tr><th>Sr no</th><th>Date</th><th>Company Name</th><th>Location</th><th>Others</th><th>Product Type</th><th>Capacity / Specs</th><th>Phone</th><th>Email</th><th>Inquiry Status</th><th>Contact Person</th><th>Lead Source</th><th>Lead Owner</th><th>Quotation No</th><th>Quotation Date</th><th>PO Date</th><th>Order Value</th><th>Quotation Status</th><th>Order Loss Analysis</th><th>Remarks</th></tr></thead>
+    <tbody id="leadsBody"></tbody></table>
+  </div>
+  <div class="tbl-pag">
+    <button class="btn-pg" id="btnPrev" onclick="changePage(-1)">← Prev</button>
+    <span id="pageInfo">Page 1</span>
+    <button class="btn-pg" id="btnNext" onclick="changePage(1)">Next →</button>
+  </div>
+</div>
+</main>
+
+<!-- RFQ INTAKE MODAL -->
+<div class="modal-overlay" id="rfqModal">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div class="modal-title">
+        <span>📸</span> <span>Drop RFQ Screenshot / Email</span>
+        <span class="pill-badge pill-recent">Saves to RFQ.xlsx</span>
+        <a href="/api/rfq/download" class="btn-sm" style="font-size:0.75rem; padding:3px 9px; margin-left:10px; border-color:rgba(16,185,129,0.4); color:var(--green); text-decoration:none;"><span style="color:var(--green);">📥</span> Download RFQ.xlsx</a>
+      </div>
+      <button class="modal-close" onclick="closeRfqModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <!-- Tabs for intake method -->
+      <div style="display:flex; gap:10px; margin-bottom:16px;">
+        <button id="tabBtnOcr" class="btn-sm" style="background:var(--s2); color:var(--txt); border-color:var(--blue);" onclick="switchRfqTab('ocr')">📸 Drop Screenshot (OCR)</button>
+        <button id="tabBtnText" class="btn-sm" onclick="switchRfqTab('text')">✉️ Paste Email / Message Text</button>
+        <button class="btn-sm" style="margin-left:auto; background:rgba(59,130,246,0.15); color:var(--blue); border:1px solid rgba(59,130,246,0.3);" onclick="loadSampleRfqScreenshot()">✨ Try With Recent Screenshot (John Finlay RFQ)</button>
+      </div>
+
+      <!-- OCR Dropzone Tab -->
+      <div id="rfqOcrTab">
+        <div class="rfq-dropzone" id="rfqDropzone" onclick="document.getElementById('rfqFileInput').click()">
+          <input type="file" id="rfqFileInput" accept="image/*" style="display:none;" onchange="handleRfqFileInput(this.files[0])">
+          <div style="font-size:2rem; margin-bottom:6px;">📥</div>
+          <div style="font-weight:700; font-size:1rem; margin-bottom:4px;">Drag & Drop RFQ Screenshot here, or <span style="color:var(--blue);">Browse Image</span></div>
+          <div style="font-size:0.78rem; color:var(--txt2);">Supports Outlook, Gmail, IndiaMART, TradeIndia screenshots or photos • Or press <b>Ctrl + V</b> anywhere to paste from clipboard</div>
+        </div>
+      </div>
+
+      <!-- Text Paste Tab -->
+      <div id="rfqTextTab" style="display:none;">
+        <textarea id="rfqRawTextInput" placeholder="Paste full email text or TradeIndia/IndiaMART inquiry message here..." style="width:100%; height:120px; background:var(--s2); border:1px solid var(--bdr2); border-radius:8px; padding:10px; color:var(--txt); font-family:var(--font); font-size:0.85rem; resize:vertical;"></textarea>
+        <button class="btn-sm blue" style="margin-top:8px;" onclick="parseRawTextInput()">⚡ Extract Crane Specifications</button>
+      </div>
+
+      <!-- Progress / Status indicator -->
+      <div id="ocrStatusBox" style="display:none; margin:14px 0; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:8px; padding:10px 14px; font-size:0.8rem; align-items:center; gap:10px;">
+        <span class="pulse" style="background:var(--blue);"></span>
+        <span id="ocrStatusMsg">Analyzing screenshot text with OCR...</span>
+      </div>
+
+      <!-- Split Layout: Preview & Extracted Form -->
+      <div style="display:grid; grid-template-columns: 1fr 1.3fr; gap:18px; margin-top:16px;">
+        <!-- Left: Image Preview -->
+        <div style="background:var(--s2); border:1px solid var(--bdr); border-radius:10px; padding:12px; display:flex; flex-direction:column;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--txt2); margin-bottom:8px; display:flex; justify-content:space-between;">
+            <span>SCREENSHOT PREVIEW</span>
+            <span id="previewInfo" style="font-size:0.7rem; color:var(--txt3);">No image loaded</span>
+          </div>
+          <div style="flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; min-height:220px; max-height:420px; background:rgba(0,0,0,0.2); border-radius:6px;">
+            <img id="rfqImgPreview" src="" alt="Screenshot Preview" style="max-width:100%; max-height:100%; object-fit:contain; display:none;">
+            <div id="rfqImgPlaceholder" style="color:var(--txt3); font-size:0.8rem; text-align:center; padding:20px;">
+              📷 No screenshot dropped yet<br><span style="font-size:0.72rem;">Drop an image above or paste with Ctrl+V</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Extracted Form Fields -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--txt2); margin-bottom:-2px;">EXTRACTED RFQ DETAILS (VERIFY & EDIT)</div>
+          
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Company Name *</label>
+              <input type="text" id="fRfqCompany" placeholder="e.g. John Finlay Mining Equipment Pvt. Ltd.">
+            </div>
+            <div class="form-group">
+              <label>Contact Person</label>
+              <input type="text" id="fRfqContact" placeholder="e.g. Mr. Kunal A. Satpute">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Phone / Mobile</label>
+              <input type="text" id="fRfqPhone" placeholder="e.g. 8956577032 / 8830219480">
+            </div>
+            <div class="form-group">
+              <label>Email Address</label>
+              <input type="email" id="fRfqEmail" placeholder="e.g. kunal@johnfinlaymining.com">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Product Type *</label>
+              <select id="fRfqProduct">
+                <option value="EOT Crane">EOT Crane</option>
+                <option value="Single Girder EOT Crane">Single Girder EOT Crane</option>
+                <option value="Double Girder EOT Crane">Double Girder EOT Crane</option>
+                <option value="Gantry Crane">Gantry Crane</option>
+                <option value="Jib Crane">Jib Crane</option>
+                <option value="Hoist">Hoist</option>
+                <option value="Monorail">Monorail</option>
+                <option value="Underslung">Underslung</option>
+                <option value="LCS">LCS</option>
+                <option value="Others">Others</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Inquiry Date</label>
+              <input type="date" id="fRfqDate">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Capacity & Technical Specifications *</label>
+            <textarea id="fRfqSpecs" rows="3" placeholder="e.g. Single Girder EOT Crane (Qty: 2 Nos.) - Cap: 10 Ton, Span: 27.5 Mtr, Lift: 9 Mtr, Col Distance: 8 Mtr, Bay: 40 Mtr, Gantry Included"></textarea>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Location / City</label>
+              <input type="text" id="fRfqLocation" placeholder="e.g. Nagpur">
+            </div>
+            <div class="form-group">
+              <label>State</label>
+              <input type="text" id="fRfqState" placeholder="e.g. Maharashtra">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Lead Owner</label>
+              <select id="fRfqOwner">
+                <option value="SALES2">SALES2</option>
+                <option value="MALLESH">MALLESH</option>
+                <option value="GAYATRI">GAYATRI</option>
+                <option value="RAVI">RAVI</option>
+                <option value="VIKRAM">VIKRAM</option>
+                <option value="UNASSIGNED">UNASSIGNED</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Lead Source</label>
+              <select id="fRfqSource">
+                <option value="MAIL" selected>MAIL / Direct Email</option>
+                <option value="INDIAMART">INDIAMART</option>
+                <option value="TRADEINDIA">TRADEINDIA</option>
+                <option value="REFRENCE">REFERENCE</option>
+                <option value="EXISTING CUS.">EXISTING CUSTOMER</option>
+                <option value="DIRECT">DIRECT</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Remarks / Notes</label>
+            <input type="text" id="fRfqRemarks" placeholder="e.g. Quotation requested with updated commercial terms & delivery details">
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid var(--bdr);">
+        <button class="btn-sm" onclick="closeRfqModal()">Cancel</button>
+        <button class="btn-sm" style="background:var(--s2); color:var(--txt);" onclick="resetRfqForm()">↺ Clear</button>
+        <button class="btn-sm" style="background:#25D366; color:#0b141a; font-weight:700; border:none;" onclick="saveRfqLead(true)">💾 Save & Open WhatsApp Reminder</button>
+        <button class="btn-sm" style="background:linear-gradient(135deg, #f97316, #ec4899); color:#fff; font-weight:700; border:none; padding:8px 18px;" onclick="saveRfqLead(false)">💾 Save to RFQ.xlsx</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUOTATION REQUIRED WHATSAPP REMINDER MODAL -->
+<div class="modal-overlay" id="quotReqModal">
+  <div class="modal-box" style="max-width:850px;">
+    <div class="modal-hdr">
+      <div class="modal-title">
+        <span>📲</span> <span>Quotation Required WhatsApp Reminder</span>
+        <span class="pill-badge pill-urgent" id="qrModalCountBadge">0 Pending</span>
+        <a href="/api/rfq/download" class="btn-sm" style="font-size:0.75rem; padding:3px 9px; margin-left:10px; border-color:rgba(16,185,129,0.4); color:var(--green); text-decoration:none;"><span style="color:var(--green);">📥</span> Download RFQ.xlsx</a>
+      </div>
+      <button class="modal-close" onclick="closeQuotationReqModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:0.82rem; color:var(--txt2); margin-bottom:14px;">
+        The following inquiries in <b>Lead Tracker.xlsx</b> have status <b>QUOTATION REQ.</b> and need formal quotations generated. You can send this reminder directly to your internal sales / estimation group on WhatsApp with one click.
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-size:0.75rem; font-weight:700; color:var(--txt2);">WHATSAPP MESSAGE PREVIEW (SHEET-REFERENCED)</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-sm" onclick="copyQuotationReqText()">📋 Copy Text</button>
+          <a id="qrWaLink" href="#" target="_blank" class="btn-whatsapp-action">🚀 Open in WhatsApp</a>
+        </div>
+      </div>
+
+      <div class="wa-preview-box" id="qrWaPreview">Loading reminder message...</div>
+
+      <div style="margin-top:20px;">
+        <div style="font-size:0.78rem; font-weight:700; color:var(--txt2); margin-bottom:10px;">INDIVIDUAL PENDING RFQS IN SHEET</div>
+        <div style="max-height:220px; overflow-y:auto; border:1px solid var(--bdr); border-radius:8px;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
+            <thead>
+              <tr style="background:var(--s2); border-bottom:1px solid var(--bdr); text-align:left;">
+                <th style="padding:8px 12px;">Row #</th>
+                <th style="padding:8px 12px;">Company</th>
+                <th style="padding:8px 12px;">Product / Specs</th>
+                <th style="padding:8px 12px;">Contact</th>
+                <th style="padding:8px 12px;">Date</th>
+                <th style="padding:8px 12px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="qrLeadsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button class="btn-sm" onclick="closeQuotationReqModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUOTATION SHARED FOLLOW-UP ACTION CENTER MODAL -->
+<div class="modal-overlay" id="followUpModal">
+  <div class="modal-box" style="max-width:960px;">
+    <div class="modal-hdr">
+      <div class="modal-title">
+        <span>⏳</span> <span>Quotation Follow-Up Action Center</span>
+        <span class="pill-badge pill-due" id="fuModalCountBadge">0 Shared</span>
+      </div>
+      <button class="modal-close" onclick="closeFollowUpModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:0.82rem; color:var(--txt2); margin-bottom:14px;">
+        Proactive follow-up is the #1 factor in closing crane orders. Filter through sent quotations, identify stalled bids, and send personalized WhatsApp follow-ups in seconds.
+      </div>
+
+      <!-- Follow-up Filters -->
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px;">
+        <button class="btn-sm active" id="fuFilterAll" onclick="filterFollowUps('all')">All (<span id="fuCntAll">0</span>)</button>
+        <button class="btn-sm" id="fuFilterCritical" onclick="filterFollowUps('CRITICAL')">🔥 Urgent &gt; 14 Days (<span id="fuCntCritical">0</span>)</button>
+        <button class="btn-sm" id="fuFilterDue" onclick="filterFollowUps('DUE')">⏰ Due 7-14 Days (<span id="fuCntDue">0</span>)</button>
+        <button class="btn-sm" id="fuFilterUpcoming" onclick="filterFollowUps('UPCOMING')">🌱 1st Follow-up 3-7 Days (<span id="fuCntUpcoming">0</span>)</button>
+        <input type="text" id="fuSearch" placeholder="🔍 Search company, quote no, owner..." style="margin-left:auto; background:var(--s2); border:1px solid var(--bdr2); color:var(--txt); padding:6px 10px; border-radius:6px; font-size:0.78rem; width:220px;" oninput="filterFollowUps()">
+      </div>
+
+      <!-- Follow-up List -->
+      <div style="max-height:420px; overflow-y:auto; border:1px solid var(--bdr); border-radius:8px;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
+          <thead>
+            <tr style="background:var(--s2); border-bottom:1px solid var(--bdr); text-align:left;">
+              <th style="padding:8px 10px;">Aging</th>
+              <th style="padding:8px 10px;">Company</th>
+              <th style="padding:8px 10px;">Quotation Details</th>
+              <th style="padding:8px 10px;">Value</th>
+              <th style="padding:8px 10px;">Contact / Owner</th>
+              <th style="padding:8px 10px; text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="fuTableBody"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+        <span style="font-size:0.75rem; color:var(--txt3);" id="fuShowingCount">Showing 0 quotations</span>
+        <button class="btn-sm" onclick="closeFollowUpModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+buildNav('leads');
+
+const SAMPLE = [
+  {Sr:1,Date:'2025-01-05',Company:'Kalyani Steel Ltd',Location:'Pune',State:'Maharashtra','Product Type':'EOT Crane','Lead Source':'Reference','Lead Owner':'Amit Shah','Inquiry Status':'Won','Contact Person':'Rahul Kalyani','Quotation No':'QT-001','Expected Order Value':1850000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':'3T 15M Span'},
+  {Sr:2,Date:'2025-01-10',Company:'Usha Breco Ltd',Location:'Dhanbad',State:'Jharkhand','Product Type':'EOT Crane','Lead Source':'Exhibition','Lead Owner':'Amit Shah','Inquiry Status':'Lost','Contact Person':'S.K. Verma','Quotation No':'QT-003','Expected Order Value':3200000,'Quotation Status':'Rejected','Order Loss Analysis':'Price High','Remarks':'Competition'},
+  {Sr:3,Date:'2025-01-14',Company:'Kirloskar Brothers',Location:'Pune',State:'Maharashtra','Product Type':'Hoist','Lead Source':'Website','Lead Owner':'Priya Sharma','Inquiry Status':'Quotation Sent','Contact Person':'Ashok Kirloskar','Quotation No':'QT-004','Expected Order Value':285000,'Quotation Status':'Pending','Order Loss Analysis':'','Remarks':'1T Electric Hoist'},
+  {Sr:4,Date:'2025-01-18',Company:'Toyota Kirloskar',Location:'Bangalore',State:'Karnataka','Product Type':'EOT Crane','Lead Source':'Direct','Lead Owner':'Rajesh Nair','Inquiry Status':'Won','Contact Person':'Tanaka San','Quotation No':'QT-005','Expected Order Value':5800000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':'2x EOT 10T'},
+  {Sr:5,Date:'2025-01-25',Company:'Thermax Ltd',Location:'Pune',State:'Maharashtra','Product Type':'Gantry Crane','Lead Source':'LinkedIn','Lead Owner':'Priya Sharma','Inquiry Status':'Inquiry','Contact Person':'V.M. Dhyani','Quotation No':'','Expected Order Value':950000,'Quotation Status':'','Order Loss Analysis':'','Remarks':'Outdoor Gantry'},
+  {Sr:6,Date:'2025-02-01',Company:'CEAT Ltd',Location:'Mumbai',State:'Maharashtra','Product Type':'EOT Crane','Lead Source':'Reference','Lead Owner':'Amit Shah','Inquiry Status':'Won','Contact Person':'Arvind Goenka','Quotation No':'QT-008','Expected Order Value':1250000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':''},
+  {Sr:7,Date:'2025-02-08',Company:'Adani Ports',Location:'Ahmedabad',State:'Gujarat','Product Type':'EOT Crane','Lead Source':'Exhibition','Lead Owner':'Rajesh Nair','Inquiry Status':'Lost','Contact Person':'Kunal Shah','Quotation No':'QT-010','Expected Order Value':4200000,'Quotation Status':'Rejected','Order Loss Analysis':'Delivery Delay','Remarks':'Vendor changed'},
+  {Sr:8,Date:'2025-02-18',Company:'BHEL Hyderabad',Location:'Hyderabad',State:'Telangana','Product Type':'EOT Crane','Lead Source':'Reference','Lead Owner':'Rajesh Nair','Inquiry Status':'Won','Contact Person':'P. Reddy','Quotation No':'QT-013','Expected Order Value':1650000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':'Govt order'},
+  {Sr:9,Date:'2025-03-01',Company:'Havells India',Location:'Faridabad',State:'Haryana','Product Type':'Jib Crane','Lead Source':'Reference','Lead Owner':'Rajesh Nair','Inquiry Status':'Won','Contact Person':'Rajesh Gupta','Quotation No':'QT-015','Expected Order Value':380000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':'500 kg Jib'},
+  {Sr:10,Date:'2025-03-05',Company:'Larsen & Toubro',Location:'Mumbai',State:'Maharashtra','Product Type':'EOT Crane','Lead Source':'Existing','Lead Owner':'Amit Shah','Inquiry Status':'Won','Contact Person':'S.N. Subrahmanyan','Quotation No':'QT-016','Expected Order Value':3800000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':'Repeat order'},
+  {Sr:11,Date:'2025-04-01',Company:'JSW Steel',Location:'Nashik',State:'Maharashtra','Product Type':'EOT Crane','Lead Source':'Reference','Lead Owner':'Amit Shah','Inquiry Status':'Won','Contact Person':'Sanjeev Garg','Quotation No':'QT-021','Expected Order Value':1580000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':''},
+  {Sr:12,Date:'2025-04-24',Company:'Torrent Power',Location:'Vadodara',State:'Gujarat','Product Type':'EOT Crane','Lead Source':'Direct','Lead Owner':'Amit Shah','Inquiry Status':'Won','Contact Person':'Samir Mehta','Quotation No':'QT-027','Expected Order Value':8500000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':'3x Cranes'},
+  {Sr:13,Date:'2025-05-12',Company:'Nuvoco Vistas',Location:'Mumbai',State:'Maharashtra','Product Type':'LCS Crane','Lead Source':'Reference','Lead Owner':'Priya Sharma','Inquiry Status':'Won','Contact Person':'Jayesh Rathi','Quotation No':'QT-030','Expected Order Value':1260000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':''},
+  {Sr:14,Date:'2025-05-24',Company:'GSFC Ltd',Location:'Vadodara',State:'Gujarat','Product Type':'EOT Crane','Lead Source':'Govt Tender','Lead Owner':'Priya Sharma','Inquiry Status':'Won','Contact Person':'H.B. Patel','Quotation No':'QT-032','Expected Order Value':2100000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':''},
+  {Sr:15,Date:'2025-06-21',Company:'NTPC Ltd',Location:'Lucknow',State:'Uttar Pradesh','Product Type':'EOT Crane','Lead Source':'Reference','Lead Owner':'Rajesh Nair','Inquiry Status':'Won','Contact Person':'R.K. Singh','Quotation No':'QT-038','Expected Order Value':4800000,'Quotation Status':'Accepted','Order Loss Analysis':'','Remarks':'PSU order'},
+  {Sr:16,Date:'2025-07-03',Company:'Bajaj Electricals',Location:'Pune',State:'Maharashtra','Product Type':'Hoist','Lead Source':'Website','Lead Owner':'Priya Sharma','Inquiry Status':'Quotation Sent','Contact Person':'Anuj Poddar','Quotation No':'QT-042','Expected Order Value':420000,'Quotation Status':'Pending','Order Loss Analysis':'','Remarks':''},
+  {Sr:17,Date:'2025-07-14',Company:'Vedanta Ltd',Location:'Talcher',State:'Odisha','Product Type':'EOT Crane','Lead Source':'Reference','Lead Owner':'Rajesh Nair','Inquiry Status':'Lost','Contact Person':'Anil Agarwal Jr','Quotation No':'QT-044','Expected Order Value':6500000,'Quotation Status':'Rejected','Order Loss Analysis':'Price High','Remarks':'Korean vendor selected'},
+  {Sr:18,Date:'2025-08-01',Company:'Siemens India',Location:'Pune',State:'Maharashtra','Product Type':'EOT Crane','Lead Source':'Direct','Lead Owner':'Amit Shah','Inquiry Status':'Quotation Sent','Contact Person':'Suresh Prabhu','Quotation No':'QT-049','Expected Order Value':2200000,'Quotation Status':'Under Review','Order Loss Analysis':'','Remarks':''}
+];
+
+let allLeads = [], filteredLeads = [], page = 0;
+const PAGE_SZ = 15;
+let activeLeadFY = getCurrentFY();
+
+function statusBadge(s) {
+  if (isQuotationRequiredStatus(s)) return `<span class="badge" style="background:rgba(249,115,22,.18);color:#f97316;font-weight:700;">📝 ${(s||'').trim()}</span>`;
+  s = (s||'').trim();
+  if (isWonStatus(s)) return `<span class="badge b-won">✅ ${s}</span>`;
+  if (/lost|rejected/i.test(s)) return `<span class="badge b-lost">❌ ${s}</span>`;
+  if (/quotation sent|sent/i.test(s)) return `<span class="badge b-quot">📄 ${s}</span>`;
+  if (/inquiry/i.test(s)) return `<span class="badge b-inq">🔵 ${s}</span>`;
+  if (/progress|review/i.test(s)) return `<span class="badge b-prog">🔄 ${s}</span>`;
+  if (/pending/i.test(s)) return `<span class="badge b-pend">⏳ ${s}</span>`;
+  return `<span class="badge" style="background:rgba(100,116,139,.1);color:var(--txt2)">${s||'—'}</span>`;
+}
+
+function populateFilters(leads) {
+  const unique = key => [...new Set(leads.map(l=>l[key]).filter(Boolean))].sort();
+  [['fState','State'],['fProd','Product Type'],['fOwner','Lead Owner'],['fSrc','Lead Source'],['fStatus','Inquiry Status']].forEach(([id,key])=>{
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">All</option>` + unique(key).map(v=>`<option value="${v}" ${v===cur?'selected':''}>${v}</option>`).join('');
+  });
+}
+
+function applyFilters() {
+  const from   = document.getElementById('fFrom').value;
+  const to     = document.getElementById('fTo').value;
+  const state  = document.getElementById('fState').value;
+  const prod   = document.getElementById('fProd').value;
+  const owner  = document.getElementById('fOwner').value;
+  const src    = document.getElementById('fSrc').value;
+  const status = document.getElementById('fStatus').value;
+  const q      = (document.getElementById('tblSearch').value||'').toLowerCase();
+
+  filteredLeads = allLeads.filter(l => {
+    if (from && l.Date < from) return false;
+    if (to   && l.Date > to)   return false;
+    if (state  && l['State'] !== state) return false;
+    if (prod   && l['Product Type'] !== prod) return false;
+    if (owner  && l['Lead Owner'] !== owner) return false;
+    if (src    && l['Lead Source'] !== src) return false;
+    if (status && l['Inquiry Status'] !== status) return false;
+    if (q && !JSON.stringify(l).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  page = 0;
+  renderTable();
+  renderCharts();
+}
+
+function resetFilters() {
+  ['tblSearch'].forEach(id => document.getElementById(id).value = '');
+  ['fState','fProd','fOwner','fSrc','fStatus'].forEach(id => document.getElementById(id).value = '');
+  setLeadFYDateRange();
+  applyFilters();
+}
+
+function searchTable() { applyFilters(); }
+
+function renderTable() {
+  const start = page * PAGE_SZ;
+  const rows = filteredLeads.slice(start, start + PAGE_SZ);
+  setV('tblCount', `Showing ${start+1}–${Math.min(start+PAGE_SZ,filteredLeads.length)} of ${filteredLeads.length} records`);
+  document.getElementById('leadsBody').innerHTML = rows.map(l => `
+    <tr>
+      <td style="color:var(--txt3);font-family:var(--mono)">${l['Sr']||'—'}</td>
+      <td style="font-family:var(--mono);font-size:.72rem">${fmtDateLabel(l['Date'])||'—'}</td>
+
+
+      <td><b>${l['Company Name']||l['Company']||'—'}</b></td>
+      <td style="color:var(--txt2)">${l['Location']||'—'}</td>
+      <td>${l['State']||'—'}</td>
+      <td><span style="background:rgba(59,130,246,.1);color:var(--blue);padding:2px 7px;border-radius:4px;font-size:.72rem">${l['Product Type']||'—'}</span></td>
+      <td style="color:var(--txt2)">${l['Contact Person']||'—'}</td>
+      <td>${l['Lead Owner']||'—'}</td>
+      <td><span style="color:var(--txt2);font-size:.75rem">${l['Lead Source']||'—'}</span></td>
+      <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${l['Quotation No']||'—'}</td>
+      <td style="font-family:var(--mono);font-weight:700;color:var(--txt)">${l['Expected Order Value']?fmtINR(l['Expected Order Value']):'—'}</td>
+      <td>${statusBadge(l['Inquiry Status'])}${isQuotationRequiredStatus(l['Inquiry Status']) ? `<a href="https://wa.me/${String(l['Phone']||'').replace(/[^0-9]/g,'')}?text=${encodeURIComponent('Hi '+(l['Contact Person']||'')+', regarding your inquiry for '+(l['Product Type']||'Crane')+' at '+(l['Company Name']||''))}" target="_blank" style="margin-left:5px; text-decoration:none;" title="Send WhatsApp Reminder">📲</a>` : ''}${isQuotationShared(l) ? `<a href="javascript:void(0)" onclick="openFollowUpForCompany('${(l['Company Name']||'').replace(/'/g, "\\'")}')" style="margin-left:5px; text-decoration:none;" title="Open Follow-up Action">⏳</a>` : ''}</td>
+      <td style="color:var(--txt3);font-size:.75rem;max-width:160px;overflow:hidden;text-overflow:ellipsis">${l['Remarks']||'—'}</td>
+    </tr>`).join('');
+  document.getElementById('btnPrev').disabled = page === 0;
+  document.getElementById('btnNext').disabled = start + PAGE_SZ >= filteredLeads.length;
+  setV('pageInfo', `Page ${page+1} of ${Math.max(1,Math.ceil(filteredLeads.length/PAGE_SZ))}`);
+}
+
+function renderTable() {
+  const dash = '-';
+  const start = page * PAGE_SZ;
+  const rows = filteredLeads.slice(start, start + PAGE_SZ);
+  const end = Math.min(start + PAGE_SZ, filteredLeads.length);
+  setV('tblCount', filteredLeads.length ? `Showing ${start+1}-${end} of ${filteredLeads.length} records` : 'No records found');
+  document.getElementById('leadsBody').innerHTML = rows.map(l => `
+    <tr>
+      <td style="color:var(--txt3);font-family:var(--mono)">${l['Sr']||dash}</td>
+      <td style="font-family:var(--mono);font-size:.72rem">${fmtDateLabel(l['Date'])}</td>
+      <td><b>${l['Company Name']||l['Company']||dash}</b></td>
+      <td style="color:var(--txt2)">${l['Location']||dash}</td>
+      <td>${l['State']||l['States']||l['Others']||dash}</td>
+      <td><span style="background:rgba(59,130,246,.1);color:var(--blue);padding:2px 7px;border-radius:4px;font-size:.72rem">${l['Product Type']||dash}</span></td>
+      <td style="color:var(--txt2);max-width:220px;overflow:hidden;text-overflow:ellipsis">${l['Capacity / Specs']||dash}</td>
+      <td style="font-family:var(--mono);font-size:.72rem">${l['Phone']||dash}</td>
+      <td style="color:var(--blue);max-width:220px;overflow:hidden;text-overflow:ellipsis">${l['Email']||dash}</td>
+      <td>${statusBadge(l['Inquiry Status'])}${isQuotationRequiredStatus(l['Inquiry Status']) ? `<a href="https://wa.me/${String(l['Phone']||'').replace(/[^0-9]/g,'')}?text=${encodeURIComponent('Hi '+(l['Contact Person']||'')+', regarding your inquiry for '+(l['Product Type']||'Crane')+' at '+(l['Company Name']||''))}" target="_blank" style="margin-left:5px; text-decoration:none;" title="Send WhatsApp Reminder">📲</a>` : ''}${isQuotationShared(l) ? `<a href="javascript:void(0)" onclick="openFollowUpForCompany('${(l['Company Name']||'').replace(/'/g, "\\'")}')" style="margin-left:5px; text-decoration:none;" title="Open Follow-up Action">⏳</a>` : ''}</td>
+      <td style="color:var(--txt2)">${l['Contact Person']||dash}</td>
+      <td><span style="color:var(--txt2);font-size:.75rem">${l['Lead Source']||dash}</span></td>
+      <td>${l['Lead Owner']||dash}</td>
+      <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${l['Quotation No']||dash}</td>
+      <td style="font-family:var(--mono);font-size:.72rem">${l['Quotation Date']||dash}</td>
+      <td style="font-family:var(--mono);font-size:.72rem">${l['PO Date']||dash}</td>
+      <td style="font-family:var(--mono);font-weight:700;color:var(--txt)">${orderValue(l)?fmtINR(orderValue(l)):dash}</td>
+      <td style="color:var(--txt2)">${l['Quotation Status']||dash}</td>
+      <td style="color:var(--txt2)">${l['Order Loss Analysis']||dash}</td>
+      <td style="color:var(--txt3);font-size:.75rem;max-width:160px;overflow:hidden;text-overflow:ellipsis">${l['Remarks']||dash}</td>
+    </tr>`).join('');
+  document.getElementById('btnPrev').disabled = page === 0;
+  document.getElementById('btnNext').disabled = start + PAGE_SZ >= filteredLeads.length;
+  setV('pageInfo', `Page ${page+1} of ${Math.max(1,Math.ceil(filteredLeads.length/PAGE_SZ))}`);
+}
+
+function isWonStatus(s) { return /\bwin\b|\bwon\b|accepted|confirmed|po\s*received|po\s*recived/i.test(s||''); }
+function isLostStatus(s) { return /lost|rejected/i.test(s||''); }
+function isQuotationRequiredStatus(s) { return /quotation\s*req|quotation\s*required|quote\s*required|quote\s*req/i.test(s||''); }
+function isQuotationShared(l) { return /quotation\s*shared|quotation\s*sent|quote\s*shared|quote\s*sent/i.test(`${l['Inquiry Status']||''} ${l['Quotation Status']||''}`); }
+function statusText(l) { return String(l['Inquiry Status'] || '').trim().toUpperCase().replace(/\s+/g, ' '); }
+function statusCount(leads, status) { return leads.filter(l => statusText(l) === status).length; }
+function ymd(d) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return String(d);
+  if (/^\d{5}(?:\.\d+)?$/.test(String(d || '').trim())) {
+    const dt = new Date(Math.round((Number(d) - 25569) * 86400 * 1000));
+    return isNaN(dt) ? '' : dt.toISOString().slice(0, 10);
+  }
+  const dt = new Date(d);
+  if (isNaN(dt)) return '';
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+function currentMonthKey() {
+  const dt = new Date();
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+}
+function fyStartDate() {
+  return `${activeLeadFY.split('-')[0]}-04-01`;
+}
+function fyLabel() {
+  const startYear = Number(activeLeadFY.split('-')[0]);
+  return `FY ${startYear}-${String(startYear + 1).slice(-2)}`;
+}
+function fyEndDate() {
+  return `${activeLeadFY.split('-')[1]}-03-31`;
+}
+function setLeadFYDateRange() {
+  const fromEl = document.getElementById('fFrom');
+  const toEl = document.getElementById('fTo');
+  if (fromEl) fromEl.value = fyStartDate();
+  if (toEl) toEl.value = fyEndDate();
+}
+function leadFYOptions() {
+  const sheetYears = (typeof MALGUDI !== 'undefined' && MALGUDI.LEAD_SHEETS) ? Object.keys(MALGUDI.LEAD_SHEETS) : [];
+  return sheetYears.length ? sheetYears : [activeLeadFY];
+}
+function updateLeadFYButton() {
+  const btn = document.getElementById('fFyBtn');
+  if (btn) btn.textContent = fyLabel();
+}
+async function switchLeadFY(fy) {
+  activeLeadFY = fy;
+  updateLeadFYButton();
+  setLeadFYDateRange();
+  await loadData(activeLeadFY);
+}
+function cycleLeadFY() {
+  const years = leadFYOptions();
+  const idx = Math.max(0, years.indexOf(activeLeadFY));
+  switchLeadFY(years[(idx + 1) % years.length]);
+}
+function isCurrentFyLead(l) {
+  const d = ymd(l.Date);
+  return d && d >= fyStartDate() && d <= fyEndDate();
+}
+function orderValue(l) { return parseVal(l['Expected Order Value'] || l['Order Value']); }
+function sumOrderValueByKey(arr,key) {
+  return arr.reduce((a,i)=>{
+    const k=i[key]||'Unknown';
+    a[k]=(a[k]||0)+orderValue(i);
+    return a;
+  },{});
+}
+
+function changePage(d) { page = Math.max(0, Math.min(page+d, Math.ceil(filteredLeads.length/PAGE_SZ)-1)); renderTable(); }
+
+function renderCharts() {
+  const leads = filteredLeads;
+  const kpiLeads = leads.filter(isCurrentFyLead);
+  const O = getChartOpts();
+  const won  = leads.filter(l => isWonStatus(l['Inquiry Status']));
+  const lost = leads.filter(l => isLostStatus(l['Inquiry Status']));
+  const quots= leads.filter(l => l['Quotation No']&&String(l['Quotation No']).trim());
+  const quotReq = leads.filter(l => isQuotationRequiredStatus(l['Inquiry Status']));
+  const rev  = kpiLeads.reduce((s,l)=>s+orderValue(l),0);
+  const wonRev = won.reduce((s,l)=>s+orderValue(l),0);
+  const avgOrderVal = won.length ? (wonRev / won.length) : 0;
+
+  // PO Expected is based on Inquiry Status containing "Po Expected" / "PO Expected".
+  const poExpectedVal = leads
+    .filter(l => /po\s*expected/i.test(String(l['Inquiry Status'] || '')))
+    .reduce((s,l)=>s+orderValue(l),0);
+
+  setV('vPOExpected', fmtINR(poExpectedVal));
+  setV('vTotal', kpiLeads.length);
+  setV('vAvgOrder', fmtINR(avgOrderVal));
+
+  setV('vActive', leads.filter(l=>/inquiry|quotation|progress/i.test(l['Inquiry Status']||'')).length);
+  setV('vQuot',  quots.length);
+  setV('vQuotReq', quotReq.length);
+  setV('vWon',   won.length);
+  setV('vLost',  lost.length);
+  setV('vConv',  kpiLeads.length ? ((won.length/kpiLeads.length)*100).toFixed(1)+'%' : '0%');
+  setV('vRev',   fmtINR(rev));
+  setV('vWonRev',fmtINR(wonRev));
+  setV('vFyLabel', fyLabel());
+  setV('vMonth', kpiLeads.filter(l => ymd(l.Date).startsWith(currentMonthKey())).length);
+
+  // PO Received This Month is based on the actual PO Date.
+  const curMonth = currentMonthKey();
+  const wonInMonth = won.filter(l => ymd(l['PO Date']).startsWith(curMonth));
+  const wonMonthCount = wonInMonth.length;
+  const wonMonthRev = wonInMonth.reduce((s, l) => s + orderValue(l), 0);
+  setV('vWonMonth', wonMonthCount);
+  setV('vWonMonthRev', fmtINR(wonMonthRev));
+
+  // Funnel
+  mkChart('cFunnel',{type:'bar',data:{labels:['Inquiry','Quotation','Won','Lost'],datasets:[{data:[leads.length,quots.length,won.length,lost.length],backgroundColor:['#6366f1','#3b82f6','#10b981','#ef4444'],borderRadius:8,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:O.tt},scales:{x:{grid:{color:O.grid}},y:{grid:{color:O.grid},beginAtZero:true}}}});
+
+  // Source doughnut
+  const bySrc = groupBy(leads,'Lead Source');
+  mkChart('cSource',{type:'doughnut',data:{labels:Object.keys(bySrc),datasets:[{data:Object.values(bySrc),backgroundColor:MALGUDI.COLORS,borderWidth:2,borderColor:'transparent',hoverOffset:6}]},options:{cutout:'56%',responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:5,font:{size:10}}},tooltip:O.tt}}});
+
+  // Product revenue doughnut
+  const byProd = sumOrderValueByKey(leads,'Product Type');
+  mkChart('cProduct',{type:'doughnut',data:{labels:Object.keys(byProd),datasets:[{data:Object.values(byProd),backgroundColor:MALGUDI.COLORS,borderWidth:2,borderColor:'transparent',hoverOffset:6}]},options:{cutout:'56%',responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:5,font:{size:10}}},tooltip:{...O.tt,callbacks:{label:c=>` ${c.label}: ${fmtINR(c.raw)}`}}}}});
+
+  // Monthly trend
+  const mLeads={},mQuots={},mWon={},mQuotShared={};
+  leads.forEach(l=>{
+    const k=monthKey(l['Date']); if(!k) return;
+    mLeads[k]=(mLeads[k]||0)+1;
+    if(l['Quotation No']&&String(l['Quotation No']).trim()) mQuots[k]=(mQuots[k]||0)+1;
+    if(isWonStatus(l['Inquiry Status'])) mWon[k]=(mWon[k]||0)+1;
+    if(isQuotationShared(l)) mQuotShared[k]=(mQuotShared[k]||0)+1;
+  });
+  const mAll=sortMonths(mLeads); const lbs=Object.keys(mAll);
+  mkChart('cTrend',{type:'line',data:{labels:lbs,datasets:[
+    {label:'Leads',data:lbs.map(k=>mLeads[k]||0),borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,.08)',fill:true,tension:.4,pointRadius:4,borderWidth:2},
+    {label:'Quotations',data:lbs.map(k=>mQuots[k]||0),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.06)',fill:true,tension:.4,pointRadius:4,borderWidth:2},
+    {label:'Won',data:lbs.map(k=>mWon[k]||0),borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.06)',fill:true,tension:.4,pointRadius:4,borderWidth:2}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{tooltip:O.tt,legend:{labels:{boxWidth:10,padding:10,font:{size:11}}}},scales:{x:{grid:{color:O.grid}},y:{grid:{color:O.grid},beginAtZero:true}}}});
+
+  mkChart('cQuotShared',{type:'bar',data:{labels:lbs,datasets:[{label:'Quotation Shared',data:lbs.map(k=>mQuotShared[k]||0),backgroundColor:'rgba(249,115,22,.75)',borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:O.tt},scales:{x:{grid:{color:O.grid}},y:{grid:{color:O.grid},beginAtZero:true,ticks:{stepSize:1}}}}});
+
+  // State bar (horizontal)
+  const bySt=groupBy(leads,'State');
+  const stSorted=Object.entries(bySt).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  mkChart('cState',{type:'bar',data:{labels:stSorted.map(e=>e[0]),datasets:[{label:'Leads',data:stSorted.map(e=>e[1]),backgroundColor:MALGUDI.COLORS,borderRadius:6}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:O.tt},scales:{x:{grid:{color:O.grid},beginAtZero:true},y:{grid:{color:O.grid}}}}});
+
+  // Owner performance
+  const owners=[...new Set(leads.map(l=>l['Lead Owner']).filter(Boolean))];
+  mkChart('cOwner',{type:'bar',data:{labels:owners,datasets:[
+    {label:'Leads',data:owners.map(o=>leads.filter(l=>l['Lead Owner']===o).length),backgroundColor:'rgba(99,102,241,.7)',borderRadius:6},
+    {label:'Won',data:owners.map(o=>won.filter(l=>l['Lead Owner']===o).length),backgroundColor:'rgba(16,185,129,.7)',borderRadius:6}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{tooltip:O.tt,legend:{labels:{boxWidth:8,padding:8,font:{size:11}}}},scales:{x:{grid:{color:O.grid}},y:{grid:{color:O.grid},beginAtZero:true}}}});
+
+  // Loss analysis
+  const lossMap=groupBy(lost.filter(l=>l['Order Loss Analysis']),'Order Loss Analysis');
+  mkChart('cLoss',{type:'doughnut',data:{labels:Object.keys(lossMap).length?Object.keys(lossMap):['No Loss Data'],datasets:[{data:Object.values(lossMap).length?Object.values(lossMap):[1],backgroundColor:['#ef4444','#f97316','#f59e0b','#a855f7','#6366f1'],borderWidth:2,borderColor:'transparent',hoverOffset:6}]},options:{cutout:'56%',responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:6,font:{size:10}}},tooltip:O.tt}}});
+
+  // Revenue by state
+  const revBySt=sumOrderValueByKey(leads,'State');
+  const revStSorted=Object.entries(revBySt).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  mkChart('cRevState',{type:'bar',data:{labels:revStSorted.map(e=>e[0]),datasets:[{label:'Revenue',data:revStSorted.map(e=>e[1]),backgroundColor:MALGUDI.COLORS,borderRadius:6}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...O.tt,callbacks:{label:c=>' '+fmtINR(c.raw)}}},scales:{x:{grid:{color:O.grid},ticks:{callback:v=>fmtINR(v)}},y:{grid:{color:O.grid}}}}});
+}
+
+function redrawCharts() { renderCharts(); }
+
+function togglePrivacy(hide) {
+  const grid = document.querySelector('.kpi-grid');
+  if (hide) grid.classList.add('hide-amt');
+  else grid.classList.remove('hide-amt');
+}
+
+function normalizePageLead(row) {
+  const state = row['State'] || row['States'] || row['Others'] || '';
+  const value = row['Expected Order Value'] || row['Order Value'] || '';
+  const poDate = row['PO Date'] || row['PO DATE'] || row['PO DAT'] || row['Purchase Order Date'] || row['Order Date'] || '';
+  return { ...row, State: state, States: state, Others: state, 'PO Date': ymd(poDate), 'Expected Order Value': value, 'Order Value': value };
+}
+
+async function loadData(fy = activeLeadFY) {
+  activeLeadFY = fy;
+  updateLeadFYButton();
+  const resp = await fetchData('leads',`year=${encodeURIComponent(activeLeadFY)}&limit=10000`);
+  const src  = resp ? (resp.sheetFallback ? 'api-fallback' : (resp.source || 'api')) : 'sample';
+  allLeads   = ((resp && resp.data) ? resp.data : SAMPLE).map(normalizePageLead);
+  updateSyncStatus(src);
+  populateFilters(allLeads);
+  applyFilters();
+  setV('lastSync', 'Synced: '+new Date().toLocaleTimeString());
+
+  // Check Excel lock and staged leads
+  if (resp && (resp.stagedCount > 0 || resp.excelLocked)) {
+    const banner = document.getElementById('excelLockBanner');
+    if (banner) {
+      banner.style.display = 'flex';
+      const msgEl = document.getElementById('excelLockMsg');
+      if (msgEl) {
+        msgEl.innerHTML = resp.stagedCount > 0
+          ? `<strong>Sync Pending:</strong> ${resp.stagedCount} lead(s) staged in dashboard. Click <b>Sync to Excel Now</b> once Excel is closed.`
+          : `<strong>Notice:</strong> Lead Tracker.xlsx is open in Excel. Any new RFQ leads will be staged safely in dashboard.`;
+      }
+    }
+  } else {
+    const banner = document.getElementById('excelLockBanner');
+    if (banner) banner.style.display = 'none';
+  }
+
+  // Update header badges
+  const qrLeads = allLeads.filter(l => isQuotationRequiredStatus(l['Inquiry Status']));
+  setV('quotReqBtnCount', qrLeads.length);
+  if (document.getElementById('qrModalCountBadge')) setV('qrModalCountBadge', `${qrLeads.length} Pending`);
+
+  const fuLeads = allLeads.filter(l => isQuotationShared(l) && !isWonStatus(l['Inquiry Status']) && !isLostStatus(l['Inquiry Status']));
+  setV('followUpBtnCount', fuLeads.length);
+  if (document.getElementById('fuModalCountBadge')) setV('fuModalCountBadge', `${fuLeads.length} Shared`);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// RFQ DROPZONE & SCREENSHOT EXTRACTION LOGIC
+// ═══════════════════════════════════════════════════════════════════════════
+let ocrWorker = null;
+
+function openRfqModal() {
+  document.getElementById('rfqModal').classList.add('open');
+  const dateInput = document.getElementById('fRfqDate');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = new Date().toISOString().slice(0, 10);
+  }
+}
+
+function closeRfqModal() {
+  document.getElementById('rfqModal').classList.remove('open');
+}
+
+function switchRfqTab(tab) {
+  const ocrTab = document.getElementById('rfqOcrTab');
+  const textTab = document.getElementById('rfqTextTab');
+  const btnOcr = document.getElementById('tabBtnOcr');
+  const btnText = document.getElementById('tabBtnText');
+  if (tab === 'ocr') {
+    ocrTab.style.display = 'block';
+    textTab.style.display = 'none';
+    btnOcr.style.borderColor = 'var(--blue)';
+    btnOcr.style.color = 'var(--txt)';
+    btnText.style.borderColor = 'var(--bdr2)';
+    btnText.style.color = 'var(--txt2)';
+  } else {
+    ocrTab.style.display = 'none';
+    textTab.style.display = 'block';
+    btnText.style.borderColor = 'var(--blue)';
+    btnText.style.color = 'var(--txt)';
+    btnOcr.style.borderColor = 'var(--bdr2)';
+    btnOcr.style.color = 'var(--txt2)';
+  }
+}
+
+function resetRfqForm() {
+  ['fRfqCompany', 'fRfqContact', 'fRfqPhone', 'fRfqEmail', 'fRfqSpecs', 'fRfqLocation', 'fRfqState', 'fRfqRemarks'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('fRfqProduct').value = 'EOT Crane';
+  document.getElementById('fRfqOwner').value = 'SALES2';
+  document.getElementById('fRfqSource').value = 'MAIL';
+  document.getElementById('fRfqDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('rfqImgPreview').style.display = 'none';
+  document.getElementById('rfqImgPlaceholder').style.display = 'block';
+  setV('previewInfo', 'No image loaded');
+  document.getElementById('ocrStatusBox').style.display = 'none';
+}
+
+function setOcrStatus(msg, showPulse = true) {
+  const box = document.getElementById('ocrStatusBox');
+  const text = document.getElementById('ocrStatusMsg');
+  if (box && text) {
+    box.style.display = 'flex';
+    text.textContent = msg;
+    const pulse = box.querySelector('.pulse');
+    if (pulse) pulse.style.display = showPulse ? 'inline-block' : 'none';
+  }
+}
+
+async function handleRfqFileInput(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const dataUrl = e.target.result;
+    const img = document.getElementById('rfqImgPreview');
+    img.src = dataUrl;
+    img.style.display = 'block';
+    document.getElementById('rfqImgPlaceholder').style.display = 'none';
+    setV('previewInfo', `${file.name || 'Image'} (${Math.round(file.size / 1024)} KB)`);
+
+    await runOcrOnImage(dataUrl);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function loadSampleRfqScreenshot() {
+  const sampleUrl = 'shared/sample_rfq.png';
+  const img = document.getElementById('rfqImgPreview');
+  img.src = sampleUrl;
+  img.style.display = 'block';
+  document.getElementById('rfqImgPlaceholder').style.display = 'none';
+  setV('previewInfo', 'Sample RFQ (John Finlay Mining Equipment Email)');
+
+  await runOcrOnImage(sampleUrl);
+}
+
+async function runOcrOnImage(imageSource) {
+  setOcrStatus('Initializing OCR engine...');
+  try {
+    if (typeof Tesseract === 'undefined') {
+      setOcrStatus('Tesseract OCR library not ready. Trying server extraction...');
+      return;
+    }
+
+    setOcrStatus('Reading screenshot text with OCR (takes ~3-5s)...');
+    const worker = await Tesseract.createWorker('eng');
+    const ret = await worker.recognize(imageSource);
+    await worker.terminate();
+
+    const ocrText = ret.data.text;
+    console.log('[OCR Result]:', ocrText);
+
+    setOcrStatus('Extracting crane technical specifications and contact details...');
+    await parseAndPopulateText(ocrText);
+    setOcrStatus('✅ Successfully extracted RFQ details! Please verify below.', false);
+  } catch (err) {
+    console.error('OCR Error:', err);
+    setOcrStatus('⚠️ OCR scan encountered an issue. You can paste email text or type details manually.', false);
+  }
+}
+
+async function parseAndPopulateText(text) {
+  try {
+    const res = await fetch(`${MALGUDI.API}/rfq/parse`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.data) {
+        populateRfqFields(data.data);
+        return;
+      }
+    }
+  } catch (e) {
+    console.warn('Server parse failed, falling back to local regex', e);
+  }
+  localExtractRFQ(text);
+}
+
+function parseRawTextInput() {
+  const text = document.getElementById('rfqRawTextInput').value;
+  if (!text.trim()) {
+    alert('Please paste email or inquiry text first.');
+    return;
+  }
+  setOcrStatus('Extracting specifications from pasted text...');
+  parseAndPopulateText(text);
+}
+
+function populateRfqFields(fields) {
+  if (fields['Company Name']) document.getElementById('fRfqCompany').value = fields['Company Name'];
+  if (fields['Contact Person']) document.getElementById('fRfqContact').value = fields['Contact Person'];
+  if (fields['Phone']) document.getElementById('fRfqPhone').value = fields['Phone'];
+  if (fields['Email']) document.getElementById('fRfqEmail').value = fields['Email'];
+  if (fields['Product Type']) document.getElementById('fRfqProduct').value = fields['Product Type'];
+  if (fields['Capacity / Specs']) document.getElementById('fRfqSpecs').value = fields['Capacity / Specs'];
+  if (fields['Location']) document.getElementById('fRfqLocation').value = fields['Location'];
+  if (fields['State']) document.getElementById('fRfqState').value = fields['State'];
+  if (fields['Date']) document.getElementById('fRfqDate').value = fields['Date'];
+  if (fields['Remarks']) document.getElementById('fRfqRemarks').value = fields['Remarks'];
+}
+
+function localExtractRFQ(text) {
+  const emailM = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  if (emailM) document.getElementById('fRfqEmail').value = emailM[0];
+
+  const phoneM = text.match(/(?:\+91[\s-]?)?[6-9]\d{9}(?:\s*[\/&,]\s*(?:\+91[\s-]?)?[6-9]\d{9})*/);
+  if (phoneM) document.getElementById('fRfqPhone').value = phoneM[0];
+
+  const compM = text.match(/([A-Z0-9][A-Za-z0-9\s&.,'-]+(?:Pvt\.?\s*Ltd\.?|Private\s*Limited|Limited|Ltd\.?|Mining|Engineering|Industries))/i);
+  if (compM) document.getElementById('fRfqCompany').value = compM[1].trim();
+
+  const specsLines = [];
+  const lines = text.split('\n');
+  lines.forEach(l => {
+    if (/capacity|span|lift|girder|ton|bay|qty|single girder|eot/i.test(l) && !/dear|please|regards/i.test(l)) {
+      specsLines.push(l.trim().replace(/^[-*•\s]+/, ''));
+    }
+  });
+  if (specsLines.length) document.getElementById('fRfqSpecs').value = specsLines.join('; ');
+}
+
+async function saveRfqLead(openWhatsAppAfter = false) {
+  const company = document.getElementById('fRfqCompany').value.trim();
+  const specs = document.getElementById('fRfqSpecs').value.trim();
+  if (!company) {
+    alert('Please enter Company Name before saving.');
+    return;
+  }
+
+  const payload = {
+    'Company Name': company,
+    'Contact Person': document.getElementById('fRfqContact').value.trim(),
+    Phone: document.getElementById('fRfqPhone').value.trim(),
+    Email: document.getElementById('fRfqEmail').value.trim(),
+    'Product Type': document.getElementById('fRfqProduct').value,
+    'Capacity / Specs': specs,
+    Location: document.getElementById('fRfqLocation').value.trim(),
+    State: document.getElementById('fRfqState').value.trim(),
+    Date: document.getElementById('fRfqDate').value || new Date().toISOString().slice(0, 10),
+    'Lead Owner': document.getElementById('fRfqOwner').value,
+    'Lead Source': document.getElementById('fRfqSource').value,
+    'Inquiry Status': 'QUOTATION REQ.',
+    'Quotation Date': 'REQ DATE',
+    Remarks: document.getElementById('fRfqRemarks').value.trim(),
+    FY: activeLeadFY
+  };
+
+  try {
+    const res = await fetch(`${MALGUDI.API}/leads`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+    if (res.ok && result.success) {
+      const rfqId = result.lead ? (result.lead['Sr no'] ? `Sr #${result.lead['Sr no']}` : (result.lead['RFQ ID'] || result.lead.Sr || 'New RFQ')) : 'New RFQ';
+      if (result.copyRowText) {
+        navigator.clipboard.writeText(result.copyRowText).catch(() => {});
+      }
+      alert(`✅ RFQ Saved to RFQ.xlsx [${rfqId}]!\n\n• Company: ${company}\n• Specs: ${specs}\n\n📋 Formatted row has also been copied to your clipboard! You can paste it into Lead Tracker.xlsx anytime with Ctrl+V.`);
+      closeRfqModal();
+      resetRfqForm();
+      await loadData(activeLeadFY);
+      if (openWhatsAppAfter) {
+        setTimeout(openQuotationReqModal, 300);
+      }
+    } else {
+      alert('Error saving lead: ' + (result.error || 'Server error'));
+    }
+  } catch (err) {
+    console.error('Save RFQ error:', err);
+    alert('Failed to connect to server: ' + err.message);
+  }
+}
+
+async function syncExcelNow() {
+  try {
+    const res = await fetch(`${MALGUDI.API}/leads/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year: activeLeadFY })
+    });
+    const result = await res.json();
+    if (result.success) {
+      alert(`✅ ${result.message}`);
+      await loadData(activeLeadFY);
+    } else {
+      alert(`⚠️ Sync Not Completed: ${result.error || result.message}`);
+    }
+  } catch (e) {
+    alert('Error syncing to Excel: ' + e.message);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WHATSAPP REMINDER FOR QUOTATION REQUIRED
+// ═══════════════════════════════════════════════════════════════════════════
+let currentQuotationReqText = '';
+
+async function openQuotationReqModal() {
+  document.getElementById('quotReqModal').classList.add('open');
+  const previewBox = document.getElementById('qrWaPreview');
+  previewBox.textContent = 'Generating reminder message from Lead Tracker.xlsx...';
+
+  try {
+    const res = await fetch(`${MALGUDI.API}/reminders/quotation-req?year=${encodeURIComponent(activeLeadFY)}`);
+    if (res.ok) {
+      const data = await res.json();
+      currentQuotationReqText = data.summaryText;
+      previewBox.textContent = data.summaryText;
+      document.getElementById('qrWaLink').href = data.whatsappUrl;
+      document.getElementById('qrModalCountBadge').textContent = `${data.count} Pending`;
+
+      const tbody = document.getElementById('qrLeadsTableBody');
+      if (data.leads && data.leads.length) {
+        tbody.innerHTML = data.leads.map(l => {
+          const cleanPhone = String(l.Phone || '').replace(/[^0-9]/g, '');
+          const pingUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Hi ${l['Contact Person'] || ''}, regarding your quotation request for ${l['Product Type'] || 'Crane'} at ${l['Company Name'] || ''}. Our engineering team is reviewing your specs and will share the formal offer.`)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(`Quotation follow-up for ${l['Company Name'] || ''} (Row #${l.Sr})`)}`;
+          return `
+            <tr style="border-bottom:1px solid var(--bdr);">
+              <td style="padding:7px 12px; font-family:var(--mono); color:var(--blue); font-weight:700;">${l['Sr no'] ? ('Sr #' + l['Sr no']) : (l['RFQ ID'] || ('#' + (l.Sr || '-')))}</td>
+              <td style="padding:7px 12px; font-weight:700;">${l['Company Name'] || '-'}</td>
+              <td style="padding:7px 12px; color:var(--txt2); font-size:0.73rem; max-width:260px; overflow:hidden; text-overflow:ellipsis;">${l['Capacity / Specs'] || l['Product Type'] || '-'}</td>
+              <td style="padding:7px 12px;">${l['Contact Person'] || '-'}<br><span style="font-size:0.7rem; color:var(--txt3); font-family:var(--mono);">${l.Phone || '-'}</span></td>
+              <td style="padding:7px 12px; font-family:var(--mono); font-size:0.72rem;">${fmtDateLabel(l.Date)}</td>
+              <td style="padding:7px 12px; white-space:nowrap;">
+                <a href="${pingUrl}" target="_blank" class="btn-sm" style="background:#25D366; color:#0b141a; font-weight:700; border:none; padding:4px 8px; font-size:0.72rem; display:inline-flex; align-items:center; gap:4px; margin-right:4px;">📲 Ping</a>
+                <button onclick="copySingleLeadRow('${encodeURIComponent(JSON.stringify(l))}')" class="btn-sm" style="background:var(--s2); color:var(--txt); padding:4px 8px; font-size:0.72rem; display:inline-flex; align-items:center;" title="Copy row to paste directly into Lead Tracker.xlsx">📋 Copy</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        tbody.innerHTML = `<tr><td colspan="6" style="padding:20px; text-align:center; color:var(--txt3);">No pending quotation requests! All up to date.</td></tr>`;
+      }
+    }
+  } catch (err) {
+    previewBox.textContent = 'Failed to load reminders: ' + err.message;
+  }
+}
+
+function closeQuotationReqModal() {
+  document.getElementById('quotReqModal').classList.remove('open');
+}
+
+function copyQuotationReqText() {
+  if (!currentQuotationReqText) return;
+  navigator.clipboard.writeText(currentQuotationReqText).then(() => {
+    alert('📋 WhatsApp reminder message copied to clipboard! You can paste it into WhatsApp Web, Teams, or Email.');
+  });
+}
+
+function copySingleLeadRow(encodedJson) {
+  try {
+    const l = JSON.parse(decodeURIComponent(encodedJson));
+    const cols = [
+      l['Sr no'] || '',
+      l.Date || '',
+      l['Company Name'] || '',
+      l.Location || '',
+      l.State || '',
+      l['Product Type'] || '',
+      l['Capacity / Specs'] || '',
+      l.Phone || '',
+      l.Email || '',
+      l['Inquiry Status'] || 'QUOTATION REQ.',
+      l['Contact Person'] || '',
+      l['Lead Source'] || 'MAIL',
+      l['Lead Owner'] || 'SALES2',
+      l['Quotation No'] || '',
+      l['Quotation Date'] || 'REQ DATE',
+      l['Order Value'] || '',
+      l['Quotation Status'] || '',
+      l['PO DATE'] || '',
+      l['Order Analysis'] || '',
+      l.Remarks || ''
+    ];
+    navigator.clipboard.writeText(cols.join('\t')).then(() => {
+      alert(`📋 Row for "${l['Company Name']}" copied to clipboard (exact 20 columns)!\n\nYou can now go to Lead Tracker.xlsx, select the first empty cell in a new row, and press Ctrl+V.`);
+    });
+  } catch(e) {
+    alert('Error copying row: ' + e.message);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// QUOTATION SHARED FOLLOW-UP ACTION CENTER
+// ═══════════════════════════════════════════════════════════════════════════
+let cachedFollowUps = [];
+let activeFollowUpFilter = 'all';
+
+async function openFollowUpModal(companyFilter = '') {
+  document.getElementById('followUpModal').classList.add('open');
+  const tbody = document.getElementById('fuTableBody');
+  tbody.innerHTML = `<tr><td colspan="6" style="padding:20px; text-align:center; color:var(--txt2);">Loading quotations from Lead Tracker...</td></tr>`;
+
+  try {
+    const res = await fetch(`${MALGUDI.API}/reminders/quotation-shared?year=${encodeURIComponent(activeLeadFY)}`);
+    if (res.ok) {
+      const data = await res.json();
+      cachedFollowUps = data.leads || [];
+      if (companyFilter) {
+        document.getElementById('fuSearch').value = companyFilter;
+      }
+      renderFollowUps();
+    }
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="6" style="padding:20px; text-align:center; color:#ef4444;">Error: ${e.message}</td></tr>`;
+  }
+}
+
+function closeFollowUpModal() {
+  document.getElementById('followUpModal').classList.remove('open');
+}
+
+function filterFollowUps(urgency = activeFollowUpFilter) {
+  activeFollowUpFilter = urgency;
+  ['All', 'Critical', 'Due', 'Upcoming'].forEach(id => {
+    const el = document.getElementById(`fuFilter${id}`);
+    if (el) el.classList.remove('active');
+  });
+  const activeBtn = document.getElementById(urgency === 'all' ? 'fuFilterAll' : `fuFilter${urgency.charAt(0) + urgency.slice(1).toLowerCase()}`);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  renderFollowUps();
+}
+
+function renderFollowUps() {
+  const query = (document.getElementById('fuSearch').value || '').toLowerCase();
+  
+  // Update filter counters
+  const critical = cachedFollowUps.filter(l => l.urgency === 'CRITICAL').length;
+  const due = cachedFollowUps.filter(l => l.urgency === 'DUE').length;
+  const upcoming = cachedFollowUps.filter(l => l.urgency === 'UPCOMING').length;
+
+  setV('fuCntAll', cachedFollowUps.length);
+  setV('fuCntCritical', critical);
+  setV('fuCntDue', due);
+  setV('fuCntUpcoming', upcoming);
+  setV('fuModalCountBadge', `${cachedFollowUps.length} Shared`);
+
+  let filtered = cachedFollowUps.filter(l => {
+    if (activeFollowUpFilter !== 'all' && l.urgency !== activeFollowUpFilter) return false;
+    if (query) {
+      const matchComp = (l['Company Name'] || '').toLowerCase().includes(query);
+      const matchQuote = (l['Quotation No'] || '').toLowerCase().includes(query);
+      const matchOwner = (l['Lead Owner'] || '').toLowerCase().includes(query);
+      const matchContact = (l['Contact Person'] || '').toLowerCase().includes(query);
+      if (!matchComp && !matchQuote && !matchOwner && !matchContact) return false;
+    }
+    return true;
+  });
+
+  setV('fuShowingCount', `Showing ${filtered.length} of ${cachedFollowUps.length} quotations shared`);
+
+  const tbody = document.getElementById('fuTableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="padding:30px; text-align:center; color:var(--txt3);">No quotations match this filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.slice(0, 50).map(l => {
+    let pillClass = 'pill-recent';
+    if (l.urgency === 'CRITICAL') pillClass = 'pill-urgent';
+    else if (l.urgency === 'DUE') pillClass = 'pill-due';
+
+    const valFormatted = l['Order Value'] ? fmtINR(Number(l['Order Value'])) : '—';
+    const escapedMsg = encodeURIComponent(l.clientMsg);
+    const escapedInternal = encodeURIComponent(l.internalMsg);
+
+    return `
+      <tr style="border-bottom:1px solid var(--bdr);">
+        <td style="padding:8px 10px; white-space:nowrap;">
+          <span class="pill-badge ${pillClass}">${l.daysAgo} days ago</span>
+        </td>
+        <td style="padding:8px 10px;">
+          <b>${l['Company Name'] || '—'}</b>
+          <div style="font-size:0.7rem; color:var(--txt3);">${l['Location'] || ''} ${l['State'] ? '• ' + l['State'] : ''}</div>
+        </td>
+        <td style="padding:8px 10px;">
+          <span style="font-family:var(--mono); color:var(--blue); font-size:0.72rem;">${l['Quotation No'] || 'No Quote #'}</span>
+          <div style="font-size:0.7rem; color:var(--txt2); max-width:200px; overflow:hidden; text-overflow:ellipsis;">${l['Product Type'] || 'Crane'}</div>
+        </td>
+        <td style="padding:8px 10px; font-family:var(--mono); font-weight:700; color:var(--txt);">
+          ${valFormatted}
+        </td>
+        <td style="padding:8px 10px;">
+          <div style="font-weight:600;">${l['Contact Person'] || '—'}</div>
+          <div style="font-size:0.7rem; color:var(--txt3);">${l.Phone || 'No Phone'} • <b>${l['Lead Owner'] || 'Sales'}</b></div>
+        </td>
+        <td style="padding:8px 10px; text-align:right; white-space:nowrap;">
+          <a href="${l.clientWhatsAppUrl}" target="_blank" class="btn-sm" style="display:inline-flex; background:#25D366; color:#0b141a; font-weight:700; border:none; padding:4px 8px; font-size:0.72rem; margin-right:4px;" title="Send WhatsApp follow-up directly to client">📲 Client WA</a>
+          <a href="https://api.whatsapp.com/send?text=${escapedInternal}" target="_blank" class="btn-sm" style="display:inline-flex; background:var(--s2); color:var(--txt); border:1px solid var(--bdr2); padding:4px 8px; font-size:0.72rem;" title="Send internal reminder to salesperson">🔔 Ping Owner</a>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openFollowUpForCompany(compName) {
+  openFollowUpModal(compName);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// GLOBAL DRAG, DROP & CLIPBOARD PASTE LISTENERS
+// ═══════════════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  const dropzone = document.getElementById('rfqDropzone');
+  if (dropzone) {
+    ['dragenter', 'dragover'].forEach(name => {
+      dropzone.addEventListener(name, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(name => {
+      dropzone.addEventListener(name, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      const dt = e.dataTransfer;
+      if (dt && dt.files && dt.files.length) {
+        handleRfqFileInput(dt.files[0]);
+      }
+    });
+  }
+
+  // Paste anywhere listener (Ctrl+V)
+  window.addEventListener('paste', (e) => {
+    if (e.clipboardData && e.clipboardData.items) {
+      for (const item of e.clipboardData.items) {
+        if (item.type.indexOf('image') === 0) {
+          const blob = item.getAsFile();
+          openRfqModal();
+          handleRfqFileInput(blob);
+          break;
+        }
+      }
+    }
+  });
+});
+
+function exportLeads() {
+  if (typeof XLSX === 'undefined') { alert('Export library not loaded'); return; }
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(filteredLeads);
+  XLSX.utils.book_append_sheet(wb, ws, 'Leads');
+  XLSX.writeFile(wb, `MalgudiLeads_${new Date().toISOString().split('T')[0]}.xlsx`);
+}
+
+setLeadFYDateRange();
+updateLeadFYButton();
+loadData(activeLeadFY);
+startCountdown(30, c => setV('cdown', c), () => loadData(activeLeadFY));
+</script>
+</body>
+</html>
