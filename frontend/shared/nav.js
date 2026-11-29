@@ -22,10 +22,12 @@ const MALGUDI = {
   // ─────────────────────────────────────────────────
 
   USERS: {
-    admin:     { pass: 'admin123',     role: 'Admin (All Access)',     pages: ['home', 'leads', 'sales', 'projects', 'services', 'design', 'accounts'] },
-    sales:     { pass: 'sales123',     role: 'Sales & Marketing',      pages: ['home', 'leads', 'sales'] },
-    marketing: { pass: 'marketing123', role: 'Marketing & Leads',      pages: ['home', 'leads'] },
-    manager:   { pass: 'manager456',   role: 'Sales Manager',          pages: ['home', 'leads', 'sales', 'projects'] },
+    admin:     { pass: 'admin123',     email: 'admin@malgudicranes.com',     leadOwner: 'SALES',   role: 'Admin (All Access)',     pages: ['home', 'leads', 'lead-register', 'sales', 'projects', 'services', 'design', 'accounts'] },
+    sales:     { pass: 'sales123',     email: 'sales@malgudicranes.com',     leadOwner: 'SALES',   role: 'Sales & Marketing',      pages: ['home', 'leads', 'lead-register', 'sales'] },
+    sales_1:   { pass: 'sales1@123',   email: 'sales1@malgudicranes.com',    leadOwner: 'SALES_1', role: 'Marketing & Sales 1',    pages: ['home', 'lead-register'] },
+    sales_2:   { pass: 'sales2@123',   email: 'sales2@malgudicranes.com',    leadOwner: 'SALES_2', role: 'Marketing & Sales 2',    pages: ['home', 'lead-register'] },
+    marketing: { pass: 'marketing123', email: 'marketing@malgudicranes.com', leadOwner: 'SALES',   role: 'Marketing & Leads',      pages: ['home', 'leads', 'lead-register'] },
+    manager:   { pass: 'manager456',   email: 'manager@malgudicranes.com',   leadOwner: 'SALES',   role: 'Sales Manager',          pages: ['home', 'leads', 'lead-register', 'sales', 'projects'] },
     projects:  { pass: 'projects123',  role: 'Projects Dept',          pages: ['home', 'projects'] },
     services:  { pass: 'services123',  role: 'Services & AMC',         pages: ['home', 'services'] },
     design:    { pass: 'design123',    role: 'Design Dept',            pages: ['home', 'design'] },
@@ -36,7 +38,8 @@ const MALGUDI = {
 
   PAGES: [
     { id:'home',     label:'Home',         icon:'🏠', file:'index.html',    color:'#3b82f6' },
-    { id:'leads',    label:'Lead Tracker', icon:'📋', file:'leads.html',    color:'#6366f1' },
+    { id:'leads',         label:'Lead Tracker',  icon:'📊', file:'leads.html',         color:'#6366f1' },
+    { id:'lead-register', label:'Lead Register', icon:'📋', file:'lead-register.html', color:'#f59e0b' },
     { id:'sales',    label:'Sales',        icon:'💹', file:'sales.html',    color:'#10b981' },
     { id:'projects', label:'Projects',     icon:'🔧', file:'projects.html', color:'#f59e0b' },
     { id:'services', label:'Services',     icon:'⚙️', file:'services.html', color:'#06b6d4' },
@@ -61,6 +64,12 @@ function isStaffUser() {
 }
 window.isStaffUser = isStaffUser;
 
+function getLoggedInLeadOwner() {
+  const u = sessionStorage.getItem('mg_user');
+  return (u && MALGUDI.USERS[u] && MALGUDI.USERS[u].leadOwner) ? MALGUDI.USERS[u].leadOwner : 'SALES';
+}
+window.getLoggedInLeadOwner = getLoggedInLeadOwner;
+
 function getUser() {
   const u = sessionStorage.getItem('mg_user');
   if (u && (MALGUDI.USERS[u] || u.startsWith('cust_') || sessionStorage.getItem('mg_customer'))) {
@@ -79,6 +88,12 @@ function checkAuth(redirectOnFail = true) {
   }
   return u;
 }
+
+function toggleLeftSidebar() {
+  document.body.classList.toggle('left-nav-collapsed');
+  localStorage.setItem('mg_nav_collapsed', document.body.classList.contains('left-nav-collapsed') ? '1' : '0');
+}
+window.toggleLeftSidebar = toggleLeftSidebar;
 
 function doLogout() {
   if (!confirm('Sign out of Malgudi Cranes Hub?')) return;
@@ -121,15 +136,37 @@ function buildNav(activePage) {
     if (userAv) userAv.textContent = user[0].toUpperCase();
     if (userNm) userNm.textContent = user + ' · ' + userObj.role.split(' ')[0];
 
-    if (navEl) {
-      navEl.innerHTML = MALGUDI.PAGES
-        .filter(p => allowed.includes(p.id))
-        .map(p => `
-          <a href="${p.file}" class="nav-link ${activePage === p.id ? 'active' : ''}" style="--link-color:${p.color}">
-            <span class="dot"></span>${p.icon} ${p.label}
-          </a>
-        `).join('');
+    if (navEl) navEl.innerHTML = '';
+
+    // Render Tab Switcher on the LEFT sidebar
+    document.body.classList.add('has-left-nav');
+    if (localStorage.getItem('mg_nav_collapsed') === '1') {
+      document.body.classList.add('left-nav-collapsed');
     }
+    let sidebar = document.getElementById('leftSidebarNav');
+    if (!sidebar) {
+      sidebar = document.createElement('aside');
+      sidebar.id = 'leftSidebarNav';
+      sidebar.className = 'left-sidebar';
+      document.body.appendChild(sidebar);
+    }
+    sidebar.innerHTML = `
+      <div class="ls-top">
+        <span class="ls-title">MODULES</span>
+        <button type="button" class="ls-toggle" onclick="toggleLeftSidebar()" title="Collapse / Expand Sidebar">⇄</button>
+      </div>
+      <nav class="ls-links">
+        ${MALGUDI.PAGES
+          .filter(p => allowed.includes(p.id))
+          .map(p => `
+            <a href="${p.file}" class="ls-link ${activePage === p.id ? 'active' : ''}" style="--link-color:${p.color}" title="${p.label}">
+              <span class="dot"></span>
+              <span class="ls-ico">${p.icon}</span>
+              <span class="ls-lbl">${p.label}</span>
+            </a>
+          `).join('')}
+      </nav>
+    `;
   } else {
     // Public visitor OR registered customer
     const isCustomer = user && (user.startsWith('cust_') || !!sessionStorage.getItem('mg_customer'));
@@ -184,23 +221,21 @@ function ensureAuthModalsInDOM() {
             <div class="auth-err-msg" id="modalLoginErr">❌ Invalid username or password</div>
             <div class="auth-form-group">
               <label>Username / Email</label>
-              <input type="text" id="modalUsername" class="auth-input" placeholder="e.g. admin or your email" value="admin">
+              <input type="text" id="modalUsername" class="auth-input" placeholder="Enter username or email">
             </div>
             <div class="auth-form-group">
               <label>Password</label>
-              <input type="password" id="modalPassword" class="auth-input" placeholder="••••••••" value="admin123">
-            </div>
-            <div style="font-size:0.75rem; color:var(--txt3); margin-top:6px;">Demo staff credentials:</div>
-            <div class="auth-quick-creds">
-              <span class="auth-pill" onclick="fillDemoCred('admin','admin123')">🔑 Admin</span>
-              <span class="auth-pill" onclick="fillDemoCred('sales','sales123')">💹 Sales &amp; Mktg</span>
-              <span class="auth-pill" onclick="fillDemoCred('marketing','marketing123')">📢 Marketing</span>
-              <span class="auth-pill" onclick="fillDemoCred('projects','projects123')">🔧 Projects</span>
-              <span class="auth-pill" onclick="fillDemoCred('services','services123')">⚙️ Services</span>
-              <span class="auth-pill" onclick="fillDemoCred('design','design123')">📐 Design</span>
-              <span class="auth-pill" onclick="fillDemoCred('accounts','accounts789')">🏦 Accounts</span>
+              <input type="password" id="modalPassword" class="auth-input" placeholder="••••••••">
             </div>
             <button class="auth-btn-submit" onclick="submitModalLogin()">Sign In →</button>
+            <button type="button" onclick="sendModalOtp()" style="width:100%;margin-top:8px;padding:9px;background:var(--s2);color:var(--txt);border:1px solid var(--bdr2);border-radius:9px;font-weight:700;font-size:.8rem;cursor:pointer;">📧 Sign In with Free Email OTP</button>
+            <div id="modalOtpSection" style="display:none;margin-top:10px;padding:10px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.3);border-radius:9px;">
+              <label style="display:block;font-size:.73rem;font-weight:700;color:var(--blue);margin-bottom:6px;">Enter 6-digit OTP sent to your email:</label>
+              <div style="display:flex;gap:8px;">
+                <input type="text" id="modalOtpInput" maxlength="6" placeholder="123456" class="auth-input" style="flex:1;letter-spacing:3px;text-align:center;font-family:var(--mono);">
+                <button type="button" onclick="verifyModalOtp()" style="padding:8px 14px;background:#10b981;color:#0b141a;border:none;border-radius:8px;font-weight:800;cursor:pointer;">Verify ✓</button>
+              </div>
+            </div>
             <div style="text-align:center; margin-top:14px; font-size:0.8rem; color:var(--txt3);">
               Are you a client? <a href="javascript:void(0)" onclick="switchAuthTab('signup')" style="color:var(--blue); font-weight:700;">Sign up as a customer</a>
             </div>
@@ -426,21 +461,88 @@ function fillDemoCred(u, p) {
   if (err) err.style.display = 'none';
 }
 
+function findStaffUserKey(rawInput) {
+  const rawU = String(rawInput || '').trim().toLowerCase();
+  return Object.keys(MALGUDI.USERS).find(k =>
+    k.toLowerCase() === rawU || (MALGUDI.USERS[k].email && MALGUDI.USERS[k].email.toLowerCase() === rawU)
+  );
+}
+
 function submitModalLogin() {
-  const u = (document.getElementById('modalUsername').value || '').trim();
+  const rawU = (document.getElementById('modalUsername').value || '').trim();
   const p = (document.getElementById('modalPassword').value || '').trim();
   const err = document.getElementById('modalLoginErr');
+  const matchedKey = findStaffUserKey(rawU);
 
-  if (MALGUDI.USERS[u] && MALGUDI.USERS[u].pass === p) {
-    sessionStorage.setItem('mg_user', u);
+  if (matchedKey && MALGUDI.USERS[matchedKey].pass === p) {
+    sessionStorage.setItem('mg_user', matchedKey);
     sessionStorage.removeItem('mg_customer');
     closeAuthModal();
     window.location.reload();
   } else {
     if (err) {
-      err.textContent = '❌ Invalid username or password. Please try demo credentials below.';
+      err.textContent = '❌ Invalid username/email or password. Please try credentials below.';
       err.style.display = 'block';
     }
+  }
+}
+
+let _modalOtpUserKey = null;
+let _modalOtpEmail = null;
+
+async function sendModalOtp() {
+  const rawU = (document.getElementById('modalUsername').value || '').trim();
+  const err = document.getElementById('modalLoginErr');
+  const matchedKey = findStaffUserKey(rawU);
+  if (!matchedKey || !MALGUDI.USERS[matchedKey].email) {
+    if (err) {
+      err.textContent = '❌ Enter a valid staff username or email (e.g. sales1@malgudicranes.com)';
+      err.style.display = 'block';
+    }
+    return;
+  }
+  if (err) err.style.display = 'none';
+  _modalOtpUserKey = matchedKey;
+  _modalOtpEmail = MALGUDI.USERS[matchedKey].email;
+  try {
+    const res = await fetch(`${MALGUDI.API}/auth/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: _modalOtpEmail })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      if (err) { err.textContent = '❌ ' + (data.error || 'Failed to send OTP'); err.style.display = 'block'; }
+      return;
+    }
+    const sec = document.getElementById('modalOtpSection');
+    if (sec) sec.style.display = 'block';
+    const inp = document.getElementById('modalOtpInput');
+    if (inp) inp.focus();
+    alert('📧 6-digit OTP sent to ' + _modalOtpEmail);
+  } catch (e) {
+    if (err) { err.textContent = '❌ ' + e.message; err.style.display = 'block'; }
+  }
+}
+
+async function verifyModalOtp() {
+  const otp = (document.getElementById('modalOtpInput').value || '').trim();
+  const err = document.getElementById('modalLoginErr');
+  if (!_modalOtpEmail || !otp) return;
+  const res = await fetch(`${MALGUDI.API}/auth/verify-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: _modalOtpEmail, otp })
+  });
+  const data = await res.json();
+  if (res.ok && data.verified) {
+    sessionStorage.setItem('mg_user', _modalOtpUserKey);
+    sessionStorage.removeItem('mg_customer');
+    closeAuthModal();
+    window.location.reload();
+  } else if (err) {
+    err.textContent = '❌ ' + (data.error || 'Invalid OTP');
+    err.style.display = 'block';
   }
 }
 

@@ -22,8 +22,8 @@
 .slide-title span{display:block;}
 .slide-desc{color:rgba(255,255,255,.78);font-size:.88rem;line-height:1.65;margin-bottom:22px;max-width:440px;}
 .slide-btns{display:flex;gap:10px;flex-wrap:wrap;}
-.btn-pri{padding:11px 24px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-family:var(--font);font-weight:700;font-size:.85rem;cursor:pointer;transition:all .2s;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
-.btn-pri:hover{background:#2563eb;transform:translateY(-2px);box-shadow:0 8px 24px rgba(59,130,246,.4);}
+.btn-pri{padding:11px 24px;background:#0f172a;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:8px;font-family:var(--font);font-weight:700;font-size:.85rem;cursor:pointer;transition:all .2s;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
+.btn-pri:hover{background:#dc2626;color:#fff;border-color:#dc2626;transform:translateY(-2px);box-shadow:0 8px 20px rgba(220,38,38,.28);}
 .btn-sec{padding:11px 24px;background:rgba(255,255,255,.1);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;font-family:var(--font);font-weight:600;font-size:.85rem;cursor:pointer;transition:all .2s;text-decoration:none;}
 .btn-sec:hover{background:rgba(255,255,255,.2);}
 
@@ -36,7 +36,7 @@
 .sarrow:hover{background:rgba(255,255,255,.25);}
 .slide-counter{position:absolute;top:20px;right:20px;z-index:10;background:rgba(0,0,0,.4);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:.72rem;font-family:var(--mono);padding:5px 10px;border-radius:6px;}
 /* Slide progress bar */
-.slide-progress{position:absolute;bottom:0;left:0;height:3px;background:var(--blue);border-radius:0;transition:width linear;z-index:10;}
+.slide-progress{position:absolute;bottom:0;left:0;height:3px;background:linear-gradient(90deg,#dc2626,#fbbf24,#2563eb);border-radius:0;transition:width linear;z-index:10;}
 
 /* ── DATA SOURCE STATUS BAR ── */
 .datasrc-bar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--s1);border:1px solid var(--bdr);border-radius:8px;margin-bottom:16px;font-size:.78rem;}
@@ -73,8 +73,8 @@
 
 /* ── COMPANY CARD ── */
 .company-card{background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:24px;position:relative;overflow:hidden;}
-.company-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--blue),var(--purple),var(--teal));}
-.company-mark{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 4px 16px rgba(59,130,246,.25);flex-shrink:0;}
+.company-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#dc2626,#fbbf24,#2563eb);}
+.company-mark{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#dc2626,#fbbf24);display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 4px 16px rgba(220,38,38,.3);flex-shrink:0;}
 .company-fullname{font-size:1.02rem;font-weight:800;color:var(--txt);line-height:1.3;}
 .company-reg{font-size:.68rem;color:var(--txt3);font-family:var(--mono);margin-top:3px;}
 .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;}
@@ -704,12 +704,21 @@
 /* ── MR. CRANE MASCOT WIDGET & BACK TO TOP ── */
 .mr-crane-widget {
   position: fixed;
-  bottom: 14px;
-  right: 16px;
+  bottom: 10px;
+  right: 12px;
   z-index: 960;
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: 6px;
+  opacity: 0;
+  transform: translateY(36px) scale(0.92);
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mr-crane-widget.mc-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
 }
 .mr-crane-char {
   position: relative;
@@ -717,13 +726,76 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding-bottom: 16px;
+}
+.mr-crane-stage {
+  position: relative;
+  width: 146px;
+  height: 28px;
+  margin-top: -12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 320px;
+  z-index: -1;
+}
+.mr-crane-stage-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #060911 0deg 60deg, #dc2626 60deg 120deg, #1d4ed8 120deg 180deg, #060911 180deg 240deg, #fbbf24 240deg 300deg, #1d4ed8 300deg 360deg);
+  border: 2px solid rgba(225, 29, 72, 0.85);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), inset 0 2px 6px rgba(255, 255, 255, 0.22);
+  transform: rotateX(62deg);
+  animation: mrStageSpin 6s linear infinite;
+}
+@keyframes mrStageSpin {
+  from { transform: rotateX(62deg) rotateZ(0deg); }
+  to   { transform: rotateX(62deg) rotateZ(360deg); }
+}
+.mr-crane-stage-brand {
+  position: relative;
+  z-index: 2;
+  margin-top: 16px;
+  width: 138px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #0f172a, #be123c, #0f172a);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  padding: 2px 0;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.mr-crane-stage-brand span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: mrBrandRotate 8s linear infinite;
+}
+@keyframes mrBrandRotate {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
 }
 .mr-crane-char img {
-  height: 170px;
+  height: 270px;
   width: auto;
   object-fit: contain;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45));
   transition: transform 0.25s ease;
+}
+.mr-crane-char .mc-pose-hover {
+  display: none;
+}
+.mr-crane-char:hover .mc-pose-default,
+.mr-crane-char.show-bubble .mc-pose-default {
+  display: none;
+}
+.mr-crane-char:hover .mc-pose-hover,
+.mr-crane-char.show-bubble .mc-pose-hover {
+  display: block;
 }
 .mr-crane-char:hover img {
   transform: translateY(-4px) scale(1.03);
@@ -768,13 +840,18 @@
   border: none;
   font-size: 16px;
   font-weight: 800;
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(225, 29, 72, 0.4);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  margin-right: 6px;
   transition: transform 0.2s, background 0.2s;
+}
+.back-top-btn.show {
+  display: flex;
+  animation: cardSlideUp 0.22s ease;
 }
 .back-top-btn:hover {
   background: #be123c;
@@ -788,7 +865,7 @@
 @media (max-width: 560px) {
   .sf-cols { grid-template-columns: 1fr; }
   .sf-left, .sf-right { padding: 24px 18px; }
-  .mr-crane-char img { height: 115px; }
+  .mr-crane-char img { height: 170px; }
   .float-dock { top: 55%; }
   .fd-item { transform: translateX(calc(100% - 40px)); padding: 4px 10px 4px 4px; }
   .fd-circle { width: 30px; height: 30px; font-size: 13px; }
@@ -799,7 +876,7 @@
 .mr-crane-chatbox {
   position: fixed;
   bottom: 24px;
-  right: 120px;
+  right: 185px;
   width: 350px;
   max-width: calc(100vw - 32px);
   background: var(--s1);
@@ -896,4 +973,116 @@
 .mc-chat-input:focus { outline: none; border-color: #dc2626; }
 @media (max-width: 600px) {
   .mr-crane-chatbox { right: 14px; bottom: 135px; width: calc(100vw - 28px); }
+}
+
+
+/* ── INTERACTIVE CARD HOVER REACTIONS & 3D SPOTLIGHT ── */
+.crane-product-card,
+.pub-cap-card,
+.rfq-launch-card,
+.quality-grid .card,
+.client-logos-grid > div {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.28s ease,
+              box-shadow 0.32s ease,
+              background 0.28s ease !important;
+  will-change: transform;
+}
+
+/* Cursor-tracking spotlight overlay */
+.crane-product-card::before,
+.rfq-launch-card::before,
+.pub-cap-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(59, 130, 246, 0.16), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+.crane-product-card:hover::before,
+.rfq-launch-card:hover::before,
+.pub-cap-card:hover::before {
+  opacity: 1;
+}
+
+/* Product Catalog Cards */
+.crane-product-card:hover {
+  transform: translateY(-8px) scale(1.012);
+  border-color: rgba(59, 130, 246, 0.6) !important;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45), 0 0 20px rgba(59, 130, 246, 0.18) !important;
+}
+.crane-product-card:hover .btn-pri {
+  filter: brightness(1.1);
+  box-shadow: 0 8px 22px rgba(59, 130, 246, 0.45);
+}
+
+/* Capability Strip Cards */
+.pub-cap-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  border-color: rgba(245, 158, 11, 0.55) !important;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.35), 0 0 16px rgba(245, 158, 11, 0.15) !important;
+}
+.pub-cap-card .strip-ico {
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pub-cap-card:hover .strip-ico {
+  transform: scale(1.16) rotate(-6deg);
+}
+
+/* RFQ Launcher Cards */
+.rfq-launch-card:hover {
+  transform: translateY(-7px) scale(1.018);
+  border-color: rgba(59, 130, 246, 0.55) !important;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.38), 0 0 18px rgba(59, 130, 246, 0.16) !important;
+}
+.rfq-launch-card:hover > div > div:first-child {
+  transform: scale(1.18) translateY(-2px);
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Quality & Standards Cards */
+.quality-grid .card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(168, 85, 247, 0.5) !important;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32) !important;
+}
+.quality-grid .card:hover > div:first-child {
+  transform: scale(1.18) rotate(5deg);
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Client Logo Wall Tiles */
+.client-logos-grid > div:hover {
+  transform: translateY(-5px) scale(1.04) !important;
+  border-color: rgba(59, 130, 246, 0.55) !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.25) !important;
+}
+.client-logos-grid > div > div {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.client-logos-grid > div:hover > div {
+  transform: scale(1.1);
+}
+
+/* Leadership & Partner Cert Image Zoom */
+#leadershipVisionSection img,
+#partnerCertSection img {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#leadershipVisionSection:hover img,
+#partnerCertSection:hover img {
+  transform: scale(1.03);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crane-product-card, .pub-cap-card, .rfq-launch-card, .quality-grid .card, .client-logos-grid > div {
+    transition: none !important;
+  }
 }

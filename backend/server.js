@@ -15,10 +15,12 @@ const path     = require('path');
 const fs       = require('fs');
 const XLSX     = require('xlsx');
 const leadSync = require('./leadSync');
+const leadDb   = require('./leadDb');
 const notifier = require('./notifier');
 require('dotenv').config();
 
 const app  = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
 // ── MIDDLEWARE ──────────────────────────────────────────
@@ -222,19 +224,83 @@ app.get('/api/sheet-csv', async (req, res) => {
   }
 });
 
-// ── API: LEADS ───────────────────────────────────────────
-// Reads from "Lead Tracker.xlsx" or falls back to leads.json
+// ── API: EMAIL OTP VERIFICATION (FREE VIA HOSTINGER SMTP) ─
+app.post('/api/auth/send-otp', async (req, res) => {
+  try {
+    const result = await notifier.sendOtpEmail(req.body.email);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('[API] Send OTP error:', err);
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/verify-otp', (req, res) => {
+  const result = notifier.verifyOtp(req.body.email, req.body.otp);
+  if (!result.verified) return res.status(400).json({ success: false, ...result });
+  res.json({ success: true, verified: true });
+});
+
+// ── API: PAST COMPANY LOOKUP (AUTOCOMPLETE FOR RFQ FORM) ─
+app.get('/api/leads/company-lookup', (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    if (q.length < 2) return res.json({ matches: [] });
+    const all = leadDb.getLeads('all');
+    const grouped = new Map();
+    for (const l of all) {
+      const name = String(l['Company Name'] || '').trim();
+      if (!name || !name.toLowerCase().includes(q)) continue;
+      const key = name.toLowerCase();
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          companyName: name,
+          contactPerson: l['Contact Person'] || '',
+          phone: l.Phone || '',
+          email: l.Email || '',
+          location: l.Location || '',
+          state: l.State || '',
+          leadOwner: l['Lead Owner'] || '',
+          totalLeads: 0,
+          winCount: 0,
+          lastDate: l.Date || '',
+          lastStatus: l['Inquiry Status'] || ''
+        });
+      }
+      const g = grouped.get(key);
+      g.totalLeads += 1;
+      if (/\bwin\b|\bwon\b/i.test(String(l['Inquiry Status'] || ''))) g.winCount += 1;
+      if (!g.contactPerson && l['Contact Person']) g.contactPerson = l['Contact Person'];
+      if (!g.phone && l.Phone) g.phone = l.Phone;
+      if (!g.email && l.Email) g.email = l.Email;
+      if (!g.location && l.Location) g.location = l.Location;
+      if (!g.state && l.State) g.state = l.State;
+      if (l.Date && l.Date >= g.lastDate) {
+        g.lastDate = l.Date;
+        g.lastStatus = l['Inquiry Status'] || g.lastStatus;
+      }
+    }
+    const matches = [...grouped.values()]
+      .sort((a, b) => b.totalLeads - a.totalLeads)
+      .slice(0, 8);
+    res.json({ matches });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── API: LEADS (JSON DB) ──────────────────────────────────
+// Reads from lead_tracker_db.json (imported read-only from Excel, never mutating original Excel)
 app.get('/api/leads', (req, res) => {
   const { year, limit = 10000 } = req.query;
   const activeYear = year || getCurrentFY();
-  let dataSource = 'api';
-  
-  console.log(`[API] Fetching leads for FY: ${activeYear}`);
-  let data = readLeadTracker(activeYear);
-  
-  // If Excel data is empty or missing, fallback to JSON and change source status
+  let dataSource = 'json_db';
+
+  console.log(`[API] Fetching leads from JSON DB for FY: ${activeYear}`);
+  let data = leadDb.getLeads(activeYear);
+
   if (!data || !data.length) {
-    console.warn(`[API] No data found in Excel for ${activeYear}. Falling back to sample JSON.`);
+    console.warn(`[API] No data found in JSON DB for ${activeYear}. Falling back to sample JSON.`);
     data = readJSON('leads.json');
     dataSource = 'sample';
   }
@@ -246,7 +312,7 @@ app.get('/api/leads', (req, res) => {
   let yoy = null;
   if (activeYear !== 'all') {
     const prevYear = getPreviousFY(activeYear);
-    const prevDataRaw = readLeadTracker(prevYear);
+    const prevDataRaw = leadDb.getLeads(prevYear);
     if (prevDataRaw && prevDataRaw.length > 0) {
       const prevData = filterLeads(prevDataRaw, req.query);
       if (prevData.length > 0) {
@@ -258,26 +324,58 @@ app.get('/api/leads', (req, res) => {
     }
   }
 
-  // Include staged leads for active FY if any
-  const staged = leadSync.getStagedLeads();
-  let stagedCount = 0;
-  if (staged.length > 0 && (activeYear === '2026-2027' || activeYear === getCurrentFY() || activeYear === 'all')) {
-    const existingSrs = new Set(data.map(d => Number(d.Sr) || 0));
-    staged.forEach(sl => {
-      if (!existingSrs.has(Number(sl.Sr))) {
-        data.push(sl);
-        stagedCount++;
-      }
-    });
-  }
-
   res.json({
     total: data.length,
     data: data.slice(0, parseInt(limit)),
     source: dataSource,
     yoy,
-    stagedCount,
-    excelLocked: !leadSync.isExcelWritable()
+    stagedCount: 0,
+    excelLocked: false
+  });
+});
+
+// ── API: ERP INTEGRATION FEED ─────────────────────────────
+// Clean JSON endpoint for external ERP systems to fetch leads + quotation files + order values
+app.get('/api/erp/leads', (req, res) => {
+  const { year = 'all', status } = req.query;
+  let leads = leadDb.getLeads(year);
+  if (status) {
+    const st = status.toLowerCase();
+    leads = leads.filter(l =>
+      (l['Inquiry Status'] || '').toLowerCase().includes(st) ||
+      (l['Quotation Status'] || '').toLowerCase().includes(st)
+    );
+  }
+  const host = `${req.protocol}://${req.get('host')}`;
+  res.json({
+    count: leads.length,
+    generatedAt: new Date().toISOString(),
+    leads: leads.map(l => ({
+      id: l.id,
+      fy: l.FY,
+      sr: l.Sr,
+      date: l.Date,
+      companyName: l['Company Name'],
+      location: l.Location,
+      state: l.State,
+      productType: l['Product Type'],
+      capacitySpecs: l['Capacity / Specs'],
+      contactPerson: l['Contact Person'],
+      phone: l.Phone,
+      email: l.Email,
+      leadOwner: l['Lead Owner'],
+      leadSource: l['Lead Source'],
+      status: l['Inquiry Status'] || l['Quotation Status'] || '',
+      quotationNo: l['Quotation No'] || '',
+      quotationDate: l['Quotation Date'] || '',
+      quotationSharedValue: Number(l['Quotation Shared Value'] || l['Expected Order Value'] || 0),
+      orderValue: Number(l['Order Value'] || 0),
+      poDate: l['PO Date'] || '',
+      quotationFileName: l['Quotation File Name'] || '',
+      quotationFileUrl: l['Quotation File'] ? `${host}/api/leads/${encodeURIComponent(l.id)}/quotation-file` : null,
+      remarks: l.Remarks || '',
+      updatedAt: l.updatedAt || null
+    }))
   });
 });
 
@@ -295,11 +393,54 @@ app.get('/api/rfq', (req, res) => {
 app.post('/api/rfq', async (req, res) => {
   try {
     const result = leadSync.addRFQ(req.body);
+    const inboxItem = leadDb.addIncomingRfq({
+      ...req.body,
+      sharedBy: req.body.sharedBy || req.body['Lead Owner'] || 'Website RFQ'
+    });
     // Fire automated Email (sales@malgudicranes.com + Customer Ack) & optional WhatsApp Business API
     const notifications = await notifier.sendRfqNotifications(result.rfq);
-    res.json({ ...result, notifications });
+    res.json({ ...result, inboxItem, notifications });
   } catch (err) {
     console.error('[API] Error saving RFQ:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── API: INCOMING RFQ INBOX (SALES POPUP -> MOVE TO NEW LEAD) ─
+app.get('/api/rfqs/pending', (req, res) => {
+  try {
+    const items = leadDb.getPendingIncomingRfqs();
+    res.json({ success: true, count: items.length, items });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/rfqs/pending', (req, res) => {
+  try {
+    const item = leadDb.addIncomingRfq(req.body);
+    res.json({ success: true, item });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/rfqs/pending/:id/accept', (req, res) => {
+  try {
+    const created = leadDb.acceptIncomingRfq(req.params.id, req.body || {});
+    if (!created) return res.status(404).json({ error: 'Incoming RFQ not found' });
+    res.json({ success: true, lead: created });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/rfqs/pending/:id/dismiss', (req, res) => {
+  try {
+    const ok = leadDb.dismissIncomingRfq(req.params.id);
+    if (!ok) return res.status(404).json({ error: 'Incoming RFQ not found' });
+    res.json({ success: true });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
@@ -426,21 +567,190 @@ app.post('/api/admin/site-media/upload', (req, res) => {
   res.json({ success: true, file: `shared/uploads/${safeName}`, items });
 });
 
-// ── API: ADD LEAD (SAVES TO DEDICATED RFQ.XLSX) ──────────
+// ── API: ADD LEAD DIRECTLY TO JSON DB (NEVER HARMS ORIGINAL EXCEL) ──
 app.post('/api/leads', (req, res) => {
   try {
-    // Save to dedicated RFQ sheet to prevent any Excel lock or OneDrive conflict
-    const result = leadSync.addRFQ(req.body);
-    const idLabel = result.rfq['Sr no'] ? `Sr #${result.rfq['Sr no']}` : (result.rfq['RFQ ID'] || 'New RFQ');
+    const jsonLead = leadDb.addLead(req.body);
+    const rfqRes = leadSync.addRFQ(req.body);
     res.json({
       success: true,
-      mode: 'rfq_sheet',
-      lead: result.rfq,
-      copyRowText: result.copyRowText,
-      message: `Saved directly to RFQ.xlsx as ${idLabel}!`
+      mode: 'json_db',
+      lead: jsonLead,
+      copyRowText: rfqRes.copyRowText,
+      message: `Lead Sr #${jsonLead.Sr} added directly to active Lead Tracker JSON!`
     });
   } catch (err) {
     console.error('[API] Error adding lead:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── API: UPDATE LEAD STATUS, QUOTATION SHARED VALUE & ORDER VALUE ──
+app.post('/api/leads/bulk-delete', (req, res) => {
+  try {
+    const { ids } = req.body;
+    if (!Array.isArray(ids) || !ids.length) {
+      return res.status(400).json({ error: 'ids array is required' });
+    }
+    const result = leadDb.bulkDeleteLeads(ids);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('[API] Error bulk deleting leads:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/leads/:idOrSr', (req, res) => {
+  try {
+    const result = leadDb.deleteLead(req.params.idOrSr, req.query.year);
+    if (!result.removed) return res.status(404).json({ error: 'Lead not found' });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('[API] Error deleting lead:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/leads/bulk-update', (req, res) => {
+  try {
+    const { ids, updates } = req.body;
+    if (!Array.isArray(ids) || !ids.length || !updates) {
+      return res.status(400).json({ error: 'ids array and updates object are required' });
+    }
+    const result = leadDb.bulkUpdateLeads(ids, updates);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('[API] Error bulk updating leads:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/leads/:idOrSr', (req, res) => {
+  try {
+    const fy = req.query.year || req.body.FY || '2026-2027';
+    const updated = leadDb.updateLead(req.params.idOrSr, req.body, fy);
+    if (!updated) return res.status(404).json({ error: 'Lead not found' });
+    res.json({ success: true, lead: updated });
+  } catch (err) {
+    console.error('[API] Error updating lead:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── API: ATTACH & SERVE QUOTATION FILE FOR ERP & WEB VIEW ──
+app.post('/api/leads/:idOrSr/quotation-file', (req, res) => {
+  try {
+    const { dataUrl, fileName, filename, year } = req.body;
+    const updated = leadDb.attachQuotationFile(req.params.idOrSr, dataUrl, fileName || filename, year || '2026-2027');
+    if (!updated) return res.status(404).json({ error: 'Lead not found' });
+    res.json({ success: true, lead: updated, fileName: updated['Quotation File Name'] });
+  } catch (err) {
+    console.error('[API] Error attaching quotation file:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/leads/:idOrSr/quotation-file', (req, res) => {
+  try {
+    const all = leadDb.getLeads('all');
+    const found = all.find(l => l.id === req.params.idOrSr || String(l.Sr) === String(req.params.idOrSr));
+    if (!found || !found['Quotation File']) {
+      return res.status(404).send('No quotation file attached for this lead');
+    }
+    const fp = path.join(leadDb.QUOT_DIR, found['Quotation File']);
+    if (!fs.existsSync(fp)) return res.status(404).send('Quotation file missing on disk');
+    res.sendFile(fp);
+  } catch (err) {
+    res.status(500).send(err.message);
+  }
+});
+
+// ── API: ORDER CONFIRMATION -> PROJECT / DESIGN / SERVICE HANDOFF ──
+app.post('/api/leads/:idOrSr/assign-project', (req, res) => {
+  try {
+    const updated = leadDb.assignToProject(req.params.idOrSr, req.body, req.query.year || req.body.fy);
+    if (!updated) return res.status(404).json({ error: 'Lead not found' });
+    res.json({ success: true, lead: updated });
+  } catch (err) {
+    console.error('[API] Error assigning order to project:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/leads/:idOrSr/workflow', (req, res) => {
+  try {
+    const updated = leadDb.updateWorkflowStage(req.params.idOrSr, req.body, req.query.year || req.body.fy);
+    if (!updated) return res.status(404).json({ error: 'Lead not found' });
+    res.json({ success: true, lead: updated });
+  } catch (err) {
+    console.error('[API] Error updating workflow stage:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/leads/:idOrSr/po-file/:type', (req, res) => {
+  try {
+    const all = leadDb.getLeads('all');
+    const found = all.find(l => l.id === req.params.idOrSr || String(l.Sr) === String(req.params.idOrSr));
+    const field = req.params.type === 'install' ? 'Install PO File' : 'Supply PO File';
+    if (!found || !found[field]) return res.status(404).send('No PO file uploaded for this type');
+    const fp = path.join(leadDb.PO_DIR, found[field]);
+    if (!fs.existsSync(fp)) return res.status(404).send('PO file missing on disk');
+    res.sendFile(fp);
+  } catch (err) {
+    res.status(500).send(err.message);
+  }
+});
+
+// Strict Design Team feed: Technical Sheet & Specs ONLY (no PO or Quotation access)
+app.get('/api/design/handoffs', (req, res) => {
+  try {
+    const list = leadDb.getDesignHandoffs(req.query.year || 'all');
+    res.json({ count: list.length, handoffs: list });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── API: IMPORT / MERGE RFQ EXCEL INTO JSON DB ───────────
+app.post('/api/leads/import-rfq', (req, res) => {
+  try {
+    const result = leadDb.mergeRfqExcelToDb();
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('[API] Error merging RFQ Excel:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── API: UPLOAD EXCEL LEADS (INDIAMART / TRADEINDIA / ETC) ─
+app.post('/api/leads/import-excel', (req, res) => {
+  try {
+    const { dataUrl, fileName, columnMap, leadSource, leadOwner, inquiryStatus, fy } = req.body;
+    if (!dataUrl) return res.status(400).json({ error: 'No Excel/CSV file provided' });
+    const result = leadDb.importExcelLeads({ dataUrl, fileName, columnMap, leadSource, leadOwner, inquiryStatus, fy });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('[API] Error importing Excel leads:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/leads/import-excel/last', (req, res) => {
+  try {
+    const batch = leadDb.getLastImportBatch();
+    res.json({ success: true, batch });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/leads/import-excel/undo', (req, res) => {
+  try {
+    const result = leadDb.undoLastExcelImport();
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('[API] Error undoing Excel import:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -475,21 +785,24 @@ app.post('/api/rfq/parse', (req, res) => {
 // ── API: REMINDERS - QUOTATION REQUIRED ──────────────────
 app.get('/api/reminders/quotation-req', (req, res) => {
   try {
-    // Read from dedicated RFQ.xlsx first
-    let rfqLeads = leadSync.getRFQList();
-    if (!rfqLeads || !rfqLeads.length) {
-      const activeYear = req.query.year || '2026-2027';
-      const data = readLeadTracker(activeYear) || [];
-      rfqLeads = data.filter(l => String(l['Inquiry Status'] || '').toUpperCase().includes('QUOTATION REQ'));
+    const activeYear = req.query.year || '2026-2027';
+    const data = leadDb.getLeads(activeYear) || [];
+    let rfqLeads = data.filter(l => String(l['Inquiry Status'] || '').toUpperCase().includes('QUOTATION REQ'));
+    if (!rfqLeads.length) {
+      rfqLeads = leadSync.getRFQList();
     }
 
     const summary = leadSync.buildQuotationReqWhatsAppSummary(rfqLeads);
+
+    const subject = `Pending Quotations List (${summary.count} RFQs) — Malgudi Cranes`;
+    const mailtoUrl = `mailto:sales@malgudicranes.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(summary.text)}`;
 
     res.json({
       success: true,
       count: summary.count,
       summaryText: summary.text,
       whatsappUrl: summary.encodedUrl,
+      mailtoUrl,
       leads: rfqLeads
     });
   } catch (err) {
@@ -502,13 +815,7 @@ app.get('/api/reminders/quotation-req', (req, res) => {
 app.get('/api/reminders/quotation-shared', (req, res) => {
   try {
     const activeYear = req.query.year || '2026-2027';
-    let data = readLeadTracker(activeYear) || [];
-    const staged = leadSync.getStagedLeads();
-    const existingSrs = new Set(data.map(d => Number(d.Sr) || 0));
-    staged.forEach(sl => {
-      if (!existingSrs.has(Number(sl.Sr))) data.push(sl);
-    });
-
+    const data = leadDb.getLeads(activeYear) || [];
     const followUps = leadSync.buildQuotationSharedFollowUps(data);
     res.json({
       success: true,

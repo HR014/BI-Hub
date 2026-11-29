@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead Register (Full Screen) — Malgudi Cranes BI Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/style.css?v=20261129">
+<style>
+  .fs-main { padding: 14px 20px; }
+  .fs-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--s1);
+    border: 1px solid var(--bdr);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .fs-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fs-ctrl {
+    padding: 6px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--bdr);
+    background: var(--s2);
+    color: var(--txt);
+    font-size: 0.76rem;
+    font-family: var(--font);
+  }
+  .fs-tbl-card {
+    background: var(--s1);
+    border: 1px solid var(--bdr);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 255px);
+  }
+  .fs-tbl-wrap {
+    flex: 1;
+    overflow: auto;
+  }
+  .fs-tbl-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+  .fs-tbl-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--s2);
+    border-bottom: 1px solid var(--bdr2);
+    padding: 10px 10px;
+    text-align: left;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--txt2);
+    white-space: nowrap;
+  }
+  .fs-tbl-wrap tbody td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--bdr);
+    white-space: nowrap;
+  }
+  .fs-tbl-wrap tbody tr:hover {
+    background: rgba(59, 130, 246, 0.05);
+  }
+  .inline-status-sel {
+    background: var(--s2);
+    color: var(--txt);
+    border: 1px solid var(--bdr);
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    cursor: pointer;
+    max-width: 150px;
+  }
+  .val-edit-btn {
+    background: transparent;
+    border: 1px dashed transparent;
+    color: var(--txt);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 0.75rem;
+    padding: 3px 6px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .val-edit-btn:hover { border-color: var(--blue); background: rgba(59,130,246,0.08); }
+  .file-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    border: 1px solid var(--bdr);
+    background: var(--s2);
+    color: var(--txt);
+  }
+  .file-chip.has-file {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: var(--green);
+  }
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+    z-index: 950;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-overlay.open {
+    display: flex;
+  }
+  .modal-box {
+    background: var(--s1);
+    border: 1px solid var(--bdr2);
+    border-radius: 14px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  }
+  .modal-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--bdr);
+  }
+  .modal-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 0.96rem;
+    color: var(--txt);
+  }
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: var(--txt2);
+    font-size: 1.4rem;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .modal-close:hover { color: var(--txt); }
+  .reg-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 1280px) { .reg-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .reg-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .reg-kpi-card {
+    background: var(--s1);
+    border: 1px solid var(--bdr);
+    border-top: 3px solid var(--kc, var(--blue));
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .reg-kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+    border-color: var(--kc, var(--blue));
+  }
+  .reg-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--txt2);
+    margin-bottom: 4px;
+  }
+  .reg-kpi-val {
+    font-size: 1.25rem;
+    font-weight: 900;
+    font-family: var(--mono);
+    color: var(--txt);
+    line-height: 1.15;
+  }
+  .reg-kpi-sub {
+    font-size: 0.67rem;
+    color: var(--txt3);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<script src="shared/nav.js"></script>
+<script>initTheme();</script>
+
+<header class="header">
+  <div class="hdr-brand">
+    <div class="hdr-logo">📋</div>
+    <div>
+      <div class="hdr-name">Lead Register (Full Screen)</div>
+      <div class="hdr-sub">Live Status, Quotes, POs &amp; Direct Updates</div>
+    </div>
+  </div>
+  <nav class="hdr-nav" id="mainNav"></nav>
+  <div class="hdr-right">
+    <span id="syncStatus" style="font-size:.75rem;display:flex;align-items:center;gap:5px;"></span>
+    <button type="button" class="btn-sm" id="fyBtn" onclick="cycleFY()">FY</button>
+    <button class="btn-sm green" onclick="exportCsv()">⬇ Export CSV</button>
+    <button class="btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    <div class="user-pill" onclick="doLogout()"><div class="user-av" id="userAv">A</div><span id="userNm">admin</span></div>
+  </div>
+</header>
+
+<main class="fs-main">
+  <!-- LEAD REGISTER KPI POSTCARDS -->
+  <div class="reg-kpi-grid" id="regKpiGrid">
+    <div class="reg-kpi-card" style="--kc:#3b82f6;" onclick="resetFilters()" title="Click to show all leads">
+      <div class="reg-kpi-top"><span>Total Leads</span><span>📋</span></div>
+      <div class="reg-kpi-val" id="rkTotal">—</div>
+      <div class="reg-kpi-sub" id="rkTotalSub">Active FY</div>
+    </div>
+    <div class="reg-kpi-card" style="--kc:#8b5cf6;" onclick="filterByMyOwner()" title="Click to filter leads assigned to your login">
+      <div class="reg-kpi-top"><span id="rkMyLbl">My Leads</span><span>👤</span></div>
+      <div class="reg-kpi-val" id="rkMine">—</div>
+      <div class="reg-kpi-sub" id="rkMineSub">Assigned to you</div>
+    </div>
+    <div class="reg-kpi-card" style="--kc:#06b6d4;" onclick="quickStatusFilter('NEW')" title="Click to filter NEW leads">
+      <div class="reg-kpi-top"><span>New / WhatsApp</span><span>💬</span></div>
+      <div class="reg-kpi-val" id="rkNewWa">—</div>
+      <div class="reg-kpi-sub" id="rkNewWaSub">Fresh &amp; WA sent</div>
+    </div>
+    <div class="reg-kpi-card" style="--kc:#6366f1;" onclick="quickStatusFilter('IN PROCESS')" title="Click to filter IN PROCESS leads">
+      <div class="reg-kpi-top"><span>In Process</span><span>🔄</span></div>
+      <div class="reg-kpi-val" id="rkProcess">—</div>
+      <div class="reg-kpi-sub">Active follow-up</div>
+    </div>
+    <div class="reg-kpi-card" style="--kc:#f97316;" onclick="quickStatusFilter('QUOTATION REQ.')" title="Click to filter QUOTATION REQ.">
+      <div class="reg-kpi-top"><span>Quot. Required</span><span>📝</span></div>
+      <div class="reg-kpi-val" id="rkQuotReq">—</div>
+      <div class="reg-kpi-sub">Pending quote</div>
+    </div>
+    <div class="reg-kpi-card" style="--kc:#f59e0b;" onclick="quickStatusFilter('QUOTATION SHARED')" title="Click to filter QUOTATION SHARED">
+      <div class="reg-kpi-top"><span>Quot. Shared</span><span>📄</span></div>
+      <div class="reg-kpi-val" id="rkQuotShared">—</div>
+      <div class="reg-kpi-sub" id="rkQuotVal">₹0</div>
+    </div>
+    <div class="reg-kpi-card" style="--kc:#10b981;" onclick="quickStatusFilter('WIN')" title="Click to filter WIN orders">
+      <div class="reg-kpi-top"><span>Orders Won</span><span>🏆</span></div>
+      <div class="reg-kpi-val" id="rkWon">—</div>
+      <div class="reg-kpi-sub" id="rkWonVal">₹0</div>
+    </div>
+  </div>
+
+  <div class="fs-toolbar">
+    <div class="fs-filters">
+      <input type="text" id="qSearch" class="fs-ctrl" style="min-width:220px;" placeholder="🔍 Search company, contact, phone, specs..." oninput="applyFilters()">
+      <input type="date" id="fFrom" class="fs-ctrl" title="From Date" onchange="applyFilters()">
+      <input type="date" id="fTo" class="fs-ctrl" title="To Date" onchange="applyFilters()">
+      <select id="fStatus" class="fs-ctrl" onchange="applyFilters()"><option value="">All Status</option></select>
+      <select id="fSource" class="fs-ctrl" onchange="applyFilters()"><option value="">All Sources</option></select>
+      <select id="fOwner" class="fs-ctrl" onchange="applyFilters()"><option value="">All Owners</option></select>
+      <select id="fFile" class="fs-ctrl" onchange="applyFilters()">
+        <option value="">All Quotes (File)</option>
+        <option value="with">With File Only</option>
+        <option value="without">Without File</option>
+      </select>
+      <select id="fSort" class="fs-ctrl" onchange="applyFilters()">
+        <option value="sr_desc" selected>Sort: Newest / High Sr</option>
+        <option value="sr_asc">Sr No (Low → High)</option>
+        <option value="date_desc">Date (Newest First)</option>
+        <option value="quote_desc">Quotation Value (High → Low)</option>
+        <option value="order_desc">Order Value (High → Low)</option>
+      </select>
+      <button class="btn-sm" onclick="resetFilters()" title="Reset Filters">↺ Reset</button>
+      <button type="button" class="btn-sm" onclick="toggleBulkBar()" title="Show/Hide Bulk Status & Delete bar">⚡ Bulk</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span id="tblCount" style="font-size:0.75rem; color:var(--txt2); font-weight:600;">—</span>
+      <button class="btn-sm" onclick="openExcelUploadModal()" style="border-color:rgba(139,92,246,0.45); color:#a78bfa; font-weight:700;">📤 Upload Excel</button>
+      <button class="btn-sm" id="toolbarUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:700;">↩️ Undo Import</button>
+      <a href="leads.html" class="btn-sm" style="text-decoration:none; color:var(--blue); border-color:rgba(59,130,246,0.35);">📊 Analytics</a>
+    </div>
+  </div>
+
+  <div class="fs-tbl-card">
+
+  <div id="bulkStatusBar" style="display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:8px 14px; background:rgba(59,130,246,0.08); border-bottom:1px solid var(--bdr); font-size:0.76rem;">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span style="font-weight:800; color:var(--blue);">⚡ Bulk Status Update</span>
+      <span id="bulkCountInfo" style="color:var(--txt2);">Selected: <b>0</b> • Filtered: <b>0</b></span>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <select id="bulkScope" style="padding:5px 8px; border-radius:6px; border:1px solid var(--bdr); background:var(--s2); color:var(--txt); font-size:0.75rem;">
+        <option value="filtered">Apply to All Filtered</option>
+        <option value="selected">Apply to Selected Checkboxes</option>
+      </select>
+      <select id="bulkStatusVal" style="padding:5px 8px; border-radius:6px; border:1px solid var(--bdr); background:var(--s2); color:var(--txt); font-size:0.75rem; font-weight:700;">
+        <option value="NEW">NEW</option>
+        <option value="WHATSAPP">WHATSAPP</option>
+        <option value="IN PROCESS">IN PROCESS</option>
+        <option value="SITE VISIT REQ.">SITE VISIT REQ.</option>
+        <option value="QUOTATION REQ.">QUOTATION REQ.</option>
+        <option value="QUOTATION SHARED">QUOTATION SHARED</option>
+        <option value="PO EXPECTED">PO EXPECTED</option>
+        <option value="WIN">WIN</option>
+        <option value="LOST">LOST</option>
+        <option value="CLOSED">CLOSED</option>
+        <option value="FAKE">FAKE</option>
+        <option value="IRRELEVANT">IRRELEVANT</option>
+      </select>
+      <button type="button" class="btn-sm" onclick="runBulkStatusUpdate()" style="background:var(--blue); color:#fff; border:none; font-weight:700; padding:6px 12px;">⚡ Update Status</button>
+      <button type="button" class="btn-sm" onclick="runBulkDelete()" style="background:rgba(239,68,68,0.16); color:#f87171; border:1px solid rgba(239,68,68,0.45); font-weight:700; padding:6px 12px;" title="Delete selected or filtered leads">🗑️ Delete</button>
+    </div>
+  </div>
+    <div class="fs-tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:32px;text-align:center;"><input type="checkbox" id="chkAllRows" onchange="toggleAllVisible(this.checked)" title="Select all on this page"></th><th>Sr no</th>
+            <th>Date</th>
+            <th>Company Name</th>
+            <th>Location</th>
+            <th>State</th>
+            <th>Product Type</th>
+            <th>Capacity / Specs</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Inquiry Status</th>
+            <th>Quotation File</th>
+            <th>Quotation Shared Value</th>
+            <th>Order Value (Received)</th>
+            <th>Handoff Stage</th>
+            <th>Contact Person</th>
+            <th>Lead Source</th>
+            <th>Lead Owner</th>
+            <th>Quotation No</th>
+            <th>Quotation Date</th>
+            <th>PO Date</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody id="regBody"></tbody>
+      </table>
+    </div>
+    <div class="tbl-pag" style="border-top:1px solid var(--bdr);">
+      <button class="btn-pg" id="btnPrev" onclick="changePage(-1)">← Prev</button>
+      <span id="pageInfo">Page 1</span>
+      <button class="btn-pg" id="btnNext" onclick="changePage(1)">Next →</button>
+    </div>
+  </div>
+</main>
+
+<script>
+buildNav('lead-register');
+
+let allLeads = [], filtered = [], page = 0;
+const PAGE_SZ = 50;
+let activeFY = getCurrentFY();
+const STATUS_OPTIONS = ['NEW', 'WHATSAPP', 'IN PROCESS', 'SITE VISIT REQ.', 'QUOTATION REQ.', 'QUOTATION SHARED', 'PO EXPECTED', 'WIN', 'LOST', 'CLOSED', 'FAKE', 'IRRELEVANT'];
+
+function ymd(d) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return String(d);
+  if (/^\d{5}(?:\.\d+)?$/.test(String(d || '').trim())) {
+    const dt = new Date(Math.round((Number(d) - 25569) * 86400 * 1000));
+    return isNaN(dt) ? '' : dt.toISOString().slice(0, 10);
+  }
+  const dt = new Date(d);
+  return isNaN(dt) ? '' : `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+
+function fyStart() { return `${activeFY.split('-')[0]}-04-01`; }
+function fyEnd() { return `${activeFY.split('-')[1]}-03-31`; }
+function updateFyBtn() {
+  const s = Number(activeFY.split('-')[0]);
+  document.getElementById('fyBtn').textContent = `FY ${s}-${String(s+1).slice(-2)}`;
+}
+function setFyDates() {
+  document.getElementById('fFrom').value = fyStart();
+  document.getElementById('fTo').value = fyEnd();
+}
+function cycleFY() {
+  const yrs = Object.keys(MALGUDI.LEAD_SHEETS || {'2025-2026':1,'2026-2027':1});
+  const i = Math.max(0, yrs.indexOf(activeFY));
+  activeFY = yrs[(i + 1) % yrs.length];
+  setFyDates();
+  loadData();
+}
+
+function populateSelects() {
+  const uniq = k => [...new Set(allLeads.map(l => l[k]).filter(Boolean))].sort();
+  [['fStatus','Inquiry Status','All Status'],['fSource','Lead Source','All Sources'],['fOwner','Lead Owner','All Owners']].forEach(([id, key, lbl]) => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${lbl}</option>` + uniq(key).map(v => `<option value="${v}" ${v===cur?'selected':''}>${v}</option>`).join('');
+  });
+}
+
+function applyFilters() {
+  const q = (document.getElementById('qSearch').value || '').toLowerCase();
+  const from = document.getElementById('fFrom').value;
+  const to = document.getElementById('fTo').value;
+  const st = document.getElementById('fStatus').value;
+  const src = document.getElementById('fSource').value;
+  const own = document.getElementById('fOwner').value;
+  const fFile = document.getElementById('fFile').value;
+  const sortMode = document.getElementById('fSort').value;
+
+  filtered = allLeads.filter(l => {
+    const d = ymd(l.Date);
+    if (from && d && d < from) return false;
+    if (to && d && d > to) return false;
+    if (st && l['Inquiry Status'] !== st) return false;
+    if (src && l['Lead Source'] !== src) return false;
+    if (own && l['Lead Owner'] !== own) return false;
+    if (fFile === 'with' && !l['Quotation File']) return false;
+    if (fFile === 'without' && l['Quotation File']) return false;
+    if (q && !JSON.stringify(l).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (sortMode === 'sr_desc') filtered.sort((a,b) => (Number(b.Sr)||0) - (Number(a.Sr)||0));
+  else if (sortMode === 'sr_asc') filtered.sort((a,b) => (Number(a.Sr)||0) - (Number(b.Sr)||0));
+  else if (sortMode === 'date_desc') filtered.sort((a,b) => String(b.Date||'').localeCompare(String(a.Date||'')));
+  else if (sortMode === 'quote_desc') filtered.sort((a,b) => parseVal(b['Quotation Shared Value']||b['Expected Order Value']) - parseVal(a['Quotation Shared Value']||a['Expected Order Value']));
+  else if (sortMode === 'order_desc') filtered.sort((a,b) => parseVal(b['Order Value']) - parseVal(a['Order Value']));
+
+  page = 0;
+  renderRegisterKpis();
+  renderTable();
+}
+
+function renderRegisterKpis() {
+  const myOwner = (typeof getLoggedInLeadOwner === 'function') ? getLoggedInLeadOwner() : 'SALES';
+  const myLeads = allLeads.filter(l => String(l['Lead Owner'] || '').trim().toUpperCase() === myOwner.toUpperCase());
+  const st = l => String(l['Inquiry Status'] || '').trim().toUpperCase();
+
+  const newCnt = filtered.filter(l => st(l) === 'NEW').length;
+  const waCnt = filtered.filter(l => st(l) === 'WHATSAPP').length;
+  const procCnt = filtered.filter(l => st(l) === 'IN PROCESS' || st(l) === 'SITE VISIT REQ.').length;
+  const qReqCnt = filtered.filter(l => st(l) === 'QUOTATION REQ.').length;
+  const qShared = filtered.filter(l => st(l) === 'QUOTATION SHARED' || st(l) === 'PO EXPECTED');
+  const qSharedVal = qShared.reduce((s, l) => s + parseVal(l['Quotation Shared Value'] || l['Expected Order Value']), 0);
+  const won = filtered.filter(l => st(l) === 'WIN' || /\bwon\b/i.test(st(l)));
+  const wonVal = won.reduce((s, l) => s + parseVal(l['Order Value'] || l['Expected Order Value']), 0);
+
+  setV('rkTotal', filtered.length.toLocaleString('en-IN'));
+  setV('rkTotalSub', `${activeFY} (${allLeads.length} total)`);
+  setV('rkMyLbl', `${myOwner} Leads`);
+  setV('rkMine', myLeads.length.toLocaleString('en-IN'));
+  setV('rkMineSub', `${myLeads.filter(l => st(l) === 'WIN').length} Won • Click to filter`);
+  setV('rkNewWa', (newCnt + waCnt).toLocaleString('en-IN'));
+  setV('rkNewWaSub', `${newCnt} New · ${waCnt} WhatsApp`);
+  setV('rkProcess', procCnt.toLocaleString('en-IN'));
+  setV('rkQuotReq', qReqCnt.toLocaleString('en-IN'));
+  setV('rkQuotShared', qShared.length.toLocaleString('en-IN'));
+  setV('rkQuotVal', fmtINR(qSharedVal));
+  setV('rkWon', won.length.toLocaleString('en-IN'));
+  setV('rkWonVal', fmtINR(wonVal));
+}
+
+function filterByMyOwner() {
+  const myOwner = (typeof getLoggedInLeadOwner === 'function') ? getLoggedInLeadOwner() : 'SALES';
+  const sel = document.getElementById('fOwner');
+  if (sel) {
+    const opt = [...sel.options].find(o => o.value.toUpperCase() === myOwner.toUpperCase());
+    sel.value = opt ? opt.value : '';
+  }
+  applyFilters();
+}
+
+function quickStatusFilter(status) {
+  const sel = document.getElementById('fStatus');
+  if (sel) sel.value = status;
+  applyFilters();
+}
+
+function resetFilters() {
+  document.getElementById('qSearch').value = '';
+  ['fStatus','fSource','fOwner','fFile'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fSort').value = 'sr_desc';
+  setFyDates();
+  applyFilters();
+}
+
+
+function fmtPhoneLink(raw, lid = '', waSent = false) {
+  const s = String(raw || '').replace(/\u200B/g, '').trim();
+  if (!s || s === '-' || s === '0') return '-';
+  const clean = s.replace(/[^0-9+]/g, '');
+  if (clean.length < 6) return s;
+  let waDigits = clean.replace(/\+/g, '');
+  if (waDigits.length === 11 && waDigits.startsWith('0')) waDigits = '91' + waDigits.slice(1);
+  else if (waDigits.length === 10) waDigits = '91' + waDigits;
+  const telHref = (waDigits.length === 12 && waDigits.startsWith('91')) ? ('+' + waDigits) : clean;
+  const msg = `🏗️ *Malgudi Cranes & Equipments Pvt. Ltd.* (formerly known as Malgudi Associates)
+
+Website: https://malgudicranes.com
+LinkedIn: https://in.linkedin.com/company/malgudicranesandequipments
+Email: sales@malgudicranes.com, sales2@malgudicranes.com, sales1@malgudicranes.com
+
+Contact Person: 83800 00859, 83800 65171
+
+Catalog Link: https://drive.google.com/file/d/18Bp4MU1HNEb-eWPmIT01qnNNk7Cop8DK/view?usp=drive_link
+
+Address: Plot No. 238, Sector No. 7, PCNTDA, Bhosari, Pune – 411026
+Full Map Link: https://maps.app.goo.gl/6YKj7GyUu6CuqXHM9
+
+🏢 *Company Overview*
+Founded in 2003, Malgudi Cranes & Equipments Pvt. Ltd. has established itself as a trusted name in the field of industrial lifting and material handling systems. With 19+ years of proven expertise, we deliver precision-driven, safe, and efficient solutions tailored to complex industrial requirements.
+
+⚙️ *Product Portfolio*
+• EOT Cranes – Single & Double Girder
+• Goliath, Gantry & Semi-Goliath Cranes
+• Jib Cranes – Pillar, Wall Mounted, Articulating Arm
+• Specialized Systems – KBK/LCS Modular Systems, Manipulators, XY Cranes, Monorails
+• Hoists – Electric Wire Rope & Chain Hoists (Channel Partner: Carlstahl Craftsman)
+• Transfer Trolleys & Roller Conveyors
+
+💡 *Why Partner with Us*
+• Proven Track Record: 2,300+ cranes installed for 400+ satisfied customers.
+• Quality Assurance: ISO 9001:2015 certified, strict IS/ISO standards compliance.
+• End-to-End Execution: In-house design, fabrication, installation, testing, commissioning, and AMC support.
+• State-of-the-Art Facilities: Advance manufacturing unit in Sector No. 7, PCNTDA, Bhosari, Pune – 411026`;
+  const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+  const btnStyle = waSent
+    ? 'background:#1d4ed8;color:#fff;padding:2px 7px;border-radius:4px;font-size:0.68rem;font-weight:800;border:none;cursor:pointer;'
+    : 'background:#25D366;color:#0b141a;padding:2px 7px;border-radius:4px;font-size:0.68rem;font-weight:800;border:none;cursor:pointer;';
+  const btnLabel = waSent ? '✓ WA Sent' : '💬 WA';
+  return `<span style="display:inline-flex;align-items:center;gap:6px;"><a href="tel:${telHref}" style="color:var(--txt);text-decoration:none;font-family:var(--mono);" title="Call ${s}">📞 ${s}</a><button type="button" onclick="sendWhatsAppAndMark('${lid}', '${waUrl}', this)" style="${btnStyle}" title="${waSent ? 'WhatsApp already sent (click to resend)' : 'Send Malgudi Intro & Catalog on WhatsApp and mark status WHATSAPP'}">${btnLabel}</button></span>`;
+}
+
+async function sendWhatsAppAndMark(lid, waUrl, btnEl) {
+  window.open(waUrl, '_blank');
+  if (btnEl) {
+    btnEl.style.background = '#1d4ed8';
+    btnEl.style.color = '#fff';
+    btnEl.textContent = '✓ WA Sent';
+  }
+  if (!lid) return;
+  const fy = (typeof activeLeadFY !== 'undefined') ? activeLeadFY : (typeof activeFY !== 'undefined' ? activeFY : '2026-2027');
+  try {
+    await fetch(`${MALGUDI.API}/leads/${lid}?year=${encodeURIComponent(fy)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 'Inquiry Status': 'WHATSAPP', whatsappSent: true })
+    });
+    if (typeof loadData === 'function') await loadData(fy);
+  } catch (e) {
+    console.warn('Failed to update WHATSAPP status:', e);
+  }
+}
+function fmtEmailLink(raw) {
+  const s = String(raw || '').trim();
+  if (!s || s === '-' || s === '0' || !s.includes('@')) return s || '-';
+  return `<a href="mailto:${encodeURIComponent(s)}" style="color:var(--blue); text-decoration:underline;" title="Email ${s}">${s}</a>`;
+}
+
+function renderTable() {
+  const dash = '-';
+  const start = page * PAGE_SZ;
+  const rows = filtered.slice(start, start + PAGE_SZ);
+  const end = Math.min(start + PAGE_SZ, filtered.length);
+  setV('tblCount', filtered.length ? `Showing ${start+1}-${end} of ${filtered.length} records` : 'No records found');
+
+  document.getElementById('regBody').innerHTML = rows.map(l => {
+    const lid = encodeURIComponent(l.id || `${l.FY}_${l.Sr}`);
+    const curStatus = String(l['Inquiry Status'] || '').trim();
+    const opts = STATUS_OPTIONS.includes(curStatus.toUpperCase()) ? STATUS_OPTIONS : (curStatus ? [curStatus, ...STATUS_OPTIONS] : STATUS_OPTIONS);
+    const qVal = parseVal(l['Quotation Shared Value'] || l['Expected Order Value']);
+    const oVal = parseVal(l['Order Value']);
+    const hasFile = Boolean(l['Quotation File']);
+
+    return `
+      <tr>
+        <td style="text-align:center;white-space:nowrap;"><input type="checkbox" class="row-chk" value="${l.id || (l.FY + '_' + l.Sr)}" onchange="updateBulkCount()"> <button type="button" onclick="deleteSingleLead('${lid}', '${(l['Company Name']||'').replace(/'/g, "\\'")}')" style="background:none;border:none;cursor:pointer;font-size:0.75rem;opacity:0.65;margin-left:3px;" title="Delete this lead">🗑️</button></td><td style="color:var(--txt3);font-family:var(--mono)">${l.Sr || dash}</td>
+        <td style="font-family:var(--mono);font-size:.72rem">${fmtDateLabel(l.Date)}</td>
+        <td><b>${l['Company Name'] || dash}</b></td>
+        <td style="color:var(--txt2)">${l.Location || dash}</td>
+        <td>${l.State || dash}</td>
+        <td><span style="background:rgba(59,130,246,.1);color:var(--blue);padding:2px 7px;border-radius:4px;font-size:.72rem">${l['Product Type'] || dash}</span></td>
+        <td style="color:var(--txt2);max-width:240px;overflow:hidden;text-overflow:ellipsis" title="${(l['Capacity / Specs']||'').replace(/"/g,'&quot;')}">${l['Capacity / Specs'] || dash}</td>
+        <td style="font-family:var(--mono);font-size:.72rem">${fmtPhoneLink(l.Phone, lid, Boolean(l.whatsappSent) || curStatus.toUpperCase() === 'WHATSAPP')}</td>
+        <td style="color:var(--blue);max-width:190px;overflow:hidden;text-overflow:ellipsis">${fmtEmailLink(l.Email)}</td>
+        <td>
+          <select class="inline-status-sel" onchange="updateField('${lid}', {'Inquiry Status': this.value})">
+            ${opts.map(o => `<option value="${o}" ${o.toUpperCase()===curStatus.toUpperCase()?'selected':''}>${o}</option>`).join('')}
+          </select>
+        </td>
+        <td>
+          ${hasFile
+            ? `<a href="/api/leads/${lid}/quotation-file" target="_blank" class="file-chip has-file">📄 View</a> <button class="file-chip" onclick="uploadQuote('${lid}')">↻</button>`
+            : `<button class="file-chip" onclick="uploadQuote('${lid}')">📎 Attach</button>`}
+        </td>
+        <td><button class="val-edit-btn" onclick="editVal('${lid}','Quotation Shared Value',${qVal})">${qVal ? fmtINR(qVal) : '<span style="color:var(--txt3);font-weight:400">+ Set Quote</span>'} ✎</button></td>
+        <td><button class="val-edit-btn" style="color:${oVal?'var(--green)':'var(--txt)'}" onclick="editVal('${lid}','Order Value',${oVal})">${oVal ? fmtINR(oVal) : '<span style="color:var(--txt3);font-weight:400">+ Set Order</span>'} ✎</button></td>
+        <td>
+          ${l['Workflow Stage']
+            ? `<select class="inline-status-sel" onchange="updateStage('${lid}', this.value)" style="border-color:rgba(16,185,129,0.45);color:var(--green);">
+                ${['Assigned to Project','Assigned to Design','Assigned to Service','Dispatched & Billed'].map(s => `<option value="${s}" ${s===l['Workflow Stage']?'selected':''}>${s}</option>`).join('')}
+              </select>`
+            : `<span style="font-size:.72rem;color:var(--txt3);">—</span>`}
+        </td>
+        <td style="color:var(--txt2)">${l['Contact Person'] || dash}</td>
+        <td><span style="color:var(--txt2);font-size:.74rem">${l['Lead Source'] || dash}</span></td>
+        <td>${l['Lead Owner'] || dash}</td>
+        <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${l['Quotation No'] || dash}</td>
+        <td style="font-family:var(--mono);font-size:.72rem">${l['Quotation Date'] || dash}</td>
+        <td style="font-family:var(--mono);font-size:.72rem">${l['PO Date'] || dash}</td>
+        <td style="color:var(--txt3);max-width:180px;overflow:hidden;text-overflow:ellipsis">${l.Remarks || dash}</td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('btnPrev').disabled = page === 0;
+  document.getElementById('btnNext').disabled = start + PAGE_SZ >= filtered.length;
+  setV('pageInfo', `Page ${page+1} of ${Math.max(1, Math.ceil(filtered.length / PAGE_SZ))}`);
+  if (typeof updateBulkCount === 'function') updateBulkCount();
+}
+
+
+function toggleAllVisible(checked) {
+  document.querySelectorAll('.row-chk').forEach(c => { c.checked = checked; });
+  updateBulkCount();
+}
+
+let _bulkManualOpen = false;
+function toggleBulkBar() {
+  _bulkManualOpen = !_bulkManualOpen;
+  const bar = document.getElementById('bulkStatusBar');
+  if (bar) bar.style.display = _bulkManualOpen ? 'flex' : 'none';
+}
+
+function updateBulkCount() {
+  const sel = document.querySelectorAll('.row-chk:checked').length;
+  const filt = (filtered || []).length;
+  const scopeEl = document.getElementById('bulkScope');
+  if (scopeEl) scopeEl.value = sel > 0 ? 'selected' : 'filtered';
+  const el = document.getElementById('bulkCountInfo');
+  if (el) el.innerHTML = `Selected: <b>${sel}</b> • Filtered: <b>${filt}</b>`;
+  const bar = document.getElementById('bulkStatusBar');
+  if (bar) bar.style.display = (sel > 0 || _bulkManualOpen) ? 'flex' : 'none';
+}
+
+
+async function deleteSingleLead(lid, company) {
+  if (!confirm(`🗑️ Permanently delete lead "${company || lid}" from Lead Register?`)) return;
+  try {
+    const res = await fetch(`${MALGUDI.API}/leads/${lid}?year=${encodeURIComponent(activeFY)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok || !data.success) { alert('Delete failed: ' + (data.error || 'Error')); return; }
+    await loadData();
+  } catch (err) {
+    alert('Delete error: ' + err.message);
+  }
+}
+
+async function runBulkDelete() {
+  const scope = document.getElementById('bulkScope').value;
+  let ids = [];
+  if (scope === 'selected') {
+    ids = [...document.querySelectorAll('.row-chk:checked')].map(c => c.value);
+    if (!ids.length) { alert('Please check at least one row to delete, or switch to "Apply to All Filtered".'); return; }
+  } else {
+    ids = (filtered || []).map(l => l.id || (l.FY + '_' + l.Sr));
+    if (!ids.length) { alert('No filtered leads to delete.'); return; }
+  }
+  if (!confirm(`⚠️ Permanently delete ${ids.length} lead(s)? This cannot be undone.`)) return;
+  try {
+    const res = await fetch(`${MALGUDI.API}/leads/bulk-delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) { alert('Bulk delete failed: ' + (data.error || 'Error')); return; }
+    alert(`🗑️ Deleted ${data.removed} lead(s).`);
+    const chkAll = document.getElementById('chkAllRows');
+    if (chkAll) chkAll.checked = false;
+    await loadData();
+  } catch (err) {
+    alert('Bulk delete error: ' + err.message);
+  }
+}
+
+async function runBulkStatusUpdate() {
+  const scope = document.getElementById('bulkScope').value;
+  const newStatus = document.getElementById('bulkStatusVal').value;
+  let ids = [];
+  if (scope === 'selected') {
+    ids = [...document.querySelectorAll('.row-chk:checked')].map(c => c.value);
+    if (!ids.length) { alert('Please check at least one row, or switch to "Apply to All Filtered".'); return; }
+  } else {
+    ids = (filtered || []).map(l => l.id || (l.FY + '_' + l.Sr));
+    if (!ids.length) { alert('No filtered leads to update.'); return; }
+  }
+  if (!confirm(`Update Inquiry Status to "${newStatus}" for ${ids.length} lead(s)?`)) return;
+
+  try {
+    const res = await fetch(`${MALGUDI.API}/leads/bulk-update`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids, updates: { 'Inquiry Status': newStatus } })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      alert('Bulk update failed: ' + (data.error || 'Server error'));
+      return;
+    }
+    alert(`✅ Updated ${data.updated} lead(s) to "${newStatus}".`);
+    const chkAll = document.getElementById('chkAllRows');
+    if (chkAll) chkAll.checked = false;
+    await loadData();
+  } catch (err) {
+    alert('Bulk update error: ' + err.message);
+  }
+}
+
+function changePage(d) {
+  page = Math.max(0, Math.min(page + d, Math.ceil(filtered.length / PAGE_SZ) - 1));
+  renderTable();
+}
+
+async function updateField(lid, updates) {
+  const res = await fetch(`${MALGUDI.API}/leads/${lid}?year=${encodeURIComponent(activeFY)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates)
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) { alert('Update failed: ' + (data.error || 'Error')); return; }
+  await loadData();
+}
+
+async function editVal(lid, field, cur) {
+  const val = prompt(`Enter ${field} (₹):`, cur ? String(cur) : '');
+  if (val === null) return;
+  const num = Number(String(val).replace(/[^0-9.]/g, ''));
+  if (isNaN(num) || num < 0) { alert('Invalid number'); return; }
+  const updates = { [field]: num };
+  if (field === 'Order Value' && num > 0) updates['PO Date'] = new Date().toISOString().slice(0, 10);
+  await updateField(lid, updates);
+}
+
+async function updateStage(lid, stage) {
+  await fetch(`${MALGUDI.API}/leads/${lid}/workflow?year=${encodeURIComponent(activeFY)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ workflowStage: stage })
+  });
+  await loadData();
+}
+
+function uploadQuote(lid) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = async () => {
+      await fetch(`${MALGUDI.API}/leads/${lid}/quotation-file?year=${encodeURIComponent(activeFY)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileName: f.name, dataUrl: r.result })
+      });
+      await loadData();
+    };
+    r.readAsDataURL(f);
+  };
+  inp.click();
+}
+
+function exportCsv() {
+  if (!filtered.length) return;
+  const cols = ['Sr','Date','Company Name','Location','State','Product Type','Capacity / Specs','Phone','Email','Inquiry Status','Quotation Shared Value','Order Value','Contact Person','Lead Source','Lead Owner','Quotation No','Quotation Date','PO Date','Remarks'];
+  const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = [cols.join(','), ...filtered.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `Lead_Register_${activeFY}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+async function loadData() {
+  updateFyBtn();
+  const resp = await fetchData('leads', `year=${encodeURIComponent(activeFY)}&limit=10000`);
+  allLeads = (resp && resp.data) ? resp.data : [];
+  updateSyncStatus(resp ? (resp.source || 'json_db') : 'sample');
+  populateSelects();
+  applyFilters();
+}
+
+setFyDates();
+loadData();
+</script>
+
+<!-- UPLOAD EXCEL LEADS MODAL -->
+<div class="modal-overlay" id="excelUploadModal">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-hdr">
+      <div class="modal-title"><span>📤</span> <span>Upload Excel / CSV Leads</span></div>
+      <button class="modal-close" onclick="closeExcelUploadModal()">&times;</button>
+    </div>
+    <div style="padding:18px 20px;">
+      <p style="font-size:0.8rem; color:var(--txt2); margin:0 0 14px 0;">
+        Upload an Excel (<code>.xlsx</code>, <code>.xls</code>) or <code>.csv</code> export from <b>IndiaMART</b>, <b>TradeIndia</b>, or any other lead source.
+      </p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+        <div>
+          <label style="display:block; font-size:0.73rem; font-weight:700; color:var(--txt2); margin-bottom:5px;">📡 Lead Source *</label>
+          <select id="upLeadSource" onchange="document.getElementById('upCustomSourceWrap').style.display = this.value==='CUSTOM' ? 'block' : 'none';" class="fs-ctrl" style="width:100%;">
+            <option value="INDIAMART">INDIAMART</option>
+            <option value="TRADEINDIA">TRADEINDIA</option>
+            <option value="WEBSITE RFQ">WEBSITE RFQ</option>
+            <option value="MAIL">MAIL / EMAIL</option>
+            <option value="EXHIBITION">EXHIBITION</option>
+            <option value="REFRENCE">REFERENCE</option>
+            <option value="DIRECT">DIRECT</option>
+            <option value="CUSTOM">Other (Specify)...</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:0.73rem; font-weight:700; color:var(--txt2); margin-bottom:5px;">👤 Default Lead Owner</label>
+          <select id="upLeadOwner" onchange="document.getElementById('upLeadOwnerOtherWrap').style.display = this.value==='OTHER' ? 'block' : 'none';" class="fs-ctrl" style="width:100%;">
+            <option value="SALES" selected>SALES</option>
+            <option value="MALLESH">MALLESH</option>
+            <option value="RAVI">RAVI</option>
+            <option value="SALES_1">SALES_1</option>
+            <option value="SALES_2">SALES_2</option>
+            <option value="OTHER">OTHER (Specify)...</option>
+          </select>
+          <div id="upLeadOwnerOtherWrap" style="display:none; margin-top:6px;">
+            <input id="upLeadOwnerOther" type="text" placeholder="Enter Lead Owner name..." class="fs-ctrl" style="width:100%;">
+          </div>
+        </div>
+      </div>
+
+      <div id="upCustomSourceWrap" style="display:none; margin-bottom:12px;">
+        <label style="display:block; font-size:0.73rem; font-weight:700; color:var(--txt2); margin-bottom:5px;">Specify Custom Lead Source</label>
+        <input id="upCustomSource" type="text" placeholder="e.g. JUSTDIAL, LINKEDIN..." class="fs-ctrl" style="width:100%;">
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block; font-size:0.73rem; font-weight:700; color:var(--txt2); margin-bottom:5px;">🔁 Default Inquiry Status</label>
+        <select id="upInquiryStatus" class="fs-ctrl" style="width:100%;">
+          <option value="">Use Status from Excel Column (Default: QUOTATION REQ.)</option>
+          <option value="NEW">NEW</option>
+          <option value="IN PROCESS">IN PROCESS</option>
+          <option value="SITE VISIT REQ.">SITE VISIT REQ.</option>
+          <option value="QUOTATION REQ." selected>QUOTATION REQ.</option>
+          <option value="QUOTATION SHARED">QUOTATION SHARED</option>
+          <option value="PO EXPECTED">PO EXPECTED</option>
+          <option value="WIN">WIN</option>
+          <option value="LOST">LOST</option>
+          <option value="CLOSED">CLOSED</option>
+          <option value="FAKE">FAKE</option>
+          <option value="IRRELEVANT">IRRELEVANT</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block; font-size:0.73rem; font-weight:700; color:var(--txt2); margin-bottom:5px;">📄 Choose Excel / CSV File *</label>
+        <input id="upExcelFile" type="file" accept=".xlsx,.xls,.csv" onchange="previewExcelHeaders(this)" style="width:100%; padding:10px; border-radius:8px; border:1px dashed var(--bdr); background:var(--s2); color:var(--txt); font-size:0.8rem;">
+      </div>
+
+      <div id="upHeaderMatchWrap" style="display:none; background:var(--s2); border:1px solid var(--bdr); border-radius:8px; padding:12px; margin-bottom:14px; max-height:220px; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.74rem; font-weight:800; color:var(--blue);">🔍 EXCEL HEADER CHECK &amp; MAPPING</span>
+          <span id="upHeaderSummary" style="font-size:0.7rem; color:var(--green); font-weight:600;"></span>
+        </div>
+        <div id="upHeaderMapGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <button class="btn-sm" id="modalUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:700;">↩️ Undo Last Import</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button class="btn-sm" onclick="closeExcelUploadModal()">Cancel</button>
+          <button class="btn-sm" id="upExcelSubmitBtn" onclick="submitExcelUpload()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; border:none; font-weight:700; padding:8px 16px;">📤 Import Leads</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const EXCEL_FIELD_ALIASES = [
+  { field: 'Company Name', aliases: ['company name', 'company', 'sender company', 'buyer company', 'party name', 'organization', 'buyer name'] },
+  { field: 'Contact Person', aliases: ['contact person', 'sender name', 'buyer name', 'name', 'enquiry by', 'contact'] },
+  { field: 'Phone', aliases: ['phone', 'mobile', 'mobile no', 'contact no', 'phone number', 'sender mobile', 'tel'] },
+  { field: 'Email', aliases: ['email', 'email id', 'sender email', 'e-mail'] },
+  { field: 'Location', aliases: ['location', 'city', 'sender city', 'address', 'town'] },
+  { field: 'State', aliases: ['state', 'sender state', 'states', 'region'] },
+  { field: 'Product Type', aliases: ['product type', 'product name', 'query product', 'subject', 'category', 'product'] },
+  { field: 'Capacity / Specs', aliases: ['capacity / specs', 'requirement details', 'enquiry details', 'description', 'message', 'query', 'requirement'] },
+  { field: 'Date', aliases: ['date', 'enquiry date', 'query time', 'created date', 'lead date', 'received date'] },
+  { field: 'Inquiry Status', aliases: ['inquiry status', 'status', 'lead status'] },
+  { field: 'Quotation No', aliases: ['quotation no', 'quote no'] },
+  { field: 'Quotation Shared Value', aliases: ['quotation shared value', 'expected order value', 'quotation value'] },
+  { field: 'Order Value', aliases: ['order value', 'order received value', 'po value'] },
+  { field: 'Remarks', aliases: ['remarks', 'notes'] }
+];
+
+function previewExcelHeaders(input) {
+  const wrap = document.getElementById('upHeaderMatchWrap');
+  const grid = document.getElementById('upHeaderMapGrid');
+  const summary = document.getElementById('upHeaderSummary');
+  const file = input && input.files && input.files[0];
+  if (!file || typeof XLSX === 'undefined') { if (wrap) wrap.style.display = 'none'; return; }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      const headers = (rows[0] || []).map(h => String(h || '').trim()).filter(Boolean);
+      let matchedCount = 0;
+      grid.innerHTML = EXCEL_FIELD_ALIASES.map(({ field, aliases }) => {
+        const matched = headers.find(h => aliases.includes(h.toLowerCase())) || headers.find(h => aliases.some(a => h.toLowerCase().includes(a))) || '';
+        if (matched) matchedCount++;
+        return `
+          <div style="display:flex; flex-direction:column; gap:3px;">
+            <label style="font-size:0.69rem; font-weight:700; color:var(--txt2);">${field} ${matched ? '✅' : ''}</label>
+            <select class="up-col-map" data-field="${field}" style="padding:5px 7px; border-radius:6px; border:1px solid var(--bdr); background:var(--s1); color:var(--txt); font-size:0.74rem;">
+              <option value="">— Auto / Not in Excel —</option>
+              ${headers.map(h => `<option value="${h.replace(/"/g, '&quot;')}" ${h === matched ? 'selected' : ''}>${h}</option>`).join('')}
+            </select>
+          </div>`;
+      }).join('');
+      summary.textContent = `${matchedCount}/${EXCEL_FIELD_ALIASES.length} headers matched • ${Math.max(0, rows.length - 1)} rows`;
+      wrap.style.display = 'block';
+    } catch { wrap.style.display = 'none'; }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+async function refreshLastImportStatus() {
+  try {
+    const res = await fetch(`${MALGUDI.API}/leads/import-excel/last`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const b = data.batch;
+    const tBtn = document.getElementById('toolbarUndoImportBtn');
+    const mBtn = document.getElementById('modalUndoImportBtn');
+    if (b && b.count > 0) {
+      if (tBtn) { tBtn.style.display = 'inline-flex'; tBtn.textContent = `↩️ Undo Import (${b.count})`; }
+      if (mBtn) { mBtn.style.display = 'inline-flex'; mBtn.textContent = `↩️ Undo Last Import (${b.count})`; }
+    } else {
+      if (tBtn) tBtn.style.display = 'none';
+      if (mBtn) mBtn.style.display = 'none';
+    }
+  } catch {}
+}
+
+async function undoLastExcelImport() {
+  if (!confirm('Undo the last Excel import and remove its imported leads?')) return;
+  const res = await fetch(`${MALGUDI.API}/leads/import-excel/undo`, { method: 'POST' });
+  const data = await res.json();
+  if (res.ok && data.success) {
+    alert(`↩️ Removed ${data.removed} lead(s) from last import.`);
+    await refreshLastImportStatus();
+    await loadData();
+  }
+}
+
+function openExcelUploadModal() {
+  if (document.getElementById('upLeadOwner') && typeof getLoggedInLeadOwner === 'function') document.getElementById('upLeadOwner').value = getLoggedInLeadOwner();
+  refreshLastImportStatus();
+  document.getElementById('excelUploadModal').classList.add('open');
+}
+function closeExcelUploadModal() {
+  document.getElementById('excelUploadModal').classList.remove('open');
+}
+function submitExcelUpload() {
+  const fileEl = document.getElementById('upExcelFile');
+  const file = fileEl && fileEl.files && fileEl.files[0];
+  if (!file) { alert('Please select an .xlsx, .xls, or .csv file first.'); return; }
+  let leadSource = document.getElementById('upLeadSource').value;
+  if (leadSource === 'CUSTOM') leadSource = (document.getElementById('upCustomSource').value || '').trim().toUpperCase() || 'CUSTOM';
+  let leadOwner = document.getElementById('upLeadOwner').value;
+  if (leadOwner === 'OTHER') leadOwner = (document.getElementById('upLeadOwnerOther').value || '').trim().toUpperCase() || 'OTHER';
+  const inquiryStatus = document.getElementById('upInquiryStatus').value;
+  const columnMap = {};
+  document.querySelectorAll('.up-col-map').forEach(sel => { if (sel.value) columnMap[sel.getAttribute('data-field')] = sel.value; });
+  const btn = document.getElementById('upExcelSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Importing...';
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const res = await fetch(`${MALGUDI.API}/leads/import-excel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataUrl: reader.result, fileName: file.name, columnMap, leadSource, leadOwner, inquiryStatus, fy: activeFY })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) { alert('Import failed: ' + (data.error || 'Error')); }
+      else {
+        alert(`✅ Excel Import Complete [${data.leadSource}]!\n• Rows read: ${data.totalRows}\n• Newly imported: ${data.imported}\n• Duplicates skipped: ${data.skipped}`);
+        fileEl.value = '';
+        document.getElementById('upHeaderMatchWrap').style.display = 'none';
+        closeExcelUploadModal();
+        await refreshLastImportStatus();
+        await loadData();
+      }
+    } finally { btn.disabled = false; btn.textContent = '📤 Import Leads'; }
+  };
+  reader.readAsDataURL(file);
+}
+refreshLastImportStatus();
+</script>
+</body>
+</html>

@@ -156,4 +156,57 @@ async function sendRfqNotifications(rfq) {
   return out;
 }
 
-module.exports = { sendRfqNotifications };
+const otpStore = new Map();
+
+async function sendOtpEmail(email) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    throw new Error('Valid email address required');
+  }
+  const transporter = createTransporter();
+  if (!transporter) {
+    throw new Error('SMTP not configured in .env');
+  }
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  otpStore.set(cleanEmail, { code, expiresAt: Date.now() + 10 * 60 * 1000, attempts: 0 });
+  const fromAddr = process.env.SMTP_FROM || `"Malgudi Cranes Hub" <${process.env.SMTP_USER}>`;
+  await transporter.sendMail({
+    from: fromAddr,
+    to: cleanEmail,
+    subject: `Your Malgudi BI Hub Login OTP: ${code}`,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:480px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+        <div style="background:#0f172a;color:#fff;padding:16px 20px;border-bottom:3px solid #dc2626;">
+          <h2 style="margin:0;font-size:17px;">🔐 Malgudi Cranes BI Hub — Login OTP</h2>
+        </div>
+        <div style="padding:20px;color:#1e293b;font-size:14px;line-height:1.6;">
+          <p>Use the following 6-digit verification code to sign in:</p>
+          <div style="font-size:28px;font-weight:800;letter-spacing:6px;background:#f8fafc;border:1px dashed #cbd5e1;padding:12px 16px;text-align:center;border-radius:8px;color:#0f172a;margin:14px 0;">${code}</div>
+          <p style="font-size:12px;color:#64748b;">This OTP is valid for 10 minutes. Do not share it with anyone.</p>
+        </div>
+      </div>`
+  });
+  return { sent: true, email: cleanEmail };
+}
+
+function verifyOtp(email, code) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const entry = otpStore.get(cleanEmail);
+  if (!entry) return { verified: false, error: 'No OTP requested or OTP expired' };
+  if (Date.now() > entry.expiresAt) {
+    otpStore.delete(cleanEmail);
+    return { verified: false, error: 'OTP expired. Please request a new one.' };
+  }
+  entry.attempts += 1;
+  if (entry.attempts > 5) {
+    otpStore.delete(cleanEmail);
+    return { verified: false, error: 'Too many incorrect attempts. Request a new OTP.' };
+  }
+  if (String(code || '').trim() !== entry.code) {
+    return { verified: false, error: 'Invalid OTP code' };
+  }
+  otpStore.delete(cleanEmail);
+  return { verified: true };
+}
+
+module.exports = { sendRfqNotifications, sendOtpEmail, verifyOtp };

@@ -308,6 +308,30 @@ if (hoistStageEl) {
 
 
 // ── MR. CRANE CHATBOT CONTROLLER ──
+(function initBackTopVisibility() {
+  let revealed = false;
+  const revealMrCrane = () => {
+    if (revealed) return;
+    const mc = document.getElementById('mrCraneWidget');
+    if (!mc) return;
+    revealed = true;
+    mc.classList.add('mc-visible');
+  };
+  const toggleBtn = () => {
+    if (window.scrollY > 80) revealMrCrane();
+    const btn = document.querySelector('.back-top-btn');
+    if (!btn) return;
+    const nearBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 280);
+    btn.classList.toggle('show', nearBottom);
+  };
+  window.addEventListener('scroll', toggleBtn, { passive: true });
+  window.addEventListener('resize', toggleBtn, { passive: true });
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(evt => {
+    window.addEventListener(evt, revealMrCrane, { once: true, passive: true });
+  });
+  setTimeout(toggleBtn, 300);
+})();
+
 function toggleMrCraneChat() {
   const box = document.getElementById('mrCraneChatBox');
   if (!box) return;
@@ -540,3 +564,26 @@ async function uploadSiteMediaPhoto(id, file) {
 }
 
 loadAndApplySiteMedia();
+
+
+// ── INTERACTIVE 3D TILT & CURSOR SPOTLIGHT ON CARDS ──
+(function initInteractiveCards() {
+  if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
+  const selector = '.crane-product-card, .rfq-launch-card, .pub-cap-card';
+  document.querySelectorAll(selector).forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty('--mx', x + 'px');
+      card.style.setProperty('--my', y + 'px');
+
+      const rx = ((y - rect.height / 2) / rect.height) * -5;
+      const ry = ((x - rect.width / 2) / rect.width) * 5;
+      card.style.transform = `perspective(900px) translateY(-6px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(1.015)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+    });
+  });
+})();

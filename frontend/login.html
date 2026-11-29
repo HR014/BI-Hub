@@ -120,17 +120,24 @@ body{font-family:var(--font);background:#070b12;min-height:100vh;display:flex;al
     <h2>Welcome back 👋</h2>
     <p>Sign in to your Malgudi BI Hub</p>
     <div class="form-group">
-      <label>Username</label>
-      <input type="text" id="lu" placeholder="Enter username" value="admin" autocomplete="username">
+      <label>Username or Email ID</label>
+      <input type="text" id="lu" placeholder="Enter username or email (e.g. sales1@malgudicranes.com)" autocomplete="username">
     </div>
     <div class="form-group">
       <label>Password</label>
-      <input type="password" id="lp" placeholder="••••••••" value="admin123" autocomplete="current-password">
+      <input type="password" id="lp" placeholder="••••••••" autocomplete="current-password">
     </div>
     <div class="login-err" id="lerr">❌ Invalid username or password</div>
     <button class="btn-login" onclick="submitLogin()">Sign In →</button>
-    <div class="divider">demo credentials</div>
-        <div class="login-hint" style="line-height:1.6;">admin / admin123 &nbsp;·&nbsp; sales / sales123 &nbsp;·&nbsp; marketing / marketing123<br>projects / projects123 &nbsp;·&nbsp; services / services123 &nbsp;·&nbsp; design / design123 &nbsp;·&nbsp; accounts / accounts789</div>
+    <button type="button" onclick="sendLoginOtp()" style="width:100%;margin-top:8px;padding:10px;background:rgba(255,255,255,0.06);color:#cbd5e1;border:1px solid rgba(255,255,255,0.14);border-radius:10px;font-weight:700;font-size:.82rem;cursor:pointer;">📧 Sign In with Free Email OTP</button>
+    <div id="otpSection" style="display:none;margin-top:12px;padding:12px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.3);border-radius:10px;">
+      <label style="display:block;font-size:.74rem;font-weight:700;color:#93c5fd;margin-bottom:6px;">Enter 6-digit OTP sent to your email:</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="lotp" maxlength="6" placeholder="123456" style="flex:1;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:#0f172a;color:#fff;font-family:var(--mono);letter-spacing:3px;text-align:center;">
+        <button type="button" onclick="verifyLoginOtp()" style="padding:9px 14px;background:#10b981;color:#0b141a;border:none;border-radius:8px;font-weight:800;cursor:pointer;">Verify ✓</button>
+      </div>
+    </div>
+    
     <div style="text-align:center;margin-top:16px;font-size:0.8rem;color:var(--txt3);">
       Are you a customer? <a href="index.html" style="color:var(--blue);font-weight:700;">Explore Cranes or Request Quote on Home Page →</a>
     </div>
@@ -141,10 +148,13 @@ body{font-family:var(--font);background:#070b12;min-height:100vh;display:flex;al
 <script>
 // Uses centralized MALGUDI.USERS from shared/nav.js
 function submitLogin() {
-  const u = document.getElementById('lu').value.trim();
+  const rawU = document.getElementById('lu').value.trim().toLowerCase();
   const p = document.getElementById('lp').value.trim();
-  if (MALGUDI.USERS[u] && MALGUDI.USERS[u].pass === p) {
-    sessionStorage.setItem('mg_user', u);
+  const matchedKey = Object.keys(MALGUDI.USERS).find(k =>
+    k.toLowerCase() === rawU || (MALGUDI.USERS[k].email && MALGUDI.USERS[k].email.toLowerCase() === rawU)
+  );
+  if (matchedKey && MALGUDI.USERS[matchedKey].pass === p) {
+    sessionStorage.setItem('mg_user', matchedKey);
     window.location.href = 'index.html';
   } else {
     const e = document.getElementById('lerr');
@@ -154,6 +164,64 @@ function submitLogin() {
 }
 document.getElementById('lp').addEventListener('keydown', e => { if (e.key === 'Enter') submitLogin(); });
 document.getElementById('lu').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('lp').focus(); });
+
+let _otpTargetUserKey = null;
+let _otpTargetEmail = null;
+
+async function sendLoginOtp() {
+  const rawU = document.getElementById('lu').value.trim().toLowerCase();
+  const matchedKey = Object.keys(MALGUDI.USERS).find(k =>
+    k.toLowerCase() === rawU || (MALGUDI.USERS[k].email && MALGUDI.USERS[k].email.toLowerCase() === rawU)
+  );
+  const errEl = document.getElementById('lerr');
+  if (!matchedKey || !MALGUDI.USERS[matchedKey].email) {
+    errEl.textContent = '❌ Enter a valid staff username or email (e.g. sales1@malgudicranes.com)';
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  _otpTargetUserKey = matchedKey;
+  _otpTargetEmail = MALGUDI.USERS[matchedKey].email;
+  try {
+    const res = await fetch(`${MALGUDI.API}/auth/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: _otpTargetEmail })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      errEl.textContent = '❌ ' + (data.error || 'Failed to send OTP');
+      errEl.style.display = 'block';
+      return;
+    }
+    document.getElementById('otpSection').style.display = 'block';
+    document.getElementById('lotp').focus();
+    alert('📧 6-digit OTP sent to ' + _otpTargetEmail);
+  } catch (e) {
+    errEl.textContent = '❌ ' + e.message;
+    errEl.style.display = 'block';
+  }
+}
+
+async function verifyLoginOtp() {
+  const otp = document.getElementById('lotp').value.trim();
+  const errEl = document.getElementById('lerr');
+  if (!_otpTargetEmail || !otp) return;
+  const res = await fetch(`${MALGUDI.API}/auth/verify-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: _otpTargetEmail, otp })
+  });
+  const data = await res.json();
+  if (res.ok && data.verified) {
+    sessionStorage.setItem('mg_user', _otpTargetUserKey);
+    window.location.href = 'index.html';
+  } else {
+    errEl.textContent = '❌ ' + (data.error || 'Invalid OTP');
+    errEl.style.display = 'block';
+  }
+}
+
 // Redirect if already logged in
 if (sessionStorage.getItem('mg_user')) window.location.href = 'index.html';
 </script>
