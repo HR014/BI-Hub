@@ -10,14 +10,35 @@
 
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const XLSX = require('xlsx');
+const { PDFParse } = require('pdf-parse');
 
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'lead_tracker_db.json');
 const EXCEL_FILE = path.join(DATA_DIR, 'Lead Tracker.xlsx');
 const RFQ_FILE = path.join(DATA_DIR, 'RFQ_Standardized.xlsx');
 const QUOT_DIR = path.join(DATA_DIR, 'quotations');
+const SHARED_QUOT_DIR = 'Y:\\PC2\\2026-27 Malgudi Pvt Ltd';
 const PO_DIR = path.join(DATA_DIR, 'pos');
+
+function getQuotSaveDir() {
+  try {
+    if (fs.existsSync(SHARED_QUOT_DIR)) return SHARED_QUOT_DIR;
+  } catch {}
+  return QUOT_DIR;
+}
+
+function resolveQuotFilePath(fileName) {
+  if (!fileName) return null;
+  try {
+    const sharedPath = path.join(SHARED_QUOT_DIR, fileName);
+    if (fs.existsSync(sharedPath)) return sharedPath;
+  } catch {}
+  const localPath = path.join(QUOT_DIR, fileName);
+  return fs.existsSync(localPath) ? localPath : null;
+}
+const ATTACH_DIR = path.join(DATA_DIR, 'attachments');
 const INBOX_FILE = path.join(DATA_DIR, 'incoming_rfqs.json');
 
 if (!fs.existsSync(QUOT_DIR)) {
@@ -25,6 +46,9 @@ if (!fs.existsSync(QUOT_DIR)) {
 }
 if (!fs.existsSync(PO_DIR)) {
   fs.mkdirSync(PO_DIR, { recursive: true });
+}
+if (!fs.existsSync(ATTACH_DIR)) {
+  fs.mkdirSync(ATTACH_DIR, { recursive: true });
 }
 
 function getCurrentFY() {
@@ -58,7 +82,7 @@ function normalizeDate(value) {
   }
   if (value instanceof Date && !isNaN(value)) return value.toISOString().slice(0, 10);
   const raw = rawStr;
-  if (!raw) return '';
+  if (!raw || /^req\s*date$/i.test(raw)) return '';
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
   const m = raw.match(/^(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ](\d{2,4})$/);
   if (m) {
@@ -69,6 +93,13 @@ function normalizeDate(value) {
   }
   const dt = new Date(raw);
   return isNaN(dt) ? raw : dt.toISOString().slice(0, 10);
+}
+
+/** Extract YYYY-MM-DD from a quotation number or filename such as 460-R3-TATA AUTOCOMP-JC-1MT-25-Nov-26. */
+function extractDateFromName(text) {
+  const m = String(text || '').match(/(\d{1,2}[-/\s]+[A-Za-z]{3,}[-/\s]+\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]20\d{2})/);
+  const d = m ? normalizeDate(m[1]) : '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
 }
 
 function normalizeLead(row, fyTag) {
@@ -85,6 +116,7 @@ function normalizeLead(row, fyTag) {
   };
 
   const status = String(pick('Inquiry Status', 'Status', 'Lead Status')).trim();
+  const qNo = String(pick('Quotation No', 'Quote No', 'Quotation Number')).trim();
   const expVal = pick('Quotation Shared Value', 'Expected Order Value', 'Quotation Value');
   const ordVal = pick('Order Value', 'Order Received Value', 'PO Value');
 
@@ -94,7 +126,7 @@ function normalizeLead(row, fyTag) {
     FY: row.FY || fyTag || getCurrentFY(),
     Sr: Number(pick('Sr', 'Sr no', 'Sr No', 'SR NO', 'S.No', 'Serial No')) || pick('Sr', 'Sr no') || '',
     Date: normalizeDate(pick('Date', 'Lead Date', 'Inquiry Date')),
-    'Company Name': String(pick('Company Name', 'Company', 'Customer Name', 'Client Name')).trim(),
+    'Company Name': String(pick('Company Name', 'Company', 'Customer Name', 'Client Name')).trim().toUpperCase(),
     Location: String(pick('Location', 'City', 'Place')).trim(),
     State: String(pick('State', 'States', 'Others', 'STATE')).trim(),
     'Product Type': String(pick('Product Type', 'Product', 'Product/Service')).trim(),
@@ -105,8 +137,8 @@ function normalizeLead(row, fyTag) {
     'Contact Person': String(pick('Contact Person', 'Contact', 'Person')).trim(),
     'Lead Source': String(pick('Lead Source', 'Source', 'Channel')).trim(),
     'Lead Owner': String(pick('Lead Owner', 'Owner', 'Sales Person', 'Salesperson')).trim(),
-    'Quotation No': String(pick('Quotation No', 'Quote No', 'Quotation Number')).trim(),
-    'Quotation Date': normalizeDate(pick('Quotation Date', 'Quote Date')),
+    'Quotation No': qNo,
+    'Quotation Date': normalizeDate(pick('Quotation Date', 'Quote Date')) || extractDateFromName(qNo),
     'Quotation Shared Value': expVal !== '' ? expVal : (status.toUpperCase().includes('QUOTATION') ? ordVal : ''),
     'Expected Order Value': expVal !== '' ? expVal : ordVal,
     'Order Value': status.toUpperCase().includes('WON') || status.toUpperCase().includes('CONFIRMED') || status.toUpperCase().includes('PO') ? (ordVal || '') : (row['Order Value'] || ''),
@@ -116,6 +148,7 @@ function normalizeLead(row, fyTag) {
     Remarks: String(pick('Remarks', 'Remark', 'Notes')).trim(),
     'Quotation File': row['Quotation File'] || '',
     'Quotation File Name': row['Quotation File Name'] || '',
+    ...(row.rfqDetails && typeof row.rfqDetails === 'object' ? { rfqDetails: row.rfqDetails } : {}),
     updatedAt: row.updatedAt || new Date().toISOString()
   };
 }
@@ -231,6 +264,13 @@ function updateLead(idOrSr, updates, fy) {
 
   const current = db.leads[idx];
   const merged = { ...current, ...updates, updatedAt: new Date().toISOString() };
+  if (updates.Date !== undefined) merged.Date = normalizeDate(updates.Date);
+  if (updates['Quotation Date'] !== undefined) merged['Quotation Date'] = normalizeDate(updates['Quotation Date']);
+  if (updates['PO Date'] !== undefined) merged['PO Date'] = normalizeDate(updates['PO Date']);
+  if (updates['Quotation No'] !== undefined && updates['Quotation Date'] === undefined) {
+    const inferredQDate = extractDateFromName(updates['Quotation No']);
+    if (inferredQDate) merged['Quotation Date'] = inferredQDate;
+  }
 
   // Keep Expected Order Value synced with Quotation Shared Value for analytics compatibility
   if (updates['Quotation Shared Value'] !== undefined) {
@@ -245,7 +285,57 @@ function updateLead(idOrSr, updates, fy) {
   return merged;
 }
 
-function attachQuotationFile(idOrSr, dataUrl, originalName, fy) {
+function extractTextFromPdfBuffer(buf) {
+  let text = '';
+  const raw = buf.toString('latin1');
+  // 1. Decompress FlateDecode streams
+  const streamRe = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  let m;
+  while ((m = streamRe.exec(raw)) !== null) {
+    const chunk = Buffer.from(m[1], 'latin1');
+    try {
+      const inflated = zlib.inflateSync(chunk).toString('latin1');
+      const lit = inflated.match(/\(([^()]{1,200})\)/g);
+      if (lit) text += ' ' + lit.map(s => s.slice(1, -1)).join(' ');
+    } catch {
+      const lit = m[1].match(/\(([^()]{1,200})\)/g);
+      if (lit) text += ' ' + lit.map(s => s.slice(1, -1)).join(' ');
+    }
+  }
+  return text.replace(/\\[()\\]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+async function extractQuotationMeta(buf, originalName) {
+  let pdfText = '';
+  if (/\.pdf$/i.test(originalName || '')) {
+    try {
+      const parser = new PDFParse({ data: buf });
+      const parsed = await parser.getText();
+      pdfText = parsed && parsed.text ? parsed.text : '';
+    } catch {
+      try { pdfText = extractTextFromPdfBuffer(buf); } catch {}
+    }
+  }
+  // Quotation No from PDF text (REF: / OUR OFFER NO. / Quotation No) or filename
+  let quotationNo = '';
+  const qNoMatch = pdfText.match(/(?:REF\s*:\s*|OUR\s+OFFER\s+NO\.?\s*|Quotation\s*No\.?|Quote\s*No\.?)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\s\/\-_]{2,50}?)(?=\s*(?:DT:|Date|\r|\n|$))/i);
+  if (qNoMatch) quotationNo = qNoMatch[1].trim();
+  else if (originalName) {
+    quotationNo = String(originalName).replace(/\.[^.]+$/, '').replace(/[_]+/g, '-').slice(0, 50);
+  }
+
+  // Project Cost / Grand Total / Total Value from PDF text
+  let quotationSharedValue = 0;
+  const valMatch = pdfText.match(/(?:PROJECT\s*COST|Grand\s*Total|Total\s*Amount|Net\s*Payable|Total\s*Value|Sub\s*Total)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if (valMatch) {
+    const num = Number(valMatch[1].replace(/,/g, ''));
+    if (!isNaN(num) && num > 0) quotationSharedValue = num;
+  }
+
+  return { quotationNo, quotationSharedValue };
+}
+
+async function attachQuotationFile(idOrSr, dataUrl, originalName, fy, isRevision = false) {
   const db = loadDb();
   const idx = db.leads.findIndex(l =>
     l.id === idOrSr || (String(l.Sr) === String(idOrSr) && (!fy || fy === 'all' || l.FY === fy))
@@ -255,15 +345,172 @@ function attachQuotationFile(idOrSr, dataUrl, originalName, fy) {
   const matches = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/);
   if (!matches) throw new Error('Invalid base64 file payload');
 
-  const safeOrig = String(originalName || 'quotation.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
-  const savedName = `Quote_Sr${db.leads[idx].Sr}_${Date.now()}_${safeOrig}`;
-  fs.writeFileSync(path.join(QUOT_DIR, savedName), Buffer.from(matches[2], 'base64'));
+  const buf = Buffer.from(matches[2], 'base64');
+  const saveDir = getQuotSaveDir();
+  const safeOrig = String(originalName || 'quotation.pdf').replace(/[^a-zA-Z0-9._\-\s]/g, '_').trim();
+  const targetPath = path.join(saveDir, safeOrig);
+  const savedName = (saveDir === SHARED_QUOT_DIR && !fs.existsSync(targetPath))
+    ? safeOrig
+    : `Quote_Sr${db.leads[idx].Sr}_${Date.now()}_${safeOrig}`;
+  fs.writeFileSync(path.join(saveDir, savedName), buf);
 
-  db.leads[idx]['Quotation File'] = savedName;
-  db.leads[idx]['Quotation File Name'] = originalName || savedName;
+  const meta = await extractQuotationMeta(buf, originalName);
+  const lead = db.leads[idx];
+  const hadPrevious = Boolean(lead['Quotation File']);
+
+  // Save previous quotation into history if replacing/revising
+  if (hadPrevious) {
+    lead['Quotation History'] = lead['Quotation History'] || [];
+    lead['Quotation History'].push({
+      quotationNo: lead['Quotation No'] || '',
+      quotationDate: lead['Quotation Date'] || '',
+      quotationSharedValue: lead['Quotation Shared Value'] || 0,
+      file: lead['Quotation File'],
+      fileName: lead['Quotation File Name'] || '',
+      revision: lead['Quotation Revision'] || 'R0',
+      archivedAt: new Date().toISOString()
+    });
+  }
+
+  // Detect revision tag (e.g. 601-R1-..., R2, REV 1) from filename or PDF or isRevision flag
+  const revMatch = String(originalName || '').match(/(?:^|[-_\s])(R\d+)(?:[-_\s.]|$)/i) ||
+                   String(meta.quotationNo || '').match(/(?:^|[-_\s])(R\d+)(?:[-_\s.]|$)/i);
+  let revTag = revMatch ? revMatch[1].toUpperCase() : '';
+  if (!revTag && (isRevision || hadPrevious)) {
+    const prevNum = parseInt(String(lead['Quotation Revision'] || 'R0').replace(/\D/g, ''), 10) || 0;
+    revTag = `R${prevNum + 1}`;
+  }
+
+  lead['Quotation File'] = savedName;
+  lead['Quotation File Name'] = originalName || savedName;
+  if (revTag) {
+    lead['Quotation Revision'] = revTag;
+    lead['Quotation Status'] = `REVISED (${revTag})`;
+  }
+  if (meta.quotationNo && (!lead['Quotation No'] || isRevision || revTag)) {
+    lead['Quotation No'] = meta.quotationNo;
+  }
+  lead['Quotation Date'] = extractDateFromName(originalName) || extractDateFromName(lead['Quotation No']) || new Date().toISOString().slice(0, 10);
+  if (meta.quotationSharedValue > 0 && (!Number(lead['Quotation Shared Value']) || isRevision || revTag)) {
+    lead['Quotation Shared Value'] = meta.quotationSharedValue;
+    lead['Expected Order Value'] = meta.quotationSharedValue;
+  }
+  const curSt = String(lead['Inquiry Status'] || '').trim().toUpperCase();
+  if (isRevision || revTag || !curSt || ['NEW', 'WHATSAPP', 'IN PROCESS', 'SITE VISIT REQ.', 'QUOTATION REQ.'].includes(curSt)) {
+    lead['Inquiry Status'] = 'QUOTATION SHARED';
+  }
+  lead.updatedAt = new Date().toISOString();
+  saveDb(db);
+  return lead;
+}
+
+function attachLeadFile(idOrSr, dataUrl, originalName, fy) {
+  const db = loadDb();
+  const idx = db.leads.findIndex(l =>
+    l.id === idOrSr || (String(l.Sr) === String(idOrSr) && (!fy || fy === 'all' || l.FY === fy))
+  );
+  if (idx === -1) return null;
+
+  const doc = saveBase64Doc(ATTACH_DIR, `Attach_Sr${db.leads[idx].Sr}`, dataUrl, originalName);
+  if (!doc) throw new Error('Invalid base64 file payload');
+
+  db.leads[idx]['Attachment File'] = doc.savedName;
+  db.leads[idx]['Attachment File Name'] = doc.originalName;
   db.leads[idx].updatedAt = new Date().toISOString();
   saveDb(db);
   return db.leads[idx];
+}
+
+function attachQuotationWord(idOrSr, dataUrl, originalName, fy) {
+  const db = loadDb();
+  const idx = db.leads.findIndex(l =>
+    l.id === idOrSr || (String(l.Sr) === String(idOrSr) && (!fy || fy === 'all' || l.FY === fy))
+  );
+  if (idx === -1) return null;
+
+  const matches = String(dataUrl || '').match(/^data:([^;]*);base64,(.+)$/);
+  if (!matches) throw new Error('Invalid base64 Word file payload');
+  const buf = Buffer.from(matches[2], 'base64');
+  const saveDir = getQuotSaveDir();
+  const safeOrig = String(originalName || 'quotation.docx').replace(/[^a-zA-Z0-9._\-\s]/g, '_').trim();
+  const targetPath = path.join(saveDir, safeOrig);
+  const savedName = (saveDir === SHARED_QUOT_DIR && !fs.existsSync(targetPath))
+    ? safeOrig
+    : `QuoteWord_Sr${db.leads[idx].Sr}_${Date.now()}_${safeOrig}`;
+  fs.writeFileSync(path.join(saveDir, savedName), buf);
+
+  db.leads[idx]['Quotation Word File'] = savedName;
+  db.leads[idx]['Quotation Word File Name'] = originalName || savedName;
+  db.leads[idx].updatedAt = new Date().toISOString();
+  saveDb(db);
+  return db.leads[idx];
+}
+
+function syncQuotationFolderToLeads() {
+  if (!fs.existsSync(SHARED_QUOT_DIR)) {
+    return { accessible: false, scanned: 0, linkedPdf: 0, linkedWord: 0 };
+  }
+  const files = fs.readdirSync(SHARED_QUOT_DIR).filter(f => /\.(pdf|docx?)$/i.test(f));
+  const db = loadDb();
+  let linkedPdf = 0;
+  let linkedWord = 0;
+  let updatedDates = 0;
+
+  // Index leads by leading quotation number token (e.g. "601", "100", "02")
+  const byQuotePrefix = new Map();
+  for (const l of db.leads) {
+    const qn = String(l['Quotation No'] || '').trim();
+    if (!qn) continue;
+    const m = qn.match(/^(\d{1,5})/);
+    if (m) {
+      const numKey = String(Number(m[1]));
+      if (!byQuotePrefix.has(numKey)) byQuotePrefix.set(numKey, []);
+      byQuotePrefix.get(numKey).push(l);
+    }
+  }
+
+  for (const f of files) {
+    const fm = f.match(/^(\d{1,5})/);
+    if (!fm) continue;
+    const numKey = String(Number(fm[1]));
+    const candidates = byQuotePrefix.get(numKey);
+    if (!candidates || !candidates.length) continue;
+
+    // Pick best matching candidate (check if company token appears in filename if multiple)
+    const fUpper = f.toUpperCase();
+    let target = candidates[0];
+    if (candidates.length > 1) {
+      const better = candidates.find(c => {
+        const firstWord = String(c['Company Name'] || '').trim().split(/\s+/)[0];
+        return firstWord && firstWord.length >= 3 && fUpper.includes(firstWord.toUpperCase());
+      });
+      if (better) target = better;
+    }
+
+    if (/\.pdf$/i.test(f)) {
+      if (!target['Quotation File']) {
+        target['Quotation File'] = f;
+        target['Quotation File Name'] = f;
+        linkedPdf++;
+      }
+      if (!target['Quotation Date']) {
+        const inferredDate = extractDateFromName(f) || extractDateFromName(target['Quotation No']);
+        if (inferredDate) {
+          target['Quotation Date'] = inferredDate;
+          updatedDates++;
+        }
+      }
+    } else if (/\.docx?$/i.test(f)) {
+      if (!target['Quotation Word File']) {
+        target['Quotation Word File'] = f;
+        target['Quotation Word File Name'] = f;
+        linkedWord++;
+      }
+    }
+  }
+
+  if (linkedPdf > 0 || linkedWord > 0 || updatedDates > 0) saveDb(db);
+  return { accessible: true, scanned: files.length, linkedPdf, linkedWord };
 }
 
 function mergeRfqExcelToDb() {
@@ -626,6 +873,7 @@ function addIncomingRfq(payload) {
     sharedBy: payload.sharedBy || payload['Lead Owner'] || 'Website Visitor',
     Date: payload.Date || new Date().toISOString().slice(0, 10),
     Remarks: payload.Remarks || payload.remarks || '',
+    ...(payload.rfqDetails && typeof payload.rfqDetails === 'object' ? { rfqDetails: payload.rfqDetails } : {}),
     status: 'PENDING',
     createdAt: new Date().toISOString()
   };
@@ -667,7 +915,11 @@ function dismissIncomingRfq(id) {
 module.exports = {
   DB_FILE,
   QUOT_DIR,
+  SHARED_QUOT_DIR,
+  resolveQuotFilePath,
+  syncQuotationFolderToLeads,
   PO_DIR,
+  ATTACH_DIR,
   loadDb,
   importFromExcelReadOnly,
   getLeads,
@@ -687,5 +939,7 @@ module.exports = {
   undoLastExcelImport,
   bulkUpdateLeads,
   deleteLead,
-  bulkDeleteLeads
+  bulkDeleteLeads,
+  attachLeadFile,
+  attachQuotationWord
 };

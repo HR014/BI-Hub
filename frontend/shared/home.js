@@ -248,7 +248,7 @@ async function submitPublicRfqForm() {
       State: state,
       Date: new Date().toISOString().slice(0, 10),
       'Inquiry Status': 'QUOTATION REQ.',
-      'Quotation Date': 'REQ DATE',
+      'Quotation Date': '',
       'Lead Source': 'WEBSITE HOME RFQ',
       'Lead Owner': 'SALES TEAM',
       Remarks: remarks || 'Technical quotation request submitted on Malgudi Home Page'
@@ -287,7 +287,7 @@ if (pubRfqContainer && typeof buildTailoredRfqHtml === 'function') {
 
 // ── HOIST SHOWCASE SLIDER ──
 let hoistIdx = 0;
-const HOIST_TOTAL = 6;
+const HOIST_TOTAL = 7;
 function goHoistSlide(i) {
   hoistIdx = (i + HOIST_TOTAL) % HOIST_TOTAL;
   const track = document.getElementById('hoistSlides');

@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════════
    MALGUDI CRANES — Shared Navigation, Auth & Helpers
    v2.0 — backend Excel integration
    ═══════════════════════════════════════════════════ */
@@ -271,9 +271,14 @@ function ensureAuthModalsInDOM() {
                 <label>City</label>
                 <input type="text" id="suCity" class="auth-input" placeholder="e.g. Pune">
               </div>
-              <div class="auth-form-group">
+              <div class="auth-form-group" style="position:relative;">
                 <label>State</label>
-                <input type="text" id="suState" class="auth-input" placeholder="e.g. Maharashtra">
+                <input type="text" id="suState" class="auth-input" autocomplete="off" placeholder="e.g. Maharashtra"
+                  onfocus="onStateInputSuggest('suState','suState_suggestBox',true)"
+                  oninput="onStateInputSuggest('suState','suState_suggestBox',true)"
+                  onkeydown="onStateInputKeydown(event,'suState','suState_suggestBox')"
+                  onblur="setTimeout(function(){hideStateSuggestBox('suState_suggestBox');},150)">
+                <div id="suState_suggestBox" class="rfq-suggest-box"></div>
               </div>
             </div>
             <div class="auth-form-group">
@@ -579,7 +584,7 @@ async function submitCustomerSignup() {
       State: state,
       Date: new Date().toISOString().slice(0, 10),
       'Inquiry Status': 'QUOTATION REQ.',
-      'Quotation Date': 'REQ DATE',
+      'Quotation Date': '',
       'Lead Source': 'PORTAL SIGNUP',
       'Lead Owner': 'SALES TEAM',
       Remarks: 'Customer registered via Website Portal on ' + new Date().toLocaleDateString('en-IN')
@@ -620,7 +625,9 @@ function openCustomerRfqModal(prod) {
   if (overlay) overlay.classList.add('open');
   const p = (prod || '').toLowerCase();
   let targetType = 'eot';
-  if (p.includes('jib')) targetType = 'jib';
+  if (p.includes('kbk') || p.includes('light crane') || p.includes('lcs')) targetType = 'kbk';
+  else if (p.includes('monorail') || p.includes('manipulator')) targetType = 'monorail';
+  else if (p.includes('jib')) targetType = 'jib';
   else if (p.includes('hoist')) targetType = 'hoist';
   switchRfqEquipType('modal', targetType);
   if (targetType === 'eot' && prod) {
@@ -675,7 +682,7 @@ async function submitCustomerRfq() {
       State: state,
       Date: new Date().toISOString().slice(0, 10),
       'Inquiry Status': 'QUOTATION REQ.',
-      'Quotation Date': 'REQ DATE',
+      'Quotation Date': '',
       'Lead Source': 'WEBSITE RFQ',
       'Lead Owner': 'SALES TEAM',
       Remarks: remarks || ('Customer submitted RFQ via Home Page on ' + new Date().toLocaleDateString('en-IN'))
@@ -996,8 +1003,12 @@ function updateSyncStatus(source) {
 // ══════════════════════════════════
 function fmtDateLabel(d) {
   if (!d) return '-';
-  const dt = new Date(d);
-  if (isNaN(dt.getTime())) return d;
+  const raw = String(d).trim();
+  if (!raw || /^req\s*date$/i.test(raw)) return '-';
+  const dt = /^\d{5}(?:\.\d+)?$/.test(raw)
+    ? new Date(Math.round((Number(raw) - 25569) * 86400 * 1000))
+    : new Date(raw);
+  if (isNaN(dt.getTime())) return raw;
   const day = String(dt.getDate()).padStart(2, '0');
   const mon = dt.toLocaleString('en-IN', { month: 'short' }).replace('.', '');
   return `${day}-${mon}-${dt.getFullYear()}`;
@@ -1075,14 +1086,192 @@ function monthKey(d) {
 // ════════════════════════════════════════════════════════════════
 // TAILORED RFQ FORM BUILDER (EOT CRANE | JIB CRANE | HOIST)
 // ════════════════════════════════════════════════════════════════
-function buildTailoredRfqHtml(prefix, defaultType) {
+const HOIST_MAKE_OPTIONS_HTML = `
+  <option value="Malgudi Make">Malgudi Make</option>
+  <option value="Carl Stahl Craftsman Make">Carl Stahl Craftsman Make</option>
+  <option value="Quote Both (Malgudi & Carl Stahl Craftsman)">Quote Both (Malgudi &amp; Carl Stahl Craftsman)</option>
+  <option value="Other / Customer Specified">Other / Customer Specified</option>
+`;
+
+function renderScopeSelectCell(id, label, defaultScope = 'Vendor Scope') {
+  const isCust = defaultScope === 'Customer Scope';
+  return `<div><label style="font-size:0.68rem;color:var(--txt3);">${label}</label><select id="${id}" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Vendor Scope" ${isCust ? '' : 'selected'}>Vendor Scope</option><option value="Customer Scope" ${isCust ? 'selected' : ''}>Customer Scope</option></select></div>`;
+}
+
+const RFQ_PRODUCT_GALLERY = {
+  eot: [
+    { src: 'shared/rfq_dg_eot_1.jpg', title: 'Malgudi Twin Double Girder EOT Cranes' },
+    { src: 'shared/rfq_dg_eot_2.png', title: 'Malgudi Double Girder EOT Load Handling' },
+    { src: 'shared/rfq_dg_eot_3.png', title: 'Malgudi Dual-Bay Double Girder EOT System' },
+    { src: 'shared/overhead_crane.jpg', title: 'Heavy Duty Double Girder EOT Crane' },
+    { src: 'shared/single_girder_crane.jpg', title: 'Single Girder EOT Crane' },
+    { src: 'shared/gantry_crane.jpg', title: 'Gantry / Goliath Crane' }
+  ],
+  jib: [
+    { src: 'shared/jib_crane.jpg', title: 'Pillar & Wall Mounted JIB Crane' }
+  ],
+  hoist: [
+    { src: 'shared/hoists/carlstahl_es_chain_hoist.jpg', title: 'Carl Stahl Craftsman ES3 & ES2 Chain Hoists' },
+    { src: 'shared/hoists/malgudi_swl5t_hoist.jpg', title: 'Malgudi SWL-5T Electric Wire Rope Hoist' },
+    { src: 'shared/hoists/carlstahl_chain_hoist.jpg', title: 'Carl Stahl Craftsman Electric Chain Hoist' },
+    { src: 'shared/hoists/carlstahl_st_wire_rope.jpg', title: 'Carl Stahl ST Series Wire Rope Hoist' },
+    { src: 'shared/hoists/malgudi_dg_crab.jpg', title: 'Malgudi Double Girder Wire Rope Crab' }
+  ],
+  monorail: [
+    { src: 'shared/rfq_monorail_2.jpg', title: '5 Ton Straight I-Beam Monorail System with Portal Frame' },
+    { src: 'shared/rfq_monorail_1.jpg', title: 'Curved Monorail Overhead Track System with Electric Hoist' }
+  ],
+  kbk: [
+    { src: 'shared/rfq_kbk_1.png', title: 'KBK / LCS Modular Workstation Overhead System' },
+    { src: 'shared/rfq_kbk_2.jpg', title: 'KBK / LCS Enclosed Track & Chain Hoist' },
+    { src: 'shared/kbk_crane.jpg', title: 'KBK / LCS Multi-Bridge Shopfloor Installation' }
+  ]
+};
+const _rfqSliderState = {};
+const _rfqSliderTimers = {};
+
+function renderRfqGallerySlide(prefix, type, slideIdx = 0) {
+  const slides = RFQ_PRODUCT_GALLERY[type] || RFQ_PRODUCT_GALLERY.eot;
+  const idx = ((slideIdx % slides.length) + slides.length) % slides.length;
+  const item = slides[idx];
+  _rfqSliderState[prefix] = { type, idx, src: item.src };
+
+  const imgEl = document.getElementById(prefix + '_sliderImg');
+  const titleEl = document.getElementById(prefix + '_sliderTitle');
+  const badgeEl = document.getElementById(prefix + '_sliderBadge');
+  const countEl = document.getElementById(prefix + '_sliderCount');
+  const prevBtn = document.getElementById(prefix + '_sliderPrev');
+  const nextBtn = document.getElementById(prefix + '_sliderNext');
+
+  if (imgEl) imgEl.src = item.src;
+  if (titleEl) titleEl.textContent = item.title;
+  if (badgeEl) badgeEl.textContent = type.toUpperCase() + ' SHOWCASE';
+  if (countEl) countEl.textContent = `${idx + 1} / ${slides.length}`;
+  if (prevBtn) prevBtn.style.visibility = slides.length > 1 ? 'visible' : 'hidden';
+  if (nextBtn) nextBtn.style.visibility = slides.length > 1 ? 'visible' : 'hidden';
+
+  if (_rfqSliderTimers[prefix]) clearInterval(_rfqSliderTimers[prefix]);
+  if (slides.length > 1 && typeof setInterval === 'function') {
+    _rfqSliderTimers[prefix] = setInterval(() => {
+      if (!document.getElementById(prefix + '_sliderImg')) {
+        clearInterval(_rfqSliderTimers[prefix]);
+        return;
+      }
+      stepRfqGallery(prefix, 1);
+    }, 3500);
+  }
+}
+
+function stepRfqGallery(prefix, delta) {
+  const st = _rfqSliderState[prefix] || { type: 'eot', idx: 0 };
+  const hidden = document.getElementById(prefix + '_equipType');
+  const activeType = (hidden && hidden.value) ? hidden.value : st.type;
+  renderRfqGallerySlide(prefix, activeType, st.idx + delta);
+}
+
+function syncKbkHoistFromCt(prefix) {
+  const ctEl = document.getElementById(prefix + '_kbk_ct_count');
+  const hstEl = document.getElementById(prefix + '_kbk_hoist_count');
+  if (!ctEl || !hstEl || hstEl.dataset.manual === '1') return;
+  hstEl.value = ctEl.value;
+}
+
+function syncEotStructureScope(prefix, structVal) {
+  const s = String(structVal || '').toLowerCase();
+  const hasComplete = s.includes('complete structure');
+  const hasGantry = hasComplete || s.includes('gantry');
+  const hasBusbar = hasComplete || s.includes('bus bar');
+  const hasRail = hasComplete || s.includes('rail');
+  const setSc = (key, included) => {
+    const el = document.getElementById(`${prefix}_eot_sc_${key}`);
+    if (el) el.value = included ? 'Vendor Scope' : 'Customer Scope';
+  };
+  setSc('crane', true);
+  setSc('busbar', hasBusbar);
+  setSc('rail', hasRail);
+  setSc('gantry', hasGantry);
+}
+
+function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
   if (!defaultType) defaultType = 'eot';
+  const staffMode = !!opts.staffMode;
+  const hideSubmit = !!opts.hideSubmit;
+  const reqStar = staffMode ? '' : ' *';
+  const companyInputAttr = staffMode
+    ? `autocomplete="off" oninput="lookupStaffRfqCompany('${prefix}', this.value)"`
+    : '';
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const defaultOwner = (typeof getLoggedInLeadOwner === 'function' ? getLoggedInLeadOwner() : 'SALES') || 'SALES';
+
+  const staffFieldsHtml = staffMode ? `
+    <div class="rfq-form-grid" style="margin-top:0;margin-bottom:14px;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
+      <div class="auth-form-group" style="margin-bottom:0;">
+        <label>Inquiry Date</label>
+        <input type="date" id="${prefix}_date" class="auth-input" value="${todayIso}" style="padding:8px 10px;font-size:0.8rem;">
+      </div>
+      <div class="auth-form-group" style="margin-bottom:0;">
+        <label>Inquiry Status</label>
+        <select id="${prefix}_status" class="auth-select" style="padding:8px 10px;font-size:0.8rem;">
+          <option value="NEW">NEW</option>
+          <option value="WHATSAPP">WHATSAPP</option>
+          <option value="IN PROCESS">IN PROCESS</option>
+          <option value="SITE VISIT REQ.">SITE VISIT REQ.</option>
+          <option value="QUOTATION REQ." selected>QUOTATION REQ.</option>
+          <option value="QUOTATION SHARED">QUOTATION SHARED</option>
+          <option value="PO EXPECTED">PO EXPECTED</option>
+          <option value="WIN">WIN</option>
+          <option value="LOST">LOST</option>
+          <option value="CLOSED">CLOSED</option>
+          <option value="FAKE">FAKE</option>
+          <option value="IRRELEVANT">IRRELEVANT</option>
+        </select>
+      </div>
+      <div class="auth-form-group" style="margin-bottom:0;">
+        <label>Lead Owner</label>
+        <select id="${prefix}_owner" class="auth-select" style="padding:8px 10px;font-size:0.8rem;" onchange="var w=document.getElementById('${prefix}_ownerOtherWrap');if(w)w.style.display=this.value==='OTHER'?'block':'none';">
+          <option value="SALES" ${defaultOwner==='SALES'?'selected':''}>SALES</option>
+          <option value="MALLESH" ${defaultOwner==='MALLESH'?'selected':''}>MALLESH</option>
+          <option value="RAVI" ${defaultOwner==='RAVI'?'selected':''}>RAVI</option>
+          <option value="SALES_1" ${defaultOwner==='SALES_1'?'selected':''}>SALES_1</option>
+          <option value="SALES_2" ${defaultOwner==='SALES_2'?'selected':''}>SALES_2</option>
+          <option value="OTHER">OTHER (Specify)...</option>
+        </select>
+        <div id="${prefix}_ownerOtherWrap" style="display:none;margin-top:6px;">
+          <input id="${prefix}_ownerOther" type="text" class="auth-input" placeholder="Owner name..." style="padding:7px 10px;font-size:0.8rem;">
+        </div>
+      </div>
+      <div class="auth-form-group" style="margin-bottom:0;">
+        <label>Lead Source</label>
+        <select id="${prefix}_source" class="auth-select" style="padding:8px 10px;font-size:0.8rem;">
+          <option value="MAIL" selected>MAIL / Direct Email</option>
+          <option value="INDIAMART">INDIAMART</option>
+          <option value="TRADEINDIA">TRADEINDIA</option>
+          <option value="REFRENCE">REFERENCE</option>
+          <option value="EXISTING CUS.">EXISTING CUSTOMER</option>
+          <option value="DIRECT">DIRECT</option>
+          <option value="WHATSAPP">WHATSAPP</option>
+          <option value="PHONE">PHONE CALL</option>
+          <option value="WEBSITE RFQ">WEBSITE RFQ</option>
+          <option value="WEBSITE HOME RFQ">WEBSITE HOME RFQ</option>
+          <option value="PORTAL SIGNUP">PORTAL SIGNUP</option>
+        </select>
+      </div>
+    </div>
+  ` : '';
+
+  const submitBtnHtml = hideSubmit
+    ? ''
+    : `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+         <button type="button" class="auth-btn-submit" style="flex:1;margin-top:0;min-width:220px;" onclick="submitEquipmentRfq('${prefix}')">🚀 Submit Technical RFQ &amp; Generate Confirmation</button>
+         <button type="button" class="btn-sm" style="background:rgba(59,130,246,0.14);color:var(--blue);border:1px solid rgba(59,130,246,0.4);font-weight:700;padding:10px 16px;" onclick="downloadTailoredRfqPdf('${prefix}', false)">📥 Download RFQ PDF</button>
+       </div>`;
+
   return `
-    <div style="margin-bottom:16px;">
+    <div style="margin-bottom:14px;">
       <label style="display:block;font-size:0.72rem;font-weight:800;color:var(--txt3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px;">
         1. Select Equipment Requirement Type
       </label>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;" id="${prefix}_typeTabs">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;" id="${prefix}_typeTabs">
         <button type="button" onclick="switchRfqEquipType('${prefix}','eot')" id="${prefix}_tab_eot" class="auth-tab-btn ${defaultType==='eot'?'active':''}" style="border:1px solid var(--bdr2);border-radius:8px;padding:10px 8px;font-size:0.8rem;">
           🏗️ EOT / Gantry
         </button>
@@ -1092,22 +1281,48 @@ function buildTailoredRfqHtml(prefix, defaultType) {
         <button type="button" onclick="switchRfqEquipType('${prefix}','hoist')" id="${prefix}_tab_hoist" class="auth-tab-btn ${defaultType==='hoist'?'active':''}" style="border:1px solid var(--bdr2);border-radius:8px;padding:10px 8px;font-size:0.8rem;">
           ⛓️ Electric Hoist
         </button>
+        <button type="button" onclick="switchRfqEquipType('${prefix}','monorail')" id="${prefix}_tab_monorail" class="auth-tab-btn ${defaultType==='monorail'?'active':''}" style="border:1px solid var(--bdr2);border-radius:8px;padding:10px 8px;font-size:0.8rem;">
+          🚋 Monorail System
+        </button>
+        <button type="button" onclick="switchRfqEquipType('${prefix}','kbk')" id="${prefix}_tab_kbk" class="auth-tab-btn ${defaultType==='kbk'?'active':''}" style="border:1px solid var(--bdr2);border-radius:8px;padding:10px 8px;font-size:0.8rem;">
+          📐 KBK / LCS
+        </button>
       </div>
       <input type="hidden" id="${prefix}_equipType" value="${defaultType}">
     </div>
 
+    <!-- TOP SLIDING PRODUCT SHOWCASE -->
+    <div class="rfq-product-slider" id="${prefix}_productSlider">
+      <div class="rfq-slider-thumb">
+        <img id="${prefix}_sliderImg" src="${(RFQ_PRODUCT_GALLERY[defaultType] || RFQ_PRODUCT_GALLERY.eot)[0].src}" alt="Product Preview">
+      </div>
+      <div class="rfq-slider-meta">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap;">
+          <span id="${prefix}_sliderBadge" style="font-size:0.65rem;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:12px;background:rgba(59,130,246,0.18);color:#93c5fd;border:1px solid rgba(59,130,246,0.35);">${defaultType.toUpperCase()} SHOWCASE</span>
+          <span id="${prefix}_sliderCount" style="font-size:0.7rem;color:var(--txt3);font-family:var(--mono);">1 / ${(RFQ_PRODUCT_GALLERY[defaultType] || RFQ_PRODUCT_GALLERY.eot).length}</span>
+        </div>
+        <div id="${prefix}_sliderTitle" style="font-size:0.9rem;font-weight:800;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${(RFQ_PRODUCT_GALLERY[defaultType] || RFQ_PRODUCT_GALLERY.eot)[0].title}</div>
+        <div style="font-size:0.72rem;color:var(--txt2);margin-top:2px;">Small product image &amp; Malgudi letterhead are included automatically when you download RFQ PDF.</div>
+      </div>
+      <div class="rfq-slider-nav">
+        <button type="button" id="${prefix}_sliderPrev" class="rfq-slide-arrow" onclick="stepRfqGallery('${prefix}',-1)" title="Previous Image">‹</button>
+        <button type="button" id="${prefix}_sliderNext" class="rfq-slide-arrow" onclick="stepRfqGallery('${prefix}',1)" title="Next Image">›</button>
+      </div>
+    </div>
+
     <!-- CONTACT & SITE DETAILS -->
     <div class="rfq-form-grid" style="margin-top:0;margin-bottom:14px;">
-      <div class="auth-form-group" style="margin-bottom:0;">
+      <div class="auth-form-group" style="margin-bottom:0;position:relative;">
         <label>Company Name *</label>
-        <input type="text" id="${prefix}_company" class="auth-input" placeholder="e.g. Tata AutoComp / JSW">
+        <input type="text" id="${prefix}_company" class="auth-input" ${companyInputAttr} placeholder="e.g. John Finlay Mining / Tata AutoComp">
+        ${staffMode ? `<div id="${prefix}_suggestBox" class="rfq-suggest-box"></div><div id="${prefix}_historyNote" style="display:none;font-size:0.7rem;color:#10b981;font-weight:600;margin-top:4px;"></div>` : ''}
       </div>
       <div class="auth-form-group" style="margin-bottom:0;">
-        <label>Contact Person *</label>
-        <input type="text" id="${prefix}_contact" class="auth-input" placeholder="Your Name">
+        <label>Contact Person${reqStar}</label>
+        <input type="text" id="${prefix}_contact" class="auth-input" placeholder="Your Name / Contact Person">
       </div>
       <div class="auth-form-group" style="margin-bottom:0;">
-        <label>Phone / WhatsApp *</label>
+        <label>Phone / WhatsApp${reqStar}</label>
         <input type="tel" id="${prefix}_phone" class="auth-input" placeholder="+91 98XXXXXXXX">
       </div>
       <div class="auth-form-group" style="margin-bottom:0;">
@@ -1115,14 +1330,21 @@ function buildTailoredRfqHtml(prefix, defaultType) {
         <input type="email" id="${prefix}_email" class="auth-input" placeholder="engineer@company.com">
       </div>
       <div class="auth-form-group" style="margin-bottom:0;">
-        <label>Location (Site / City) *</label>
+        <label>Location (Site / City)${reqStar}</label>
         <input type="text" id="${prefix}_location" class="auth-input" placeholder="e.g. Chakan, Pune">
       </div>
-      <div class="auth-form-group" style="margin-bottom:0;">
+      <div class="auth-form-group" style="margin-bottom:0;position:relative;">
         <label>State</label>
-        <input type="text" id="${prefix}_state" class="auth-input" placeholder="e.g. Maharashtra">
+        <input type="text" id="${prefix}_state" class="auth-input" autocomplete="off" placeholder="e.g. Maharashtra"
+          onfocus="onStateInputSuggest('${prefix}_state','${prefix}_stateSuggestBox',true)"
+          oninput="onStateInputSuggest('${prefix}_state','${prefix}_stateSuggestBox',true)"
+          onkeydown="onStateInputKeydown(event,'${prefix}_state','${prefix}_stateSuggestBox')"
+          onblur="setTimeout(function(){hideStateSuggestBox('${prefix}_stateSuggestBox');},150)">
+        <div id="${prefix}_stateSuggestBox" class="rfq-suggest-box"></div>
       </div>
     </div>
+
+    ${staffFieldsHtml}
 
     <!-- PANEL A: EOT CRANE DETAILS -->
     <div id="${prefix}_panel_eot" style="display:${defaultType==='eot'?'block':'none'};background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:14px;">
@@ -1143,6 +1365,10 @@ function buildTailoredRfqHtml(prefix, defaultType) {
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>1. SWL (Capacity in Tons) *</label>
           <input type="text" id="${prefix}_eot_swl" class="auth-input" placeholder="e.g. 10 Ton">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>1b. Qty (Nos.)</label>
+          <input type="text" id="${prefix}_eot_qty" class="auth-input" placeholder="e.g. 1 / 2 Nos.">
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>2. Span (Meters)</label>
@@ -1167,9 +1393,18 @@ function buildTailoredRfqHtml(prefix, defaultType) {
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>6. Supply Scope (Structure)</label>
-          <select id="${prefix}_eot_struct" class="auth-select">
-            <option value="Crane Only">Crane Only</option>
-            <option value="Crane with Gantry, Structure, Columns, Bus bar & Rails">Crane + Gantry, Columns, Bus bar &amp; Rails</option>
+          <select id="${prefix}_eot_struct" class="auth-select" onchange="syncEotStructureScope('${prefix}', this.value)">
+            <option value="Crane">Crane</option>
+            <option value="Crane, Bus bar, Rail, Gantry">Crane, Bus bar, Rail, Gantry</option>
+            <option value="Crane, Bus bar">Crane, Bus bar</option>
+            <option value="Crane, Rail">Crane, Rail</option>
+            <option value="Crane with Complete Structure">Crane with Complete Structure</option>
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>6b. Hoist Make</label>
+          <select id="${prefix}_eot_hoist_make" class="auth-select">
+            ${HOIST_MAKE_OPTIONS_HTML}
           </select>
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
@@ -1195,13 +1430,16 @@ function buildTailoredRfqHtml(prefix, defaultType) {
           </select>
         </div>
       </div>
-      <div style="font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin:12px 0 6px;">Scope of Supply Matrix</div>
+      <div style="font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin:12px 0 6px;">Scope of Supply (Full Breakdown)</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;">
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Hoist</label><select id="${prefix}_eot_sc_hoist" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Vendor Scope">Vendor Scope</option><option value="Customer Scope">Customer Scope</option></select></div>
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Trolley</label><select id="${prefix}_eot_sc_trolley" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Vendor Scope">Vendor Scope</option><option value="Customer Scope">Customer Scope</option></select></div>
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Transportation</label><select id="${prefix}_eot_sc_trans" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Vendor Scope">Vendor Scope</option><option value="Customer Scope">Customer Scope</option></select></div>
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Installation</label><select id="${prefix}_eot_sc_inst" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Vendor Scope">Vendor Scope</option><option value="Customer Scope">Customer Scope</option></select></div>
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Forklift / Hydra / Unloading</label><select id="${prefix}_eot_sc_hydra" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Customer Scope">Customer Scope</option><option value="Vendor Scope">Vendor Scope</option></select></div>
+        ${renderScopeSelectCell(prefix + '_eot_sc_crane', 'Crane', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_eot_sc_hoist', 'Hoist', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_eot_sc_busbar', 'Bus bar', 'Customer Scope')}
+        ${renderScopeSelectCell(prefix + '_eot_sc_rail', 'Rail', 'Customer Scope')}
+        ${renderScopeSelectCell(prefix + '_eot_sc_gantry', 'Gantry / Structure', 'Customer Scope')}
+        ${renderScopeSelectCell(prefix + '_eot_sc_trans', 'Transportation', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_eot_sc_inst', 'Installation', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_eot_sc_hydra', 'Forklift / Hydra / Unloading', 'Customer Scope')}
       </div>
     </div>
 
@@ -1214,6 +1452,10 @@ function buildTailoredRfqHtml(prefix, defaultType) {
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>1. SWL (Capacity in Tons) *</label>
           <input type="text" id="${prefix}_jib_swl" class="auth-input" placeholder="e.g. 0.5 Ton / 2 Ton">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>1b. Qty (Nos.)</label>
+          <input type="text" id="${prefix}_jib_qty" class="auth-input" placeholder="e.g. 1 / 2 Nos.">
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>2. Jib Arm Span (m) (Rail / I-Beam)</label>
@@ -1246,11 +1488,13 @@ function buildTailoredRfqHtml(prefix, defaultType) {
           </select>
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
-          <label>7. Type of Mounting</label>
+          <label>7. Type of JIB Crane</label>
           <select id="${prefix}_jib_mount" class="auth-select">
-            <option value="Pillar Mounted">Pillar Mounted (Base Plate)</option>
-            <option value="Wall Mounted">Wall / Column Mounted</option>
-            <option value="Articulating Arm Jib">Articulating Arm Jib</option>
+            <option value="Pillar Mounted Jib Crane">Pillar Mounted Jib Crane</option>
+            <option value="Wall Mounted Jib Crane">Wall Mounted Jib Crane</option>
+            <option value="Wall Travelling Jib Crane">Wall Travelling Jib Crane</option>
+            <option value="Articulating Jib Crane">Articulating Jib Crane</option>
+            <option value="Portable Jib Crane">Portable Jib Crane</option>
           </select>
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
@@ -1258,6 +1502,12 @@ function buildTailoredRfqHtml(prefix, defaultType) {
           <select id="${prefix}_jib_trolley" class="auth-select">
             <option value="Power Trolley">Power Trolley</option>
             <option value="Manual">Manual Push/Pull</option>
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>8b. Hoist Make</label>
+          <select id="${prefix}_jib_hoist_make" class="auth-select">
+            ${HOIST_MAKE_OPTIONS_HTML}
           </select>
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
@@ -1272,13 +1522,13 @@ function buildTailoredRfqHtml(prefix, defaultType) {
           <input type="text" id="${prefix}_jib_ship" class="auth-input" placeholder="e.g. Bhosari MIDC, Pune">
         </div>
       </div>
-      <div style="font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin:12px 0 6px;">Scope of Supply Matrix</div>
+      <div style="font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin:12px 0 6px;">Scope of Supply (Full Breakdown)</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;">
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Crane</label><select id="${prefix}_jib_sc_crane" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Vendor Scope">Vendor Scope</option><option value="Customer Scope">Customer Scope</option></select></div>
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Hoist</label><select id="${prefix}_jib_sc_hoist" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Vendor Scope">Vendor Scope</option><option value="Customer Scope">Customer Scope</option></select></div>
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Transportation</label><select id="${prefix}_jib_sc_trans" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Vendor Scope">Vendor Scope</option><option value="Customer Scope">Customer Scope</option></select></div>
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Installation</label><select id="${prefix}_jib_sc_inst" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Vendor Scope">Vendor Scope</option><option value="Customer Scope">Customer Scope</option></select></div>
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Forklift / Hydra / Unloading</label><select id="${prefix}_jib_sc_hydra" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Customer Scope">Customer Scope</option><option value="Vendor Scope">Vendor Scope</option></select></div>
+        ${renderScopeSelectCell(prefix + '_jib_sc_crane', 'Crane / Pillar / Arm', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_jib_sc_hoist', 'Hoist', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_jib_sc_trans', 'Transportation', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_jib_sc_inst', 'Installation', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_jib_sc_hydra', 'Forklift / Hydra / Unloading', 'Customer Scope')}
       </div>
     </div>
 
@@ -1293,6 +1543,10 @@ function buildTailoredRfqHtml(prefix, defaultType) {
           <input type="text" id="${prefix}_hst_swl" class="auth-input" placeholder="e.g. 2 Ton / 5 Ton">
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
+          <label>1b. Qty (Nos.)</label>
+          <input type="text" id="${prefix}_hst_qty" class="auth-input" placeholder="e.g. 1 / 2 Nos.">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
           <label>2. Height of Lift (HOL, m)</label>
           <input type="text" id="${prefix}_hst_hol" class="auth-input" placeholder="e.g. 6 m">
         </div>
@@ -1304,11 +1558,9 @@ function buildTailoredRfqHtml(prefix, defaultType) {
           </select>
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
-          <label>3b. Preferred Hoist Make</label>
+          <label>3b. Hoist Make</label>
           <select id="${prefix}_hst_make" class="auth-select">
-            <option value="Malgudi Make">Malgudi Make</option>
-            <option value="Carl Stahl Craftsman Make">Carl Stahl Craftsman Make</option>
-            <option value="Quote Both (Malgudi & Carl Stahl Craftsman)">Quote Both (Malgudi &amp; Carl Stahl Craftsman)</option>
+            ${HOIST_MAKE_OPTIONS_HTML}
           </select>
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
@@ -1330,18 +1582,180 @@ function buildTailoredRfqHtml(prefix, defaultType) {
           <input type="text" id="${prefix}_hst_beam_mm" class="auth-input" placeholder="e.g. ISMB 250 / 125mm width">
         </div>
       </div>
-      <div style="font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin:12px 0 6px;">Scope of Supply</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Transportation</label><select id="${prefix}_hst_sc_trans" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Customer Scope">In Customer Scope</option><option value="Vendor Scope">In Vendor Scope</option></select></div>
-        <div><label style="font-size:0.68rem;color:var(--txt3);">Installation</label><select id="${prefix}_hst_sc_inst" class="auth-select" style="padding:6px 8px;font-size:0.78rem;"><option value="Customer Scope">In Customer Scope</option><option value="Vendor Scope">In Vendor Scope</option></select></div>
+      <div style="font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin:12px 0 6px;">Scope of Supply (Full Breakdown)</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;">
+        ${renderScopeSelectCell(prefix + '_hst_sc_hoist', 'Hoist', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_hst_sc_busbar', 'Festoon / Power Supply', 'Customer Scope')}
+        ${renderScopeSelectCell(prefix + '_hst_sc_trans', 'Transportation', 'Customer Scope')}
+        ${renderScopeSelectCell(prefix + '_hst_sc_inst', 'Installation', 'Customer Scope')}
+        ${renderScopeSelectCell(prefix + '_hst_sc_hydra', 'Forklift / Hydra / Unloading', 'Customer Scope')}
+      </div>
+    </div>
+
+    <!-- PANEL D: MONORAIL SYSTEM DETAILS -->
+    <div id="${prefix}_panel_monorail" style="display:${defaultType==='monorail'?'block':'none'};background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:14px;">
+      <div style="font-size:0.75rem;font-weight:800;color:var(--amber);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">
+        🚋 Monorail System Technical Specifications
+      </div>
+      <div class="rfq-form-grid" style="margin-top:0;gap:10px;">
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>1. Type</label>
+          <select id="${prefix}_mono_subtype" class="auth-select">
+            <option value="Monorail System">Monorail System</option>
+            <option value="Straight Monorail System">Straight Monorail System</option>
+            <option value="Curved Monorail System">Curved Monorail System</option>
+            <option value="Underslung Monorail System">Underslung Monorail System</option>
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>2. Capacity (KG / Tons) *</label>
+          <input type="text" id="${prefix}_mono_swl" class="auth-input" placeholder="e.g. 5000KG / 5 Ton">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>3. Hoists Make</label>
+          <select id="${prefix}_mono_hoist_make" class="auth-select">
+            ${HOIST_MAKE_OPTIONS_HTML}
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>4. Hoist Scope</label>
+          <select id="${prefix}_mono_sc_hoist" class="auth-select">
+            <option value="Vendor Scope" selected>Vendor Scope</option>
+            <option value="Customer Scope">Customer Scope</option>
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>5. Lifting Height (HOL, Mtr)</label>
+          <input type="text" id="${prefix}_mono_hol" class="auth-input" placeholder="e.g. 4 Mtr">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>6. Bay Length (Mtr)</label>
+          <input type="text" id="${prefix}_mono_bay" class="auth-input" placeholder="e.g. 12 Mtr">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>7. QTY (Nos.)</label>
+          <input type="text" id="${prefix}_mono_qty" class="auth-input" placeholder="e.g. 1 Nos.">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>8. No. of Columns</label>
+          <input type="text" id="${prefix}_mono_cols" class="auth-input" placeholder="e.g. 4 Nos. / Not Req.">
+        </div>
+      </div>
+      <div style="font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin:12px 0 6px;">Scope of Supply (Monorail)</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;">
+        ${renderScopeSelectCell(prefix + '_mono_sc_beam', 'Beam / Track', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_mono_sc_cols', 'Columns / Structure', 'Customer Scope')}
+        ${renderScopeSelectCell(prefix + '_mono_sc_busbar', 'Bus bar / Festoon', 'Customer Scope')}
+        ${renderScopeSelectCell(prefix + '_mono_sc_trans', 'Transportation', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_mono_sc_inst', 'Installation', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_mono_sc_hydra', 'Forklift / Hydra / Unloading', 'Customer Scope')}
+      </div>
+    </div>
+
+    <!-- PANEL E: KBK / LCS LIGHT CRANE SYSTEM -->
+    <div id="${prefix}_panel_kbk" style="display:${defaultType==='kbk'?'block':'none'};background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:14px;">
+      <div style="font-size:0.75rem;font-weight:800;color:#22d3ee;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">
+        📐 KBK / LCS Light Crane System Technical Specifications
+      </div>
+      <div class="rfq-form-grid" style="margin-top:0;gap:10px;">
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>1. Type Of Crane</label>
+          <select id="${prefix}_kbk_subtype" class="auth-select">
+            <option value="KBK Light Crane System">KBK Light Crane System</option>
+            <option value="KBK">KBK</option>
+            <option value="KBK Single Girder">KBK Single Girder</option>
+            <option value="KBK Double Girder">KBK Double Girder</option>
+            <option value="KBK Monorail">KBK Monorail</option>
+            <option value="LCS Light Crane System">LCS Light Crane System</option>
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>2. Crane Capacity (SWL) *</label>
+          <input type="text" id="${prefix}_kbk_swl" class="auth-input" placeholder="e.g. 1000KG / 1 Ton">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>3. Span / Width (Mtr)</label>
+          <input type="text" id="${prefix}_kbk_span" class="auth-input" placeholder="e.g. 6 MTR">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>4. Height (Mtr)</label>
+          <input type="text" id="${prefix}_kbk_height" class="auth-input" placeholder="e.g. 4 MTR">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>5. Bay Length (Mtr)</label>
+          <input type="text" id="${prefix}_kbk_bay" class="auth-input" placeholder="e.g. 60 MTR">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>6. Operation (Control)</label>
+          <select id="${prefix}_kbk_op" class="auth-select">
+            <option value="Pendant Push Button Control">Pendant Push Button Control</option>
+            <option value="Radio Remote Control (RRC)">Radio Remote Control (RRC)</option>
+            <option value="Pendant Push Button Control / RRC">Pendant Push Button Control / RRC</option>
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>7. Location</label>
+          <select id="${prefix}_kbk_loc" class="auth-select">
+            <option value="Indoor">Indoor</option>
+            <option value="Outdoor">Outdoor</option>
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>8. Number of CT</label>
+          <input type="text" id="${prefix}_kbk_ct_count" class="auth-input" oninput="syncKbkHoistFromCt('${prefix}')" placeholder="e.g. 3 Nos.">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label style="display:flex;justify-content:space-between;align-items:center;">
+            <span>9. Number of Hoist</span>
+            <button type="button" onclick="var h=document.getElementById('${prefix}_kbk_hoist_count'),c=document.getElementById('${prefix}_kbk_ct_count');if(h&&c){h.dataset.manual='';h.value=c.value;}" style="background:none;border:none;color:var(--blue);font-size:0.66rem;font-weight:700;cursor:pointer;padding:0;" title="Reset Number of Hoist equal to Number of CT">↺ = No. of CT</button>
+          </label>
+          <input type="text" id="${prefix}_kbk_hoist_count" class="auth-input" oninput="this.dataset.manual=this.value.trim()?'1':'';" placeholder="Auto = No. of CT (or type manually)">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>9b. Hoist Make</label>
+          <select id="${prefix}_kbk_hoist_make" class="auth-select">
+            ${HOIST_MAKE_OPTIONS_HTML}
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>10. Long Travel</label>
+          <select id="${prefix}_kbk_lt" class="auth-select">
+            <option value="Manual">Manual</option>
+            <option value="Motorized">Motorized</option>
+            <option value="Manual / Motorized">Manual / Motorized</option>
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>11. Cross Travel</label>
+          <select id="${prefix}_kbk_ct" class="auth-select">
+            <option value="Manual">Manual</option>
+            <option value="Motorized">Motorized</option>
+            <option value="Manual / Motorized">Manual / Motorized</option>
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>12. Qty (Nos.)</label>
+          <input type="text" id="${prefix}_kbk_qty" class="auth-input" placeholder="e.g. 1 Nos.">
+        </div>
+      </div>
+      <div style="font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin:12px 0 6px;">LCS Crane Structure (Scope of Supply)</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;">
+        ${renderScopeSelectCell(prefix + '_kbk_sc_col', 'Column', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_kbk_sc_crossbeam', 'Cross Support Beam', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_kbk_sc_runway', 'Runway Support Beam', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_kbk_sc_hardware', 'Hardware', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_kbk_sc_surface', 'Surface Treatment', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_kbk_sc_trans', 'Transportation', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_kbk_sc_inst', 'Installation', 'Vendor Scope')}
+        ${renderScopeSelectCell(prefix + '_kbk_sc_hydra', 'Forklift / Hydra / Unloading', 'Customer Scope')}
       </div>
     </div>
 
     <div class="auth-form-group" style="margin-bottom:10px;">
-      <label>Additional Remarks / Timeline</label>
-      <textarea id="${prefix}_remarks" class="auth-textarea" rows="2" placeholder="Any special site conditions, flameproof requirements, or priority timeline"></textarea>
+      <label>${staffMode ? 'Custom Capacity / Additional Remarks (used directly if SWL/Span fields left blank)' : 'Additional Remarks / Timeline'}</label>
+      <textarea id="${prefix}_remarks" class="auth-textarea" rows="2" placeholder="${staffMode ? 'Additional notes, delivery timeline, or full specs summary' : 'Any special site conditions, flameproof requirements, or priority timeline'}"></textarea>
     </div>
-    <button type="button" class="auth-btn-submit" onclick="submitEquipmentRfq('${prefix}')">🚀 Submit Technical RFQ &amp; Generate Confirmation</button>
+    ${submitBtnHtml}
     <div id="${prefix}_feedback" style="margin-top:12px;display:none;"></div>
   `;
 }
@@ -1349,15 +1763,16 @@ function buildTailoredRfqHtml(prefix, defaultType) {
 function switchRfqEquipType(prefix, type) {
   const hidden = document.getElementById(prefix + '_equipType');
   if (hidden) hidden.value = type;
-  ['eot', 'jib', 'hoist'].forEach(t => {
+  ['eot', 'jib', 'hoist', 'monorail', 'kbk'].forEach(t => {
     const p = document.getElementById(prefix + '_panel_' + t);
     const b = document.getElementById(prefix + '_tab_' + t);
     if (p) p.style.display = (t === type) ? 'block' : 'none';
     if (b) b.classList.toggle('active', t === type);
   });
+  renderRfqGallerySlide(prefix, type, 0);
 }
 
-async function submitEquipmentRfq(prefix) {
+function collectTailoredRfqData(prefix) {
   const getVal = (id) => {
     const el = document.getElementById(prefix + '_' + id);
     return el ? el.value.trim() : '';
@@ -1371,9 +1786,298 @@ async function submitEquipmentRfq(prefix) {
   const location = getVal('location');
   const state = getVal('state');
   const userRemarks = getVal('remarks');
+  const date = getVal('date') || new Date().toISOString().slice(0, 10);
+  const status = getVal('status') || 'QUOTATION REQ.';
+  const rawOwner = getVal('owner') || 'SALES';
+  const owner = rawOwner === 'OTHER' ? (getVal('ownerOther').toUpperCase() || 'OTHER') : rawOwner;
+  const source = getVal('source') || 'MAIL';
+
+  let productType = '';
+  let specsSummary = '';
+  let scopeSummary = '';
+  let waMessage = '';
+  let hasTypedSpecs = false;
+  let specRows = [];
+  let scopeRows = [];
+  let scopeTitle = 'SCOPE OF SUPPLY';
+
+  if (type === 'eot') {
+    productType = getVal('eot_subtype') || 'EOT Crane';
+    const rawSwl = getVal('eot_swl'), rawQty = getVal('eot_qty'), rawSpan = getVal('eot_span'), rawTravel = getVal('eot_travel'), rawHol = getVal('eot_hol');
+    hasTypedSpecs = !!(rawSwl || rawQty || rawSpan || rawTravel || rawHol);
+    const swl = rawSwl || 'N/A', qty = rawQty || '1', span = rawSpan || 'N/A', travel = rawTravel || 'N/A', hol = rawHol || 'N/A';
+    const duty = getVal('eot_duty');
+    const struct = getVal('eot_struct');
+    const hoistMake = getVal('eot_hoist_make') || 'Malgudi Make';
+    const ctrl = getVal('eot_ctrl');
+    const bayMulti = getVal('eot_bay_multi');
+    const bayFuture = getVal('eot_bay_future');
+
+    specsSummary = `${rawQty ? `Qty: ${qty} | ` : ''}SWL: ${swl} | Span: ${span} | Travel: ${travel} | HOL: ${hol} | Duty: ${duty} | Hoist Make: ${hoistMake} | Control: ${ctrl} | Supply: ${struct}`;
+    scopeSummary = `Supply: ${struct} | Hoist Make: ${hoistMake} | Bay Multi: ${bayMulti}, Future: ${bayFuture} | Scope -> Crane(${getVal('eot_sc_crane')}), Hoist(${getVal('eot_sc_hoist')}), Bus bar(${getVal('eot_sc_busbar')}), Rail(${getVal('eot_sc_rail')}), Gantry(${getVal('eot_sc_gantry')}), Trans(${getVal('eot_sc_trans')}), Inst(${getVal('eot_sc_inst')}), Hydra(${getVal('eot_sc_hydra')})`;
+    specRows = [
+      { label: 'Crane Type', value: productType },
+      { label: 'SWL (Capacity)', value: swl },
+      { label: 'Qty (Nos.)', value: qty },
+      { label: 'Span', value: span },
+      { label: 'Travel Length', value: travel },
+      { label: 'Height of Lift (HOL)', value: hol },
+      { label: 'Duty Class', value: duty },
+      { label: 'Supply Scope (Structure)', value: struct },
+      { label: 'Hoist Make', value: hoistMake },
+      { label: 'Control Type', value: ctrl },
+      { label: 'Bay: Multiple Cranes', value: bayMulti },
+      { label: 'Future Crane Provision', value: bayFuture }
+    ];
+    scopeRows = [
+      { label: 'Crane', value: getVal('eot_sc_crane') },
+      { label: 'Hoist', value: getVal('eot_sc_hoist') },
+      { label: 'Bus bar', value: getVal('eot_sc_busbar') },
+      { label: 'Rail', value: getVal('eot_sc_rail') },
+      { label: 'Gantry / Structure', value: getVal('eot_sc_gantry') },
+      { label: 'Transportation', value: getVal('eot_sc_trans') },
+      { label: 'Installation', value: getVal('eot_sc_inst') },
+      { label: 'Forklift / Hydra / Unloading', value: getVal('eot_sc_hydra') }
+    ];
+
+    waMessage = `*EOT CRANE RFQ - ${company}*\n` +
+      `1. SWL: ${swl} | Qty: ${qty}\n2. Span: ${span}\n3. Travel Length: ${travel}\n4. HOL: ${hol}\n` +
+      `5. Duty Class: ${duty}\n6. Location: ${location} (${state})\n` +
+      `7. Supply Scope: ${struct}\n8. Hoist Make: ${hoistMake}\n9. Bay: ${bayMulti} | Future: ${bayFuture}\n10. Control: ${ctrl}\n` +
+      `*Scope:* Crane(${getVal('eot_sc_crane')}), Hoist(${getVal('eot_sc_hoist')}), Bus bar(${getVal('eot_sc_busbar')}), Rail(${getVal('eot_sc_rail')}), Gantry(${getVal('eot_sc_gantry')}), Trans(${getVal('eot_sc_trans')}), Inst(${getVal('eot_sc_inst')}), Hydra(${getVal('eot_sc_hydra')})`;
+  } else if (type === 'jib') {
+    productType = 'Jib Crane';
+    const rawSwl = getVal('jib_swl'), rawQty = getVal('jib_qty'), rawSpan = getVal('jib_span'), rawHol = getVal('jib_hol');
+    hasTypedSpecs = !!(rawSwl || rawQty || rawSpan || rawHol);
+    const swl = rawSwl || 'N/A', qty = rawQty || '1', span = rawSpan || 'N/A', hol = rawHol || 'N/A';
+    const angle = getVal('jib_angle');
+    const rot = getVal('jib_rot');
+    const ctrl = getVal('jib_ctrl');
+    const mount = getVal('jib_mount');
+    const trolley = getVal('jib_trolley');
+    const hoistMake = getVal('jib_hoist_make') || 'Malgudi Make';
+    const env = getVal('jib_env');
+    const ship = getVal('jib_ship') || location;
+
+    specsSummary = `${rawQty ? `Qty: ${qty} | ` : ''}SWL: ${swl} | Arm Span: ${span} | HOL: ${hol} | Angle: ${angle} (${rot}) | Mount: ${mount} | Hoist Make: ${hoistMake} | Trolley: ${trolley} | Control: ${ctrl} | Env: ${env}`;
+    scopeSummary = `Hoist Make: ${hoistMake} | Ship Loc: ${ship} | Scope -> Crane(${getVal('jib_sc_crane')}), Hoist(${getVal('jib_sc_hoist')}), Trans(${getVal('jib_sc_trans')}), Inst(${getVal('jib_sc_inst')}), Hydra(${getVal('jib_sc_hydra')})`;
+    specRows = [
+      { label: 'Crane Type', value: 'JIB Crane' },
+      { label: 'SWL (Capacity)', value: swl },
+      { label: 'Qty (Nos.)', value: qty },
+      { label: 'Jib Arm Span', value: span },
+      { label: 'Height of Lift (HOL)', value: hol },
+      { label: 'Rotation Angle & Type', value: `${angle} (${rot})` },
+      { label: 'JIB Crane Type', value: mount },
+      { label: 'Hoist Trolley', value: trolley },
+      { label: 'Hoist Make', value: hoistMake },
+      { label: 'Control Type', value: ctrl },
+      { label: 'Operating Environment', value: env },
+      { label: 'Ship / Delivery Location', value: ship || '-' }
+    ];
+    scopeRows = [
+      { label: 'Crane / Pillar / Arm', value: getVal('jib_sc_crane') },
+      { label: 'Hoist', value: getVal('jib_sc_hoist') },
+      { label: 'Transportation', value: getVal('jib_sc_trans') },
+      { label: 'Installation', value: getVal('jib_sc_inst') },
+      { label: 'Forklift / Hydra / Unloading', value: getVal('jib_sc_hydra') }
+    ];
+
+    waMessage = `*JIB CRANE RFQ - ${company}*\n` +
+      `1. SWL: ${swl} | Qty: ${qty}\n2. Jib Arm Span: ${span}\n3. HOL: ${hol}\n4. Angle: ${angle} (${rot})\n` +
+      `5. Control: ${ctrl}\n6. Type: ${mount}\n7. Hoist: ${trolley} (${hoistMake})\n8. Env: ${env}\n9. Ship Loc: ${ship}\n` +
+      `*Scope:* Crane(${getVal('jib_sc_crane')}), Hoist(${getVal('jib_sc_hoist')}), Trans(${getVal('jib_sc_trans')}), Inst(${getVal('jib_sc_inst')}), Hydra(${getVal('jib_sc_hydra')})`;
+  } else if (type === 'monorail') {
+    productType = getVal('mono_subtype') || 'Monorail System';
+    const rawSwl = getVal('mono_swl'), rawQty = getVal('mono_qty'), rawHol = getVal('mono_hol'), rawBay = getVal('mono_bay'), rawCols = getVal('mono_cols');
+    hasTypedSpecs = !!(rawSwl || rawQty || rawHol || rawBay || rawCols);
+    const swl = rawSwl || 'N/A', qty = rawQty || '1', hol = rawHol || 'N/A', bay = rawBay || 'N/A', cols = rawCols || 'N/A';
+    const hoistMake = getVal('mono_hoist_make') || 'Malgudi Make';
+    const hoistScope = getVal('mono_sc_hoist') || 'Vendor Scope';
+
+    specsSummary = `${rawQty ? `Qty: ${qty} | ` : ''}Cap: ${swl} | Lifting Height: ${hol} | Bay Length: ${bay}${rawCols ? ` | Columns: ${cols}` : ''} | Hoist Make: ${hoistMake} | Hoist Scope: ${hoistScope}`;
+    scopeSummary = `Hoist Make: ${hoistMake} | Hoist Scope: ${hoistScope} | Scope -> Beam/Track(${getVal('mono_sc_beam')}), Columns(${getVal('mono_sc_cols')}), Bus bar(${getVal('mono_sc_busbar')}), Trans(${getVal('mono_sc_trans')}), Inst(${getVal('mono_sc_inst')}), Hydra(${getVal('mono_sc_hydra')})`;
+    specRows = [
+      { label: 'Type', value: productType },
+      { label: 'Capacity', value: swl },
+      { label: 'Hoists Make', value: hoistMake },
+      { label: 'Hoist Scope', value: hoistScope },
+      { label: 'Lifting Height', value: hol },
+      { label: 'Bay Length', value: bay },
+      { label: 'QTY', value: qty },
+      { label: 'No of Columns', value: cols }
+    ];
+    scopeRows = [
+      { label: 'Hoist Scope', value: hoistScope },
+      { label: 'Beam / Runway Track', value: getVal('mono_sc_beam') },
+      { label: 'Columns / Structure', value: getVal('mono_sc_cols') },
+      { label: 'Bus bar / Festoon', value: getVal('mono_sc_busbar') },
+      { label: 'Transportation', value: getVal('mono_sc_trans') },
+      { label: 'Installation', value: getVal('mono_sc_inst') },
+      { label: 'Forklift / Hydra / Unloading', value: getVal('mono_sc_hydra') }
+    ];
+
+    waMessage = `*MONORAIL SYSTEM RFQ - ${company}*\n` +
+      `1. Type: ${productType}\n2. Capacity: ${swl}\n3. Hoists Make: ${hoistMake}\n` +
+      `4. Hoist Scope: ${hoistScope}\n5. Lifting Height: ${hol}\n6. Bay Length: ${bay}\n` +
+      `7. QTY: ${qty}\n8. No of Columns: ${cols}\n9. Location: ${location}\n` +
+      `*Scope:* Beam/Track(${getVal('mono_sc_beam')}), Columns(${getVal('mono_sc_cols')}), Bus bar(${getVal('mono_sc_busbar')}), Trans(${getVal('mono_sc_trans')}), Inst(${getVal('mono_sc_inst')}), Hydra(${getVal('mono_sc_hydra')})`;
+  } else if (type === 'kbk') {
+    productType = getVal('kbk_subtype') || 'KBK Light Crane System';
+    const rawSwl = getVal('kbk_swl'), rawQty = getVal('kbk_qty'), rawSpan = getVal('kbk_span'), rawHeight = getVal('kbk_height'), rawBay = getVal('kbk_bay'), rawCtCount = getVal('kbk_ct_count'), rawHoistCount = getVal('kbk_hoist_count');
+    hasTypedSpecs = !!(rawSwl || rawQty || rawSpan || rawHeight || rawBay || rawCtCount || rawHoistCount);
+    const swl = rawSwl || 'N/A', qty = rawQty || '1', span = rawSpan || 'N/A', height = rawHeight || 'N/A', bay = rawBay || 'N/A';
+    const ctCount = rawCtCount || '1 Nos.';
+    const hoistCount = rawHoistCount || ctCount;
+    const op = getVal('kbk_op');
+    const loc = getVal('kbk_loc');
+    const lt = getVal('kbk_lt');
+    const ct = getVal('kbk_ct');
+    const hoistMake = getVal('kbk_hoist_make') || 'Malgudi Make';
+
+    specsSummary = `${rawQty ? `Qty: ${qty} | ` : ''}SWL: ${swl} | Span: ${span} | Height: ${height} | Bay: ${bay} | CT: ${ctCount} | Hoists: ${hoistCount} (${hoistMake}) | LT: ${lt} | CT Drive: ${ct} | Op: ${op} | Loc: ${loc}`;
+    scopeSummary = `LCS Structure -> Column(${getVal('kbk_sc_col')}), Cross Beam(${getVal('kbk_sc_crossbeam')}), Runway Beam(${getVal('kbk_sc_runway')}), Hardware(${getVal('kbk_sc_hardware')}), Surface(${getVal('kbk_sc_surface')}), Trans(${getVal('kbk_sc_trans')}), Inst(${getVal('kbk_sc_inst')}), Hydra(${getVal('kbk_sc_hydra')})`;
+    scopeTitle = 'LCS CRANE STRUCTURE (SCOPE OF SUPPLY)';
+    specRows = [
+      { label: 'Type Of Crane', value: productType },
+      { label: 'Crane Capacity (SWL)', value: swl },
+      { label: 'Span / Width', value: span },
+      { label: 'Height', value: height },
+      { label: 'Bay Length', value: bay },
+      { label: 'Operation', value: op },
+      { label: 'Location', value: loc },
+      { label: 'Number of CT', value: ctCount },
+      { label: 'Number of Hoist', value: `${hoistCount} (${hoistMake})` },
+      { label: 'Long Travel', value: lt },
+      { label: 'Cross Travel', value: ct },
+      { label: 'Qty', value: qty }
+    ];
+    scopeRows = [
+      { label: 'Column', value: getVal('kbk_sc_col') },
+      { label: 'Cross Support Beam', value: getVal('kbk_sc_crossbeam') },
+      { label: 'Runway Support Beam', value: getVal('kbk_sc_runway') },
+      { label: 'Hardware', value: getVal('kbk_sc_hardware') },
+      { label: 'Surface Treatment', value: getVal('kbk_sc_surface') },
+      { label: 'Transportation', value: getVal('kbk_sc_trans') },
+      { label: 'Installation', value: getVal('kbk_sc_inst') },
+      { label: 'Forklift / Hydra / Unloading', value: getVal('kbk_sc_hydra') }
+    ];
+
+    waMessage = `*KBK / LCS CRANE RFQ - ${company}*\n` +
+      `1. Type Of Crane: ${productType}\n2. SWL: ${swl}\n3. Span/Width: ${span}\n4. Height: ${height}\n5. Bay Length: ${bay}\n` +
+      `6. Operation: ${op}\n7. Location: ${loc}\n8. Number of CT: ${ctCount} | Number of Hoist: ${hoistCount} (${hoistMake})\n` +
+      `9. Long Travel: ${lt} | Cross Travel: ${ct}\n10. Qty: ${qty}\n` +
+      `*LCS Structure:* Column(${getVal('kbk_sc_col')}), Cross Beam(${getVal('kbk_sc_crossbeam')}), Runway Beam(${getVal('kbk_sc_runway')}), Hardware(${getVal('kbk_sc_hardware')}), Surface(${getVal('kbk_sc_surface')}), Trans(${getVal('kbk_sc_trans')}), Inst(${getVal('kbk_sc_inst')}), Hydra(${getVal('kbk_sc_hydra')})`;
+  } else {
+    productType = getVal('hst_type') || 'Electric Hoist';
+    const make = getVal('hst_make') || 'Malgudi Make';
+    const rawSwl = getVal('hst_swl'), rawQty = getVal('hst_qty'), rawHol = getVal('hst_hol'), beamMm = getVal('hst_beam_mm');
+    hasTypedSpecs = !!(rawSwl || rawQty || rawHol || beamMm);
+    const swl = rawSwl || 'N/A', qty = rawQty || '1', hol = rawHol || 'N/A';
+    const trolley = getVal('hst_trolley');
+    const beam = getVal('hst_beam');
+
+    specsSummary = `${productType} (${make}) | ${rawQty ? `Qty: ${qty} | ` : ''}SWL: ${swl} | HOL: ${hol} | Trolley: ${trolley} | Beam: ${beam} ${beamMm ? '('+beamMm+')' : ''}`;
+    scopeSummary = `Hoist Make: ${make} | Scope -> Hoist(${getVal('hst_sc_hoist')}), Power/Festoon(${getVal('hst_sc_busbar')}), Trans(${getVal('hst_sc_trans')}), Inst(${getVal('hst_sc_inst')}), Hydra(${getVal('hst_sc_hydra')})`;
+    specRows = [
+      { label: 'Hoist Type', value: productType },
+      { label: 'Hoist Make', value: make },
+      { label: 'SWL (Capacity)', value: swl },
+      { label: 'Qty (Nos.)', value: qty },
+      { label: 'Height of Lift (HOL)', value: hol },
+      { label: 'Right/Left Movement (Trolley)', value: trolley },
+      { label: 'Beam Type / Support', value: `${beam}${beamMm ? ' (' + beamMm + ')' : ''}` }
+    ];
+    scopeRows = [
+      { label: 'Hoist', value: getVal('hst_sc_hoist') },
+      { label: 'Festoon / Power Supply', value: getVal('hst_sc_busbar') },
+      { label: 'Transportation', value: getVal('hst_sc_trans') },
+      { label: 'Installation', value: getVal('hst_sc_inst') },
+      { label: 'Forklift / Hydra / Unloading', value: getVal('hst_sc_hydra') }
+    ];
+
+    waMessage = `*HOIST RFQ - ${company}*\n` +
+      `1. SWL: ${swl} | Qty: ${qty}\n2. HOL: ${hol}\n3. Hoist Type: ${productType} (${make})\n` +
+      `4. Movement: ${trolley}\n5. Beam: ${beam} ${beamMm}\n6. Location: ${location}\n` +
+      `*Scope:* Hoist(${getVal('hst_sc_hoist')}), Power(${getVal('hst_sc_busbar')}), Trans(${getVal('hst_sc_trans')}), Inst(${getVal('hst_sc_inst')}), Hydra(${getVal('hst_sc_hydra')})`;
+  }
+
+  if (!hasTypedSpecs && userRemarks) {
+    specsSummary = userRemarks;
+  }
+  const fullRemarks = [scopeSummary, userRemarks].filter(Boolean).join(' | ');
+  const rfqDetails = {
+    equipType: type,
+    eot: {
+      subtype: getVal('eot_subtype'), swl: getVal('eot_swl'), qty: getVal('eot_qty'), span: getVal('eot_span'),
+      travel: getVal('eot_travel'), hol: getVal('eot_hol'), duty: getVal('eot_duty'),
+      struct: getVal('eot_struct'), hoistMake: getVal('eot_hoist_make'), ctrl: getVal('eot_ctrl'),
+      bayMulti: getVal('eot_bay_multi'), bayFuture: getVal('eot_bay_future'),
+      scope: {
+        crane: getVal('eot_sc_crane'), hoist: getVal('eot_sc_hoist'),
+        busbar: getVal('eot_sc_busbar'), rail: getVal('eot_sc_rail'), gantry: getVal('eot_sc_gantry'),
+        trans: getVal('eot_sc_trans'), inst: getVal('eot_sc_inst'), hydra: getVal('eot_sc_hydra')
+      }
+    },
+    jib: {
+      swl: getVal('jib_swl'), qty: getVal('jib_qty'), span: getVal('jib_span'), hol: getVal('jib_hol'),
+      angle: getVal('jib_angle'), rot: getVal('jib_rot'), ctrl: getVal('jib_ctrl'),
+      mount: getVal('jib_mount'), trolley: getVal('jib_trolley'), hoistMake: getVal('jib_hoist_make'),
+      env: getVal('jib_env'), ship: getVal('jib_ship'),
+      scope: {
+        crane: getVal('jib_sc_crane'), hoist: getVal('jib_sc_hoist'),
+        trans: getVal('jib_sc_trans'), inst: getVal('jib_sc_inst'), hydra: getVal('jib_sc_hydra')
+      }
+    },
+    hoist: {
+      swl: getVal('hst_swl'), qty: getVal('hst_qty'), hol: getVal('hst_hol'), type: getVal('hst_type'),
+      make: getVal('hst_make'), trolley: getVal('hst_trolley'), beam: getVal('hst_beam'),
+      beamMm: getVal('hst_beam_mm'),
+      scope: {
+        hoist: getVal('hst_sc_hoist'), busbar: getVal('hst_sc_busbar'),
+        trans: getVal('hst_sc_trans'), inst: getVal('hst_sc_inst'), hydra: getVal('hst_sc_hydra')
+      }
+    },
+    kbk: {
+      subtype: getVal('kbk_subtype'), swl: getVal('kbk_swl'), span: getVal('kbk_span'),
+      height: getVal('kbk_height'), bay: getVal('kbk_bay'), op: getVal('kbk_op'),
+      loc: getVal('kbk_loc'), ctCount: getVal('kbk_ct_count'), hoistCount: getVal('kbk_hoist_count'),
+      hoistMake: getVal('kbk_hoist_make'), lt: getVal('kbk_lt'), ct: getVal('kbk_ct'), qty: getVal('kbk_qty'),
+      scope: {
+        col: getVal('kbk_sc_col'), crossbeam: getVal('kbk_sc_crossbeam'), runway: getVal('kbk_sc_runway'),
+        hardware: getVal('kbk_sc_hardware'), surface: getVal('kbk_sc_surface'),
+        trans: getVal('kbk_sc_trans'), inst: getVal('kbk_sc_inst'), hydra: getVal('kbk_sc_hydra')
+      }
+    },
+    monorail: {
+      subtype: getVal('mono_subtype'), swl: getVal('mono_swl'), qty: getVal('mono_qty'),
+      hol: getVal('mono_hol'), bay: getVal('mono_bay'), cols: getVal('mono_cols'),
+      hoistMake: getVal('mono_hoist_make'),
+      scope: {
+        hoist: getVal('mono_sc_hoist'), beam: getVal('mono_sc_beam'), cols: getVal('mono_sc_cols'),
+        busbar: getVal('mono_sc_busbar'), trans: getVal('mono_sc_trans'), inst: getVal('mono_sc_inst'),
+        hydra: getVal('mono_sc_hydra')
+      }
+    },
+    userRemarks
+  };
+  const activeSlide = _rfqSliderState[prefix];
+  const productImage = (activeSlide && activeSlide.type === type && activeSlide.src)
+    ? activeSlide.src
+    : ((RFQ_PRODUCT_GALLERY[type] || RFQ_PRODUCT_GALLERY.eot)[0].src);
+  return {
+    type, company, contact, phone, email, location, state,
+    date, status, owner, source, productType, specsSummary,
+    scopeSummary, userRemarks, fullRemarks, waMessage, hasTypedSpecs, rfqDetails,
+    specRows, scopeRows, scopeTitle, productImage
+  };
+}
+
+async function submitEquipmentRfq(prefix) {
+  const d = collectTailoredRfqData(prefix);
   const fb = document.getElementById(prefix + '_feedback');
 
-  if (!company || !phone) {
+  if (!d.company || !d.phone) {
     if (fb) {
       fb.innerHTML = '<div class="auth-err-msg" style="display:block;">⚠️ Please enter Company Name and Phone/WhatsApp number.</div>';
       fb.style.display = 'block';
@@ -1381,114 +2085,23 @@ async function submitEquipmentRfq(prefix) {
     return;
   }
 
-  let productType = '';
-  let specsSummary = '';
-  let scopeSummary = '';
-  let waMessage = '';
-
-  if (type === 'eot') {
-    productType = getVal('eot_subtype') || 'EOT Crane';
-    const swl = getVal('eot_swl') || 'N/A';
-    const span = getVal('eot_span') || 'N/A';
-    const travel = getVal('eot_travel') || 'N/A';
-    const hol = getVal('eot_hol') || 'N/A';
-    const duty = getVal('eot_duty');
-    const struct = getVal('eot_struct');
-    const ctrl = getVal('eot_ctrl');
-    const bayMulti = getVal('eot_bay_multi');
-    const bayFuture = getVal('eot_bay_future');
-
-    specsSummary = `SWL: ${swl} | Span: ${span} | Travel: ${travel} | HOL: ${hol} | Duty: ${duty} | Control: ${ctrl} | Structure: ${struct}`;
-    scopeSummary = `Bay Multi: ${bayMulti}, Future: ${bayFuture} | Scope -> Hoist: ${getVal('eot_sc_hoist')}, Trolley: ${getVal('eot_sc_trolley')}, Trans: ${getVal('eot_sc_trans')}, Inst: ${getVal('eot_sc_inst')}, Hydra/Unloading: ${getVal('eot_sc_hydra')}`;
-
-    waMessage = `*EOT CRANE RFQ - ${company}*
-` +
-      `1. SWL: ${swl}
-2. Span: ${span}
-3. Travel Length: ${travel}
-4. HOL: ${hol}
-` +
-      `5. Duty Class: ${duty}
-6. Location: ${location} (${state})
-` +
-      `7. Supply: ${struct}
-8. Bay: ${bayMulti} | Future: ${bayFuture}
-9. Control: ${ctrl}
-` +
-      `*Scope:* Hoist(${getVal('eot_sc_hoist')}), Trolley(${getVal('eot_sc_trolley')}), Trans(${getVal('eot_sc_trans')}), Inst(${getVal('eot_sc_inst')}), Hydra(${getVal('eot_sc_hydra')})`;
-  } else if (type === 'jib') {
-    productType = 'Jib Crane';
-    const swl = getVal('jib_swl') || 'N/A';
-    const span = getVal('jib_span') || 'N/A';
-    const hol = getVal('jib_hol') || 'N/A';
-    const angle = getVal('jib_angle');
-    const rot = getVal('jib_rot');
-    const ctrl = getVal('jib_ctrl');
-    const mount = getVal('jib_mount');
-    const trolley = getVal('jib_trolley');
-    const env = getVal('jib_env');
-    const ship = getVal('jib_ship') || location;
-
-    specsSummary = `SWL: ${swl} | Arm Span: ${span} | HOL: ${hol} | Angle: ${angle} (${rot}) | Mount: ${mount} | Trolley: ${trolley} | Control: ${ctrl} | Env: ${env}`;
-    scopeSummary = `Ship Loc: ${ship} | Scope -> Crane: ${getVal('jib_sc_crane')}, Hoist: ${getVal('jib_sc_hoist')}, Trans: ${getVal('jib_sc_trans')}, Inst: ${getVal('jib_sc_inst')}, Hydra/Unloading: ${getVal('jib_sc_hydra')}`;
-
-    waMessage = `*JIB CRANE RFQ - ${company}*
-` +
-      `1. SWL: ${swl}
-2. Jib Arm Span: ${span}
-3. HOL: ${hol}
-4. Angle: ${angle} (${rot})
-` +
-      `5. Control: ${ctrl}
-6. Mounting: ${mount}
-7. Hoist: ${trolley}
-8. Env: ${env}
-9. Ship Loc: ${ship}
-` +
-      `*Scope:* Crane(${getVal('jib_sc_crane')}), Hoist(${getVal('jib_sc_hoist')}), Trans(${getVal('jib_sc_trans')}), Inst(${getVal('jib_sc_inst')}), Hydra(${getVal('jib_sc_hydra')})`;
-  } else {
-    productType = getVal('hst_type') || 'Electric Hoist';
-    const make = getVal('hst_make') || 'Malgudi Make';
-    const swl = getVal('hst_swl') || 'N/A';
-    const hol = getVal('hst_hol') || 'N/A';
-    const trolley = getVal('hst_trolley');
-    const beam = getVal('hst_beam');
-    const beamMm = getVal('hst_beam_mm');
-
-    specsSummary = `${productType} (${make}) | SWL: ${swl} | HOL: ${hol} | Trolley: ${trolley} | Beam: ${beam} ${beamMm ? '('+beamMm+')' : ''}`;
-    scopeSummary = `Scope -> Trans: ${getVal('hst_sc_trans')}, Inst: ${getVal('hst_sc_inst')}`;
-
-    waMessage = `*HOIST RFQ - ${company}*
-` +
-      `1. SWL: ${swl}
-2. HOL: ${hol}
-3. Hoist Type: ${productType} (${make})
-` +
-      `4. Movement: ${trolley}
-5. Beam: ${beam} ${beamMm}
-6. Location: ${location}
-` +
-      `*Scope:* Trans(${getVal('hst_sc_trans')}), Inst(${getVal('hst_sc_inst')})`;
-  }
-
-  const fullRemarks = [scopeSummary, userRemarks].filter(Boolean).join(' | ');
-
   try {
     const payload = {
-      'Company Name': company,
-      'Contact Person': contact,
-      Phone: phone,
-      Email: email,
-      'Product Type': productType,
-      'Capacity / Specs': specsSummary,
-      Location: location,
-      State: state,
+      'Company Name': d.company,
+      'Contact Person': d.contact,
+      Phone: d.phone,
+      Email: d.email,
+      'Product Type': d.productType,
+      'Capacity / Specs': d.specsSummary,
+      Location: d.location,
+      State: d.state,
       Date: new Date().toISOString().slice(0, 10),
       'Inquiry Status': 'QUOTATION REQ.',
-      'Quotation Date': 'REQ DATE',
+      'Quotation Date': '',
       'Lead Source': 'WEBSITE RFQ',
       'Lead Owner': 'SALES TEAM',
-      Remarks: fullRemarks
+      Remarks: d.fullRemarks,
+      rfqDetails: d.rfqDetails
     };
 
     const res = await fetch(MALGUDI.API + '/rfq', {
@@ -1498,13 +2111,13 @@ async function submitEquipmentRfq(prefix) {
     });
     const result = await res.json();
     const srLabel = result.rfq && result.rfq['Sr no'] ? ('Sr #' + result.rfq['Sr no']) : 'Registered';
-    const waUrl = 'https://wa.me/918956947817?text=' + encodeURIComponent(waMessage + '\nContact: ' + contact + ' (' + phone + ')');
-    const mailUrl = 'mailto:sales@malgudicranes.com?subject=' + encodeURIComponent('RFQ: ' + productType + ' - ' + company) + '&body=' + encodeURIComponent(waMessage);
+    const waUrl = 'https://wa.me/918956947817?text=' + encodeURIComponent(d.waMessage + '\nContact: ' + d.contact + ' (' + d.phone + ')');
+    const mailUrl = 'mailto:sales@malgudicranes.com?subject=' + encodeURIComponent('RFQ: ' + d.productType + ' - ' + d.company) + '&body=' + encodeURIComponent(d.waMessage);
 
     if (fb) {
       fb.innerHTML = `
         <div class="auth-success-msg" style="display:block;line-height:1.6;">
-          ✅ <strong>${productType} RFQ Registered [${srLabel}]!</strong><br>
+          ✅ <strong>${d.productType} RFQ Registered [${srLabel}]!</strong><br>
           Your tailored technical specs have been saved for our engineering team.<br>
           <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
             <a href="${waUrl}" target="_blank" class="btn-sm" style="background:#25D366;color:#0b141a;font-weight:800;border:none;padding:7px 14px;text-decoration:none;">📲 Confirm on WhatsApp</a>
@@ -1522,9 +2135,1261 @@ async function submitEquipmentRfq(prefix) {
   }
 }
 
+// ════════════════════════════════════════════════════════════════
+// UNIFIED STAFF ADD / VIEW / EDIT RFQ MODAL (COMPLETE TECHNICAL SHEET + OCR + EMAIL)
+// Used by both Lead Register & Lead Tracker for + Add RFQ and ✏️ View/Edit Inquiry
+// ════════════════════════════════════════════════════════════════
+let _staffRfqOpts = {};
+let _staffUploadedRfqFile = null;
+let _staffCompanyLookupTimer = null;
+let _staffCompanyMatches = [];
+
+function ensureStaffAddRfqModalInDOM() {
+  if (document.getElementById('staffAddRfqOverlay')) return;
+  const html = `
+    <div class="auth-modal-overlay" id="staffAddRfqOverlay" onclick="if(event.target===this)closeStaffAddRfqModal()">
+      <div class="auth-modal-card" style="max-width:960px;">
+        <div class="auth-modal-hdr">
+          <div class="auth-modal-title">
+            <span id="staffRfqModalIcon">📋</span>
+            <span id="staffRfqModalTitle">Add New RFQ (Technical Sheet / Email / Screenshot)</span>
+          </div>
+          <button type="button" class="auth-modal-close" onclick="closeStaffAddRfqModal()" title="Close">&times;</button>
+        </div>
+        <div class="auth-modal-body" style="padding:18px 22px;max-height:84vh;overflow-y:auto;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+            <button type="button" id="staffRfqTabBtn_sheet" class="btn-sm" style="background:rgba(59,130,246,0.16);color:var(--txt);border-color:var(--blue);font-weight:700;" onclick="switchStaffRfqTab('sheet')">📋 Technical RFQ Sheet</button>
+            <button type="button" id="staffRfqTabBtn_text" class="btn-sm" onclick="switchStaffRfqTab('text')">✉️ Paste Email / Text</button>
+            <button type="button" id="staffRfqTabBtn_ocr" class="btn-sm" onclick="switchStaffRfqTab('ocr')">📄 Upload RFQ (PDF / Image)</button>
+            <button type="button" id="staffRfqSampleBtn" class="btn-sm" style="margin-left:auto;background:rgba(59,130,246,0.14);color:var(--blue);border:1px solid rgba(59,130,246,0.35);" onclick="loadStaffSampleRfqScreenshot()">✨ Try Sample Screenshot</button>
+          </div>
+
+          <div id="staffRfqExtractBanner" style="display:none;margin-bottom:12px;background:rgba(59,130,246,0.09);border:1px solid rgba(59,130,246,0.28);border-radius:8px;padding:9px 14px;font-size:0.8rem;align-items:center;gap:10px;">
+            <span class="pulse" style="background:var(--blue);"></span>
+            <span id="staffRfqExtractMsg">Extracting RFQ details...</span>
+          </div>
+
+          <div id="staffRfqPane_text" style="display:none;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:14px;">
+            <div style="font-size:0.75rem;font-weight:800;color:var(--txt2);margin-bottom:8px;">PASTE CUSTOMER EMAIL OR WHATSAPP RFQ TEXT</div>
+            <textarea id="staffRfqRawText" placeholder="Paste full email text or TradeIndia/IndiaMART inquiry message here..." style="width:100%;height:115px;background:var(--s1);border:1px solid var(--bdr2);border-radius:8px;padding:10px;color:var(--txt);font-family:var(--font);font-size:0.84rem;resize:vertical;"></textarea>
+            <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn-sm blue" onclick="parseStaffRawRfqText()">⚡ Extract &amp; Fill Technical RFQ Sheet</button>
+              <span style="font-size:0.74rem;color:var(--txt3);">Automatically detects crane type, SWL, span, HOL, and customer contact details.</span>
+            </div>
+          </div>
+
+          <div id="staffRfqPane_ocr" style="display:none;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:14px;">
+            <div class="rfq-dropzone" id="staffRfqDropzone" onclick="document.getElementById('staffRfqFileInput').click()">
+              <input type="file" id="staffRfqFileInput" accept="image/*,.pdf,.txt,.csv,.eml" style="display:none;" onchange="handleStaffRfqFileInput(this.files[0])">
+              <div style="font-size:1.8rem;margin-bottom:4px;">📄</div>
+              <div style="font-weight:700;font-size:0.95rem;margin-bottom:3px;">Drag &amp; Drop Filled RFQ PDF, Screenshot, or Text here, or <span style="color:var(--blue);">Browse File</span></div>
+              <div style="font-size:0.76rem;color:var(--txt2);">Supports Malgudi RFQ PDFs (restore deleted / manual RFQs), customer PDFs, Outlook/Gmail/IndiaMART screenshots • Or press <b>Ctrl + V</b></div>
+            </div>
+            <div id="staffRfqPreviewWrap" style="display:none;margin-top:10px;background:rgba(0,0,0,0.22);border-radius:8px;padding:10px;text-align:center;">
+              <div style="font-size:0.72rem;color:var(--txt3);margin-bottom:6px;" id="staffRfqPreviewInfo">Preview</div>
+              <img id="staffRfqImgPreview" src="" alt="RFQ Screenshot" style="max-width:100%;max-height:240px;object-fit:contain;border-radius:6px;">
+              <div id="staffRfqFileBadge" style="display:none;padding:10px 14px;border-radius:8px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:#34d399;font-weight:700;font-size:0.84rem;"></div>
+            </div>
+          </div>
+
+          <div id="staffRfqSheetContainer">
+            ${buildTailoredRfqHtml('staff_rfq', 'eot', { staffMode: true, hideSubmit: true })}
+          </div>
+
+          <div id="staffRfqAttachRow" style="background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px;margin-top:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <div style="flex:1;min-width:240px;">
+                <label style="display:block;font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin-bottom:5px;">🖼️ Attach Image / Site Photo / Drawing / GA</label>
+                <input id="staffRfqAttachFile" type="file" accept="image/*,.pdf,.doc,.docx,.dwg" style="width:100%;padding:6px;border-radius:7px;border:1px dashed var(--bdr2);background:var(--s1);color:var(--txt);font-size:0.76rem;">
+              </div>
+              <div id="staffRfqExistingAttach" style="font-size:0.76rem;min-width:200px;"></div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr);">
+            <button type="button" class="btn-sm" onclick="closeStaffAddRfqModal()">Cancel</button>
+            <button type="button" id="staffRfqClearBtn" class="btn-sm" style="background:var(--s2);color:var(--txt);" onclick="resetStaffAddRfqForm()">↺ Clear</button>
+            <button type="button" class="btn-sm" style="border-color:rgba(59,130,246,0.45);color:var(--blue);font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', false)">📥 Download PDF</button>
+            <button type="button" class="btn-sm" style="border-color:rgba(139,92,246,0.45);color:#a78bfa;font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', true)">🖨️ Print RFQ</button>
+            <button type="button" id="staffRfqShareInboxBtn" class="btn-sm" style="border-color:rgba(245,158,11,0.45);color:#fbbf24;font-weight:700;" onclick="shareStaffRfqToInbox()">🔔 Share to Sales Inbox</button>
+            <button type="button" id="staffRfqWaBtn" class="btn-sm" style="background:#25D366;color:#0b141a;font-weight:700;border:none;" onclick="saveStaffAddRfqLead(true)">💾 Save &amp; WhatsApp</button>
+            <button type="button" id="staffRfqSaveBtn" class="btn-rfq-action" style="padding:8px 18px;" onclick="saveStaffAddRfqLead(false)">💾 Save RFQ Lead</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', html);
+
+  const dz = document.getElementById('staffRfqDropzone');
+  if (dz) {
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
+    dz.addEventListener('drop', e => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        handleStaffRfqFileInput(e.dataTransfer.files[0]);
+      }
+    });
+  }
+
+  if (!window._staffRfqPasteBound) {
+    window._staffRfqPasteBound = true;
+    window.addEventListener('paste', (e) => {
+      const ov = document.getElementById('staffAddRfqOverlay');
+      const isOpen = ov && ov.classList.contains('open');
+      if (!isOpen && !window._staffRfqGlobalPaste) return;
+      if (e.clipboardData && e.clipboardData.items) {
+        for (const item of e.clipboardData.items) {
+          if (item.type.indexOf('image') === 0) {
+            const blob = item.getAsFile();
+            if (!isOpen) openStaffAddRfqModal({ ...(window._staffRfqDefaultOpts || {}), defaultTab: 'ocr' });
+            else switchStaffRfqTab('ocr');
+            handleStaffRfqFileInput(blob);
+            break;
+          }
+        }
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    const box = document.getElementById('staff_rfq_suggestBox');
+    const inp = document.getElementById('staff_rfq_company');
+    if (box && inp && !box.contains(e.target) && e.target !== inp) box.style.display = 'none';
+  });
+}
+
+function setStaffSelectVal(id, rawVal) {
+  const el = document.getElementById(id);
+  if (!el || rawVal === undefined || rawVal === null) return;
+  let v = String(rawVal).trim();
+  if (/^our\s*\/\s*vendor(\s*scope)?$/i.test(v)) v = 'Vendor Scope';
+  if (!v) return;
+  const match = [...el.options].find(o => o.value.toLowerCase() === v.toLowerCase() || o.textContent.toLowerCase() === v.toLowerCase());
+  if (match) {
+    el.value = match.value;
+    return true;
+  }
+  const opt = document.createElement('option');
+  opt.value = v;
+  opt.textContent = v;
+  el.appendChild(opt);
+  el.value = v;
+  return false;
+}
+
+function normalizeIsoDateVal(raw) {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{5}(?:\.\d+)?$/.test(s)) {
+    const dt = new Date(Math.round((Number(s) - 25569) * 86400 * 1000));
+    return isNaN(dt) ? '' : dt.toISOString().slice(0, 10);
+  }
+  const dt = new Date(s);
+  return isNaN(dt) ? '' : `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+
+function populateStaffRfqModalFromLead(lead) {
+  resetStaffAddRfqForm();
+  if (!lead) return;
+  const setV = (id, v) => { const el = document.getElementById('staff_rfq_' + id); if (el) el.value = v || ''; };
+
+  setV('company', lead['Company Name'] || '');
+  setV('contact', lead['Contact Person'] || '');
+  setV('phone', lead.Phone || '');
+  setV('email', lead.Email || '');
+  setV('location', lead.Location || '');
+  setV('state', lead.State || '');
+  const isoDate = normalizeIsoDateVal(lead.Date);
+  if (isoDate) setV('date', isoDate);
+  if (lead['Inquiry Status']) setStaffSelectVal('staff_rfq_status', lead['Inquiry Status']);
+  if (lead['Lead Source']) setStaffSelectVal('staff_rfq_source', lead['Lead Source']);
+
+  const ownerVal = String(lead['Lead Owner'] || '').trim();
+  const ownerSel = document.getElementById('staff_rfq_owner');
+  if (ownerSel && ownerVal) {
+    const oMatch = [...ownerSel.options].find(o => o.value.toUpperCase() === ownerVal.toUpperCase());
+    if (oMatch) {
+      ownerSel.value = oMatch.value;
+      if (document.getElementById('staff_rfq_ownerOtherWrap')) document.getElementById('staff_rfq_ownerOtherWrap').style.display = 'none';
+    } else {
+      ownerSel.value = 'OTHER';
+      if (document.getElementById('staff_rfq_ownerOtherWrap')) document.getElementById('staff_rfq_ownerOtherWrap').style.display = 'block';
+      setV('ownerOther', ownerVal);
+    }
+  }
+
+  // Attachment preview link
+  const exEl = document.getElementById('staffRfqExistingAttach');
+  if (exEl) {
+    const lid = encodeURIComponent(lead.id || (lead.FY + '_' + lead.Sr));
+    exEl.innerHTML = lead['Attachment File']
+      ? `<a href="/api/leads/${lid}/attachment" target="_blank" style="color:var(--green);font-weight:700;text-decoration:none;">🖼️ View Attached: ${lead['Attachment File Name'] || 'File'}</a>`
+      : '<span style="color:var(--txt3);">No image/file attached yet.</span>';
+  }
+
+  // 1) Restore full saved rfqDetails if available
+  const d = lead.rfqDetails;
+  if (d && typeof d === 'object') {
+    const t = d.equipType || 'eot';
+    switchRfqEquipType('staff_rfq', t);
+    if (d.eot) {
+      if (d.eot.subtype) setStaffSelectVal('staff_rfq_eot_subtype', d.eot.subtype);
+      setV('eot_swl', d.eot.swl);
+      setV('eot_qty', d.eot.qty);
+      setV('eot_span', d.eot.span);
+      setV('eot_travel', d.eot.travel);
+      setV('eot_hol', d.eot.hol);
+      if (d.eot.duty) setStaffSelectVal('staff_rfq_eot_duty', d.eot.duty);
+      if (d.eot.struct) setStaffSelectVal('staff_rfq_eot_struct', d.eot.struct);
+      if (d.eot.hoistMake) setStaffSelectVal('staff_rfq_eot_hoist_make', d.eot.hoistMake);
+      if (d.eot.ctrl) setStaffSelectVal('staff_rfq_eot_ctrl', d.eot.ctrl);
+      if (d.eot.bayMulti) setStaffSelectVal('staff_rfq_eot_bay_multi', d.eot.bayMulti);
+      if (d.eot.bayFuture) setStaffSelectVal('staff_rfq_eot_bay_future', d.eot.bayFuture);
+      if (d.eot.scope) {
+        Object.entries(d.eot.scope).forEach(([k, v]) => { if (v) setStaffSelectVal('staff_rfq_eot_sc_' + k, v); });
+      }
+    }
+    if (d.jib) {
+      setV('jib_swl', d.jib.swl);
+      setV('jib_qty', d.jib.qty);
+      setV('jib_span', d.jib.span);
+      setV('jib_hol', d.jib.hol);
+      if (d.jib.angle) setStaffSelectVal('staff_rfq_jib_angle', d.jib.angle);
+      if (d.jib.rot) setStaffSelectVal('staff_rfq_jib_rot', d.jib.rot);
+      if (d.jib.ctrl) setStaffSelectVal('staff_rfq_jib_ctrl', d.jib.ctrl);
+      if (d.jib.mount) setStaffSelectVal('staff_rfq_jib_mount', d.jib.mount);
+      if (d.jib.trolley) setStaffSelectVal('staff_rfq_jib_trolley', d.jib.trolley);
+      if (d.jib.hoistMake) setStaffSelectVal('staff_rfq_jib_hoist_make', d.jib.hoistMake);
+      if (d.jib.env) setStaffSelectVal('staff_rfq_jib_env', d.jib.env);
+      setV('jib_ship', d.jib.ship);
+      if (d.jib.scope) {
+        Object.entries(d.jib.scope).forEach(([k, v]) => { if (v) setStaffSelectVal('staff_rfq_jib_sc_' + k, v); });
+      }
+    }
+    if (d.kbk) {
+      if (d.kbk.subtype) setStaffSelectVal('staff_rfq_kbk_subtype', d.kbk.subtype);
+      setV('kbk_swl', d.kbk.swl);
+      setV('kbk_span', d.kbk.span);
+      setV('kbk_height', d.kbk.height);
+      setV('kbk_bay', d.kbk.bay);
+      if (d.kbk.op) setStaffSelectVal('staff_rfq_kbk_op', d.kbk.op);
+      if (d.kbk.loc) setStaffSelectVal('staff_rfq_kbk_loc', d.kbk.loc);
+      setV('kbk_ct_count', d.kbk.ctCount);
+      setV('kbk_hoist_count', d.kbk.hoistCount || d.kbk.ctCount || '');
+      const hEl = document.getElementById('staff_rfq_kbk_hoist_count');
+      if (hEl) hEl.dataset.manual = (d.kbk.hoistCount && d.kbk.hoistCount !== d.kbk.ctCount) ? '1' : '';
+      if (d.kbk.hoistMake) setStaffSelectVal('staff_rfq_kbk_hoist_make', d.kbk.hoistMake);
+      if (d.kbk.lt) setStaffSelectVal('staff_rfq_kbk_lt', d.kbk.lt);
+      if (d.kbk.ct) setStaffSelectVal('staff_rfq_kbk_ct', d.kbk.ct);
+      setV('kbk_qty', d.kbk.qty);
+      if (d.kbk.scope) {
+        Object.entries(d.kbk.scope).forEach(([k, v]) => { if (v) setStaffSelectVal('staff_rfq_kbk_sc_' + k, v); });
+      }
+    }
+    if (d.monorail) {
+      if (d.monorail.subtype) setStaffSelectVal('staff_rfq_mono_subtype', d.monorail.subtype);
+      setV('mono_swl', d.monorail.swl);
+      setV('mono_qty', d.monorail.qty);
+      setV('mono_hol', d.monorail.hol);
+      setV('mono_bay', d.monorail.bay);
+      setV('mono_cols', d.monorail.cols);
+      if (d.monorail.hoistMake) setStaffSelectVal('staff_rfq_mono_hoist_make', d.monorail.hoistMake);
+      if (d.monorail.scope) {
+        Object.entries(d.monorail.scope).forEach(([k, v]) => { if (v) setStaffSelectVal('staff_rfq_mono_sc_' + k, v); });
+      }
+    }
+    if (d.hoist) {
+      setV('hst_swl', d.hoist.swl);
+      setV('hst_qty', d.hoist.qty);
+      setV('hst_hol', d.hoist.hol);
+      if (d.hoist.type) setStaffSelectVal('staff_rfq_hst_type', d.hoist.type);
+      if (d.hoist.make) setStaffSelectVal('staff_rfq_hst_make', d.hoist.make);
+      if (d.hoist.trolley) setStaffSelectVal('staff_rfq_hst_trolley', d.hoist.trolley);
+      if (d.hoist.beam) setStaffSelectVal('staff_rfq_hst_beam', d.hoist.beam);
+      setV('hst_beam_mm', d.hoist.beamMm);
+      if (d.hoist.scope) {
+        Object.entries(d.hoist.scope).forEach(([k, v]) => { if (v) setStaffSelectVal('staff_rfq_hst_sc_' + k, v); });
+      }
+    }
+    setV('remarks', d.userRemarks || '');
+    return;
+  }
+
+  // 2) Smart parser fallback for leads saved previously via formatted text strings (e.g. SWL: 10T | Span: 16Mtr | ...)
+  const prod = String(lead['Product Type'] || '');
+  const specsStr = String(lead['Capacity / Specs'] || '');
+  const remStr = String(lead.Remarks || '');
+  const cleanVal = v => (!v || /^N\/A$/i.test(v.trim())) ? '' : v.trim();
+
+  let eq = 'eot';
+  if (/\bkbk\b|\blcs\b|light crane/i.test(prod)) eq = 'kbk';
+  else if (/monorail/i.test(prod)) eq = 'monorail';
+  else if (/jib/i.test(prod)) eq = 'jib';
+  else if (/hoist/i.test(prod) && !/eot|gantry|girder/i.test(prod)) eq = 'hoist';
+  switchRfqEquipType('staff_rfq', eq);
+
+  const kv = {};
+  specsStr.split('|').forEach(seg => {
+    const m = seg.match(/^\s*([^:]+):\s*(.+)$/);
+    if (m) kv[m[1].trim().toLowerCase()] = m[2].trim();
+  });
+
+  // Parse Scope -> items from Remarks (handles both "Key: Val" and "Key(Val)")
+  const scopeMap = {};
+  const scopeMatch = remStr.match(/(?:LCS Structure|Scope)\s*->\s*([^|]+)/i);
+  if (scopeMatch) {
+    scopeMatch[1].split(',').forEach(part => {
+      let m = part.match(/^\s*([^(]+)\(([^)]+)\)/);
+      if (!m) m = part.match(/^\s*([^:]+):\s*(.+)$/);
+      if (m) scopeMap[m[1].trim().toLowerCase()] = m[2].trim();
+    });
+  }
+  const applyScopeMap = (prefixKey, mapping) => {
+    Object.entries(mapping).forEach(([tok, targetKey]) => {
+      const found = Object.entries(scopeMap).find(([k]) => k.includes(tok));
+      if (found) setStaffSelectVal(`${prefixKey}_${targetKey}`, found[1]);
+    });
+  };
+
+  if (eq === 'eot') {
+    if (prod) setStaffSelectVal('staff_rfq_eot_subtype', prod);
+    setV('eot_swl', cleanVal(kv['swl']));
+    setV('eot_qty', cleanVal(kv['qty']));
+    setV('eot_span', cleanVal(kv['span']));
+    setV('eot_travel', cleanVal(kv['travel']));
+    setV('eot_hol', cleanVal(kv['hol']));
+    if (kv['duty']) setStaffSelectVal('staff_rfq_eot_duty', kv['duty']);
+    if (kv['control']) setStaffSelectVal('staff_rfq_eot_ctrl', kv['control']);
+    if (kv['hoist make']) setStaffSelectVal('staff_rfq_eot_hoist_make', kv['hoist make']);
+    const rawStruct = kv['supply'] || kv['structure'] || '';
+    if (rawStruct) {
+      let mappedStruct = rawStruct;
+      if (/crane only/i.test(rawStruct)) mappedStruct = 'Crane';
+      else if (/columns/i.test(rawStruct) && /gantry/i.test(rawStruct)) mappedStruct = 'Crane with Complete Structure';
+      setStaffSelectVal('staff_rfq_eot_struct', mappedStruct);
+      syncEotStructureScope('staff_rfq', mappedStruct);
+    }
+    const bayM = remStr.match(/Bay Multi:\s*([^,]+),\s*Future:\s*([^|]+)/i);
+    if (bayM) {
+      setStaffSelectVal('staff_rfq_eot_bay_multi', bayM[1].trim());
+      setStaffSelectVal('staff_rfq_eot_bay_future', bayM[2].trim());
+    }
+    applyScopeMap('staff_rfq_eot_sc', {
+      crane: 'crane', hoist: 'hoist', bus: 'busbar',
+      rail: 'rail', gantry: 'gantry', trans: 'trans', inst: 'inst', hydra: 'hydra'
+    });
+  } else if (eq === 'jib') {
+    setV('jib_swl', cleanVal(kv['swl']));
+    setV('jib_qty', cleanVal(kv['qty']));
+    setV('jib_span', cleanVal(kv['arm span'] || kv['span']));
+    setV('jib_hol', cleanVal(kv['hol']));
+    if (kv['mount']) setStaffSelectVal('staff_rfq_jib_mount', kv['mount']);
+    if (kv['trolley']) setStaffSelectVal('staff_rfq_jib_trolley', kv['trolley']);
+    if (kv['control']) setStaffSelectVal('staff_rfq_jib_ctrl', kv['control']);
+    if (kv['hoist make']) setStaffSelectVal('staff_rfq_jib_hoist_make', kv['hoist make']);
+    if (kv['env']) setStaffSelectVal('staff_rfq_jib_env', kv['env']);
+    const angM = String(kv['angle'] || '').match(/^([^()]+)\(([^)]+)\)/);
+    if (angM) {
+      setStaffSelectVal('staff_rfq_jib_angle', angM[1].trim());
+      setStaffSelectVal('staff_rfq_jib_rot', angM[2].trim());
+    }
+    const shipM = remStr.match(/Ship Loc:\s*([^|]+)/i);
+    if (shipM) setV('jib_ship', shipM[1].trim());
+    applyScopeMap('staff_rfq_jib_sc', {
+      crane: 'crane', hoist: 'hoist', trans: 'trans', inst: 'inst', hydra: 'hydra'
+    });
+  } else if (eq === 'kbk') {
+    if (prod) setStaffSelectVal('staff_rfq_kbk_subtype', prod);
+    setV('kbk_swl', cleanVal(kv['swl'] || kv['cap'] || kv['capacity']));
+    setV('kbk_span', cleanVal(kv['span'] || kv['span/width']));
+    setV('kbk_height', cleanVal(kv['height'] || kv['hol']));
+    setV('kbk_bay', cleanVal(kv['bay'] || kv['bay length']));
+    setV('kbk_qty', cleanVal(kv['qty']));
+    const ctC = cleanVal(kv['ct'] || kv['number of ct']);
+    setV('kbk_ct_count', ctC);
+    const hRaw = String(kv['hoists'] || kv['number of hoist'] || '').replace(/\([^)]+\)/, '').trim();
+    setV('kbk_hoist_count', cleanVal(hRaw) || ctC);
+    const hEl = document.getElementById('staff_rfq_kbk_hoist_count');
+    if (hEl) hEl.dataset.manual = (hRaw && hRaw !== ctC) ? '1' : '';
+    const hmM = String(kv['hoists'] || '').match(/\(([^)]+)\)/);
+    if (hmM) setStaffSelectVal('staff_rfq_kbk_hoist_make', hmM[1].trim());
+    if (kv['lt'] || kv['long travel']) setStaffSelectVal('staff_rfq_kbk_lt', kv['lt'] || kv['long travel']);
+    if (kv['ct drive'] || kv['cross travel']) setStaffSelectVal('staff_rfq_kbk_ct', kv['ct drive'] || kv['cross travel']);
+    if (kv['op'] || kv['operation']) setStaffSelectVal('staff_rfq_kbk_op', kv['op'] || kv['operation']);
+    if (kv['loc'] || kv['location']) setStaffSelectVal('staff_rfq_kbk_loc', kv['loc'] || kv['location']);
+    applyScopeMap('staff_rfq_kbk_sc', {
+      col: 'col', cross: 'crossbeam', runway: 'runway', hardware: 'hardware',
+      surface: 'surface', trans: 'trans', inst: 'inst', hydra: 'hydra'
+    });
+  } else if (eq === 'monorail') {
+    if (prod) setStaffSelectVal('staff_rfq_mono_subtype', prod);
+    setV('mono_swl', cleanVal(kv['cap'] || kv['capacity'] || kv['swl']));
+    setV('mono_qty', cleanVal(kv['qty']));
+    setV('mono_hol', cleanVal(kv['lifting height'] || kv['hol']));
+    setV('mono_bay', cleanVal(kv['bay length'] || kv['bay']));
+    setV('mono_cols', cleanVal(kv['columns'] || kv['no of columns']));
+    if (kv['hoist make'] || kv['hoists make']) setStaffSelectVal('staff_rfq_mono_hoist_make', kv['hoist make'] || kv['hoists make']);
+    if (kv['hoist scope']) setStaffSelectVal('staff_rfq_mono_sc_hoist', kv['hoist scope']);
+    applyScopeMap('staff_rfq_mono_sc', {
+      hoist: 'hoist', beam: 'beam', track: 'beam', col: 'cols', bus: 'busbar', trans: 'trans', inst: 'inst', hydra: 'hydra'
+    });
+  } else {
+    if (prod) setStaffSelectVal('staff_rfq_hst_type', prod);
+    setV('hst_swl', cleanVal(kv['swl']));
+    setV('hst_qty', cleanVal(kv['qty']));
+    setV('hst_hol', cleanVal(kv['hol']));
+    if (kv['trolley']) setStaffSelectVal('staff_rfq_hst_trolley', kv['trolley']);
+    const makeM = specsStr.match(/Hoist\s*\(([^)]+)\)/i);
+    if (makeM) setStaffSelectVal('staff_rfq_hst_make', makeM[1].trim());
+    if (kv['beam']) {
+      const bm = kv['beam'].match(/^([^(]+)\(([^)]+)\)/);
+      if (bm) {
+        setStaffSelectVal('staff_rfq_hst_beam', bm[1].trim());
+        setV('hst_beam_mm', bm[2].trim());
+      } else {
+        setStaffSelectVal('staff_rfq_hst_beam', kv['beam']);
+      }
+    }
+    applyScopeMap('staff_rfq_hst_sc', {
+      hoist: 'hoist', power: 'busbar', festoon: 'busbar', trans: 'trans', inst: 'inst', hydra: 'hydra'
+    });
+  }
+
+  // Extract remaining free-text notes (strip auto-generated Bay Multi / Ship Loc / Hoist Make / Scope -> segments)
+  const extraNotes = remStr
+    .split('|')
+    .map(s => s.trim())
+    .filter(s => s && !/^(Bay Multi:|Ship Loc:|Supply:|Hoist Make:|Hoist Scope:|(?:LCS Structure|Scope)\s*->)/i.test(s));
+  // If old lead had unformatted specs without SWL/Span fields extracted, show original specs in remarks box if not already structured
+  const hasStructuredKVs = Object.keys(kv).length >= 2;
+  if (!hasStructuredKVs && specsStr && !extraNotes.includes(specsStr)) {
+    extraNotes.unshift(specsStr);
+  }
+  setV('remarks', extraNotes.join(' | '));
+}
+
+function configureStaffRfqModalChrome(isEdit, lead) {
+  const titleEl = document.getElementById('staffRfqModalTitle');
+  const iconEl = document.getElementById('staffRfqModalIcon');
+  const saveBtn = document.getElementById('staffRfqSaveBtn');
+  const sampleBtn = document.getElementById('staffRfqSampleBtn');
+  const shareBtn = document.getElementById('staffRfqShareInboxBtn');
+  const clearBtn = document.getElementById('staffRfqClearBtn');
+  const exEl = document.getElementById('staffRfqExistingAttach');
+
+  if (isEdit && lead) {
+    const srText = lead.Sr ? ` (Sr #${lead.Sr})` : '';
+    if (iconEl) iconEl.textContent = '✏️';
+    if (titleEl) titleEl.textContent = `Complete Technical RFQ Sheet — View & Update${srText}`;
+    if (saveBtn) {
+      saveBtn.textContent = '💾 Save Inquiry Updates';
+      saveBtn.style.background = 'var(--green)';
+      saveBtn.style.color = '#0b141a';
+    }
+    if (sampleBtn) sampleBtn.style.display = 'none';
+    if (shareBtn) shareBtn.style.display = 'none';
+    if (clearBtn) clearBtn.style.display = 'none';
+  } else {
+    if (iconEl) iconEl.textContent = '📋';
+    if (titleEl) titleEl.textContent = 'Add New RFQ (Technical Sheet / Email / Screenshot)';
+    if (saveBtn) {
+      saveBtn.textContent = '💾 Save RFQ Lead';
+      saveBtn.style.background = '';
+      saveBtn.style.color = '';
+    }
+    if (sampleBtn) sampleBtn.style.display = '';
+    if (shareBtn) shareBtn.style.display = '';
+    if (clearBtn) clearBtn.style.display = '';
+    if (exEl) exEl.innerHTML = '<span style="color:var(--txt3);">Optional site photo, sketch, or GA drawing</span>';
+  }
+}
+
+function openStaffAddRfqModal(options = {}) {
+  _staffRfqOpts = options || {};
+  ensureStaffAddRfqModalInDOM();
+  const isEdit = Boolean(_staffRfqOpts.lead);
+  if (isEdit) {
+    populateStaffRfqModalFromLead(_staffRfqOpts.lead);
+  } else {
+    resetStaffAddRfqForm();
+    const dateEl = document.getElementById('staff_rfq_date');
+    if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+    const ownerSel = document.getElementById('staff_rfq_owner');
+    if (ownerSel && typeof getLoggedInLeadOwner === 'function') {
+      const defOwner = getLoggedInLeadOwner();
+      if ([...ownerSel.options].some(o => o.value === defOwner)) ownerSel.value = defOwner;
+    }
+  }
+  configureStaffRfqModalChrome(isEdit, _staffRfqOpts.lead);
+  switchStaffRfqTab(_staffRfqOpts.defaultTab || 'sheet');
+  document.getElementById('staffAddRfqOverlay').classList.add('open');
+}
+
+function openStaffEditRfqModal(lead, options = {}) {
+  if (!lead) return;
+  openStaffAddRfqModal({ ...options, lead, defaultTab: 'sheet' });
+}
+
+function closeStaffAddRfqModal() {
+  const el = document.getElementById('staffAddRfqOverlay');
+  if (el) el.classList.remove('open');
+}
+
+function switchStaffRfqTab(tab) {
+  ['sheet', 'text', 'ocr'].forEach(t => {
+    const btn = document.getElementById('staffRfqTabBtn_' + t);
+    if (btn) {
+      btn.style.borderColor = (t === tab) ? 'var(--blue)' : 'var(--bdr2)';
+      btn.style.background = (t === tab) ? 'rgba(59,130,246,0.16)' : '';
+      btn.style.color = (t === tab) ? 'var(--txt)' : 'var(--txt2)';
+    }
+  });
+  const textPane = document.getElementById('staffRfqPane_text');
+  const ocrPane = document.getElementById('staffRfqPane_ocr');
+  if (textPane) textPane.style.display = tab === 'text' ? 'block' : 'none';
+  if (ocrPane) ocrPane.style.display = tab === 'ocr' ? 'block' : 'none';
+}
+
+function resetStaffAddRfqForm() {
+  _staffUploadedRfqFile = null;
+  const pw = document.getElementById('staffRfqPreviewWrap'); if (pw) pw.style.display = 'none';
+  [
+    'staff_rfq_company', 'staff_rfq_contact', 'staff_rfq_phone', 'staff_rfq_email',
+    'staff_rfq_location', 'staff_rfq_state', 'staff_rfq_remarks', 'staff_rfq_ownerOther',
+    'staff_rfq_eot_swl', 'staff_rfq_eot_qty', 'staff_rfq_eot_span', 'staff_rfq_eot_travel', 'staff_rfq_eot_hol',
+    'staff_rfq_jib_swl', 'staff_rfq_jib_qty', 'staff_rfq_jib_span', 'staff_rfq_jib_hol', 'staff_rfq_jib_ship',
+    'staff_rfq_hst_swl', 'staff_rfq_hst_qty', 'staff_rfq_hst_hol', 'staff_rfq_hst_beam_mm',
+    'staff_rfq_mono_swl', 'staff_rfq_mono_qty', 'staff_rfq_mono_hol', 'staff_rfq_mono_bay', 'staff_rfq_mono_cols',
+    'staff_rfq_kbk_swl', 'staff_rfq_kbk_span', 'staff_rfq_kbk_height', 'staff_rfq_kbk_bay', 'staff_rfq_kbk_ct_count', 'staff_rfq_kbk_hoist_count', 'staff_rfq_kbk_qty', 'staffRfqRawText',
+    'staffRfqAttachFile', 'staffRfqFileInput'
+  ].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  if (document.getElementById('staff_rfq_date')) document.getElementById('staff_rfq_date').value = new Date().toISOString().slice(0, 10);
+  if (document.getElementById('staff_rfq_status')) document.getElementById('staff_rfq_status').value = 'QUOTATION REQ.';
+  if (document.getElementById('staff_rfq_source')) document.getElementById('staff_rfq_source').value = 'MAIL';
+  if (document.getElementById('staff_rfq_eot_struct')) {
+    document.getElementById('staff_rfq_eot_struct').value = 'Crane';
+    syncEotStructureScope('staff_rfq', 'Crane');
+  }
+  const kbkHoistEl = document.getElementById('staff_rfq_kbk_hoist_count');
+  if (kbkHoistEl) kbkHoistEl.dataset.manual = '';
+  ['staff_rfq_eot_hoist_make', 'staff_rfq_jib_hoist_make', 'staff_rfq_hst_make', 'staff_rfq_mono_hoist_make', 'staff_rfq_kbk_hoist_make'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = 'Malgudi Make';
+  });
+  if (document.getElementById('staff_rfq_owner') && typeof getLoggedInLeadOwner === 'function') {
+    document.getElementById('staff_rfq_owner').value = getLoggedInLeadOwner();
+  }
+  if (document.getElementById('staff_rfq_ownerOtherWrap')) document.getElementById('staff_rfq_ownerOtherWrap').style.display = 'none';
+  if (document.getElementById('staff_rfq_historyNote')) document.getElementById('staff_rfq_historyNote').style.display = 'none';
+  if (document.getElementById('staffRfqPreviewWrap')) document.getElementById('staffRfqPreviewWrap').style.display = 'none';
+  if (document.getElementById('staffRfqExtractBanner')) document.getElementById('staffRfqExtractBanner').style.display = 'none';
+  switchRfqEquipType('staff_rfq', 'eot');
+}
+
+function setStaffExtractBanner(msg, showPulse = true) {
+  const box = document.getElementById('staffRfqExtractBanner');
+  const txt = document.getElementById('staffRfqExtractMsg');
+  if (box && txt) {
+    box.style.display = 'flex';
+    txt.textContent = msg;
+    const p = box.querySelector('.pulse');
+    if (p) p.style.display = showPulse ? 'inline-block' : 'none';
+  }
+}
+
+const MALGUDI_STATE_SUGGESTIONS = [
+  { name: 'Maharashtra', code: 'MH', type: 'State', rank: 1, aliases: ['mh', 'maha', 'maharastra', 'pune', 'mumbai', 'nashik', 'nagpur', 'aurangabad', 'chakan', 'bhosari', 'thane', 'kolhapur'] },
+  { name: 'Gujarat', code: 'GJ', type: 'State', rank: 2, aliases: ['gj', 'guj', 'gujrat', 'ahmedabad', 'vadodara', 'surat', 'rajkot', 'vapi', 'bharuch', 'ankleshwar'] },
+  { name: 'Tamil Nadu', code: 'TN', type: 'State', rank: 3, aliases: ['tn', 'tamilnadu', 'chennai', 'coimbatore', 'hosur', 'trichy', 'madurai', 'salem'] },
+  { name: 'Karnataka', code: 'KA', type: 'State', rank: 4, aliases: ['ka', 'kar', 'karnatka', 'bengaluru', 'bangalore', 'belgaum', 'mysore', 'hubli'] },
+  { name: 'Telangana', code: 'TS', type: 'State', rank: 5, aliases: ['ts', 'tg', 'telengana', 'hyderabad', 'secunderabad', 'warangal'] },
+  { name: 'Uttar Pradesh', code: 'UP', type: 'State', rank: 6, aliases: ['up', 'noida', 'greater noida', 'ghaziabad', 'lucknow', 'kanpur', 'agra'] },
+  { name: 'Rajasthan', code: 'RJ', type: 'State', rank: 7, aliases: ['rj', 'raj', 'jaipur', 'bhiwadi', 'udaipur', 'jodhpur', 'kota', 'alwar'] },
+  { name: 'Madhya Pradesh', code: 'MP', type: 'State', rank: 8, aliases: ['mp', 'indore', 'bhopal', 'pithampur', 'jabalpur', 'gwalior', 'mandideep'] },
+  { name: 'Haryana', code: 'HR', type: 'State', rank: 9, aliases: ['hr', 'har', 'gurugram', 'gurgaon', 'faridabad', 'manesar', 'panipat', 'sonipat'] },
+  { name: 'Delhi', code: 'DL', type: 'UT', rank: 10, aliases: ['dl', 'new delhi', 'ncr', 'del'] },
+  { name: 'West Bengal', code: 'WB', type: 'State', rank: 11, aliases: ['wb', 'bengal', 'kolkata', 'howrah', 'durgapur', 'haldia'] },
+  { name: 'Punjab', code: 'PB', type: 'State', rank: 12, aliases: ['pb', 'ludhiana', 'jalandhar', 'amritsar', 'mohali', 'chandigarh'] },
+  { name: 'Andhra Pradesh', code: 'AP', type: 'State', rank: 13, aliases: ['ap', 'visakhapatnam', 'vizag', 'vijayawada', 'tirupati', 'guntur'] },
+  { name: 'Odisha', code: 'OD', type: 'State', rank: 14, aliases: ['od', 'or', 'orissa', 'orrisa', 'bhubaneswar', 'rourkela', 'cuttack', 'jharsuguda'] },
+  { name: 'Chhattisgarh', code: 'CG', type: 'State', rank: 15, aliases: ['cg', 'ct', 'chattisgarh', 'raipur', 'bhilai', 'korba', 'bilaspur'] },
+  { name: 'Jharkhand', code: 'JH', type: 'State', rank: 16, aliases: ['jh', 'jamshedpur', 'ranchi', 'dhanbad', 'bokaro'] },
+  { name: 'Kerala', code: 'KL', type: 'State', rank: 17, aliases: ['kl', 'kochi', 'cochin', 'thiruvananthapuram', 'thrissur', 'calicut'] },
+  { name: 'Uttarakhand', code: 'UK', type: 'State', rank: 18, aliases: ['uk', 'ua', 'uttranchal', 'haridwar', 'rudrapur', 'dehradun', 'pantnagar'] },
+  { name: 'Goa', code: 'GA', type: 'State', rank: 19, aliases: ['ga', 'panaji', 'vasco', 'verna', 'margao'] },
+  { name: 'Bihar', code: 'BR', type: 'State', rank: 20, aliases: ['br', 'patna', 'gaya', 'muzaffarpur'] },
+  { name: 'Assam', code: 'AS', type: 'State', rank: 21, aliases: ['as', 'guwahati', 'dibrugarh', 'silchar'] },
+  { name: 'Himachal Pradesh', code: 'HP', type: 'State', rank: 22, aliases: ['hp', 'baddi', 'solan', 'shimla', 'parwanoo'] },
+  { name: 'Jammu & Kashmir', code: 'JK', type: 'UT', rank: 23, aliases: ['jk', 'jammu and kashmir', 'jammu', 'srinagar'] },
+  { name: 'Chandigarh', code: 'CH', type: 'UT', rank: 24, aliases: ['ch'] },
+  { name: 'Dadra & Nagar Haveli and Daman & Diu', code: 'DN', type: 'UT', rank: 25, aliases: ['dn', 'dd', 'silvassa', 'daman', 'diu', 'dadra'] },
+  { name: 'Puducherry', code: 'PY', type: 'UT', rank: 26, aliases: ['py', 'pondicherry'] },
+  { name: 'Tripura', code: 'TR', type: 'State', rank: 27, aliases: ['tr', 'agartala'] },
+  { name: 'Meghalaya', code: 'ML', type: 'State', rank: 28, aliases: ['ml', 'shillong'] },
+  { name: 'Manipur', code: 'MN', type: 'State', rank: 29, aliases: ['mn', 'imphal'] },
+  { name: 'Nagaland', code: 'NL', type: 'State', rank: 30, aliases: ['nl', 'dimapur', 'kohima'] },
+  { name: 'Arunachal Pradesh', code: 'AR', type: 'State', rank: 31, aliases: ['ar', 'itanagar'] },
+  { name: 'Mizoram', code: 'MZ', type: 'State', rank: 32, aliases: ['mz', 'aizawl'] },
+  { name: 'Sikkim', code: 'SK', type: 'State', rank: 33, aliases: ['sk', 'gangtok'] },
+  { name: 'Ladakh', code: 'LA', type: 'UT', rank: 34, aliases: ['la', 'leh', 'kargil'] },
+  { name: 'Andaman & Nicobar Islands', code: 'AN', type: 'UT', rank: 35, aliases: ['an', 'port blair'] },
+  { name: 'Lakshadweep', code: 'LD', type: 'UT', rank: 36, aliases: ['ld'] },
+  { name: 'International', code: 'INTL', type: 'Region', rank: 37, aliases: ['export', 'abroad', 'overseas'] },
+  { name: 'United Arab Emirates (UAE)', code: 'UAE', type: 'Export', rank: 38, aliases: ['uae', 'dubai', 'abu dhabi', 'sharjah'] },
+  { name: 'Saudi Arabia', code: 'KSA', type: 'Export', rank: 39, aliases: ['ksa', 'riyadh', 'dammam', 'jeddah'] },
+  { name: 'Oman', code: 'OM', type: 'Export', rank: 40, aliases: ['muscat', 'sohar'] }
+];
+
+const _stateSuggestActiveIdx = {};
+const _stateSuggestMatches = {};
+
+function escapeStateHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function filterMalgudiStates(rawQuery) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  if (!q) return MALGUDI_STATE_SUGGESTIONS.slice(0, 10);
+
+  const scored = [];
+  for (const item of MALGUDI_STATE_SUGGESTIONS) {
+    const lname = item.name.toLowerCase();
+    const lcode = item.code.toLowerCase();
+    let score = 0;
+    if (lname === q || lcode === q) score = 100;
+    else if (lname.startsWith(q)) score = 90;
+    else if (lname.split(/\s+|\//).some(w => w.startsWith(q))) score = 75;
+    else if (item.aliases.some(a => a === q || a.startsWith(q))) score = 65;
+    else if (lname.includes(q)) score = 55;
+    else if (item.aliases.some(a => a.includes(q))) score = 40;
+    if (score > 0) scored.push({ item, score });
+  }
+  scored.sort((a, b) => (b.score - a.score) || (a.item.rank - b.item.rank));
+  return scored.slice(0, 10).map(s => s.item);
+}
+
+function highlightStateMatch(name, rawQuery) {
+  const safeName = escapeStateHtml(name);
+  const q = String(rawQuery || '').trim();
+  if (!q) return safeName;
+  const idx = name.toLowerCase().indexOf(q.toLowerCase());
+  if (idx < 0) return safeName;
+  const pre = escapeStateHtml(name.slice(0, idx));
+  const mid = escapeStateHtml(name.slice(idx, idx + q.length));
+  const post = escapeStateHtml(name.slice(idx + q.length));
+  return `${pre}<mark style="background:rgba(59,130,246,0.28);color:inherit;border-radius:2px;padding:0 1px;">${mid}</mark>${post}`;
+}
+
+function renderStateSuggestBox(inputId, boxId, matches, query) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  _stateSuggestMatches[inputId] = matches;
+  if (!matches.length) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  const activeIdx = Math.max(0, Math.min(_stateSuggestActiveIdx[inputId] || 0, matches.length - 1));
+  _stateSuggestActiveIdx[inputId] = activeIdx;
+
+  box.innerHTML = matches.map((m, idx) => {
+    const safeArg = m.name.replace(/'/g, "\\'");
+    return `<div class="rfq-suggest-item ${idx === activeIdx ? 'active' : ''}" data-state-idx="${idx}" onmousedown="event.preventDefault(); pickStateSuggestion('${inputId}', '${boxId}', '${safeArg}')">
+      <div class="rfq-state-row">
+        <span style="font-weight:700;color:var(--txt);">${highlightStateMatch(m.name, query)}</span>
+        <span class="rfq-state-badge">${escapeStateHtml(m.code)} · ${escapeStateHtml(m.type)}</span>
+      </div>
+    </div>`;
+  }).join('');
+  box.style.display = 'block';
+}
+
+function onStateInputSuggest(inputId, boxId, showAllOnEmpty = true) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const q = String(inp.value || '').trim();
+  if (!q && !showAllOnEmpty) {
+    hideStateSuggestBox(boxId);
+    return;
+  }
+  _stateSuggestActiveIdx[inputId] = 0;
+  const matches = filterMalgudiStates(q);
+  renderStateSuggestBox(inputId, boxId, matches, q);
+}
+
+function pickStateSuggestion(inputId, boxId, stateName) {
+  const inp = document.getElementById(inputId);
+  if (inp) {
+    inp.value = stateName;
+  }
+  hideStateSuggestBox(boxId);
+}
+
+function hideStateSuggestBox(boxId) {
+  const box = document.getElementById(boxId);
+  if (box) box.style.display = 'none';
+}
+
+function onStateInputKeydown(e, inputId, boxId) {
+  const box = document.getElementById(boxId);
+  const matches = _stateSuggestMatches[inputId] || [];
+  if (!box || box.style.display === 'none' || !matches.length) return;
+
+  let idx = _stateSuggestActiveIdx[inputId] || 0;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    idx = (idx + 1) % matches.length;
+    _stateSuggestActiveIdx[inputId] = idx;
+    const inp = document.getElementById(inputId);
+    renderStateSuggestBox(inputId, boxId, matches, inp ? inp.value : '');
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    idx = (idx - 1 + matches.length) % matches.length;
+    _stateSuggestActiveIdx[inputId] = idx;
+    const inp = document.getElementById(inputId);
+    renderStateSuggestBox(inputId, boxId, matches, inp ? inp.value : '');
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const chosen = matches[idx] || matches[0];
+    if (chosen) pickStateSuggestion(inputId, boxId, chosen.name);
+  } else if (e.key === 'Escape' || e.key === 'Tab') {
+    hideStateSuggestBox(boxId);
+  }
+}
+
+function lookupStaffRfqCompany(prefix, val) {
+  const box = document.getElementById(prefix + '_suggestBox');
+  const note = document.getElementById(prefix + '_historyNote');
+  if (note) note.style.display = 'none';
+  if (!box) return;
+  const q = String(val || '').trim();
+  if (q.length < 2) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  clearTimeout(_staffCompanyLookupTimer);
+  _staffCompanyLookupTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(`${MALGUDI.API}/leads/company-lookup?q=${encodeURIComponent(q)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      _staffCompanyMatches = data.matches || [];
+      if (!_staffCompanyMatches.length) { box.style.display = 'none'; return; }
+      box.innerHTML = _staffCompanyMatches.map((m, idx) => `
+        <div class="rfq-suggest-item" onclick="selectStaffPastCompany('${prefix}', ${idx})">
+          <div style="font-weight:700;color:var(--txt);display:flex;justify-content:space-between;gap:6px;">
+            <span>${m.companyName}</span>
+            <span style="font-size:0.68rem;color:${m.winCount ? '#10b981' : '#fbbf24'};white-space:nowrap;">${m.totalLeads} past • ${m.winCount} WIN</span>
+          </div>
+          <div style="font-size:0.69rem;color:var(--txt3);margin-top:2px;">
+            ${m.contactPerson || 'No contact'} · ${m.phone || '-'} · ${m.location || ''}${m.state ? ', ' + m.state : ''}
+          </div>
+        </div>
+      `).join('');
+      box.style.display = 'block';
+    } catch { box.style.display = 'none'; }
+  }, 180);
+}
+
+function selectStaffPastCompany(prefix, idx) {
+  const m = _staffCompanyMatches[idx];
+  if (!m) return;
+  const setIf = (id, v) => { const el = document.getElementById(prefix + '_' + id); if (el && v) el.value = v; };
+  if (document.getElementById(prefix + '_company')) document.getElementById(prefix + '_company').value = m.companyName;
+  setIf('contact', m.contactPerson);
+  setIf('phone', m.phone);
+  setIf('email', m.email);
+  setIf('location', m.location);
+  setIf('state', m.state);
+  const ownerSel = document.getElementById(prefix + '_owner');
+  if (ownerSel && m.leadOwner) {
+    const opt = [...ownerSel.options].find(o => o.value.toUpperCase() === m.leadOwner.toUpperCase());
+    if (opt) ownerSel.value = opt.value;
+  }
+  const box = document.getElementById(prefix + '_suggestBox');
+  if (box) box.style.display = 'none';
+  const note = document.getElementById(prefix + '_historyNote');
+  if (note) {
+    note.textContent = `✅ Existing Customer: ${m.totalLeads} past inquiry(s), ${m.winCount} WIN (Last: ${m.lastDate || '-'} · ${m.lastStatus || '-'})`;
+    note.style.display = 'block';
+  }
+}
+
+function applyExtractedRfqToSheet(fields, rawText = '') {
+  const setVal = (id, v) => { const el = document.getElementById('staff_rfq_' + id); if (el && v) el.value = v; };
+  setVal('company', fields['Company Name']);
+  setVal('contact', fields['Contact Person']);
+  setVal('phone', fields['Phone']);
+  setVal('email', fields['Email']);
+  setVal('location', fields['Location']);
+  setVal('state', fields['State']);
+  if (fields['Date']) setVal('date', fields['Date']);
+  if (fields['Inquiry Status']) setStaffSelectVal('staff_rfq_status', fields['Inquiry Status']);
+  if (fields['Lead Owner']) setStaffSelectVal('staff_rfq_owner', fields['Lead Owner']);
+  if (fields['Lead Source']) setStaffSelectVal('staff_rfq_source', fields['Lead Source']);
+
+  const sm = (fields && fields.specMap) ? fields.specMap : {};
+  const combined = [fields['Product Type'], fields['Capacity / Specs'], rawText].filter(Boolean).join(' ');
+  const swlM = combined.match(/(?:Capacity\s*[:\-\t ]*)?(\d+(?:\.\d+)?\s*(?:MT|Tons|Ton|KGS|KG|T)\b)/i);
+  const qtyM = combined.match(/(?:Qty|Quantity)\s*[:\-\t ]*(\d+(?:\s*(?:Nos?\.?|Units?))?)/i);
+  const spanM = combined.match(/Span(?:\s*\/\s*Width)?\s*[:\-\t ]*(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
+  const travelM = combined.match(/(?:Travel|Bay)\s*(?:Length)?\s*[:\-\t ]*(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
+  const holM = combined.match(/(?:Lifting\s*Height|Lift|HOL|Height\s*of\s*Lift)\s*[:\-\t ]*(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
+  const heightM = combined.match(/(?:^|\s|\b)Height\s*[:\-\t ]*(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
+  const ctCountM = combined.match(/Number\s*of\s*CT\s*[:\-\t ]*(\d+(?:\s*Nos?\.?)?)/i);
+  const colsM = combined.match(/(?:No\.?\s*of\s*Columns|Columns)\s*[:\-\t ]*(\d+(?:\s*Nos?\.?)?)/i);
+
+  let equipType = 'eot';
+  if (/\bkbk\b|\blcs\b|light crane/i.test(combined)) equipType = 'kbk';
+  else if (/\bmonorail\b/i.test(combined)) equipType = 'monorail';
+  else if (/\bjib\b/i.test(combined)) equipType = 'jib';
+  else if (/\bhoist\b/i.test(combined) && !/eot|gantry|girder/i.test(combined)) equipType = 'hoist';
+
+  switchRfqEquipType('staff_rfq', equipType);
+  if (equipType === 'kbk') {
+    if (swlM) setVal('kbk_swl', swlM[1]);
+    if (spanM) setVal('kbk_span', spanM[1]);
+    if (heightM || holM) setVal('kbk_height', (heightM || holM)[1]);
+    if (travelM) setVal('kbk_bay', travelM[1]);
+    if (qtyM) setVal('kbk_qty', qtyM[1]);
+    if (ctCountM) {
+      setVal('kbk_ct_count', ctCountM[1]);
+      syncKbkHoistFromCt('staff_rfq');
+    }
+    if (/outdoor/i.test(combined) && !/indoor/i.test(combined)) setStaffSelectVal('staff_rfq_kbk_loc', 'Outdoor');
+    if (/rrc|radio\s*remote/i.test(combined) && /pendant/i.test(combined)) setStaffSelectVal('staff_rfq_kbk_op', 'Pendant Push Button Control / RRC');
+    else if (/rrc|radio\s*remote/i.test(combined)) setStaffSelectVal('staff_rfq_kbk_op', 'Radio Remote Control (RRC)');
+  } else if (equipType === 'monorail') {
+    if (swlM) setVal('mono_swl', swlM[1]);
+    if (qtyM) setVal('mono_qty', qtyM[1]);
+    if (holM) setVal('mono_hol', holM[1]);
+    if (travelM) setVal('mono_bay', travelM[1]);
+    if (colsM) setVal('mono_cols', colsM[1]);
+    if (/vendor/i.test(combined)) setStaffSelectVal('staff_rfq_mono_sc_hoist', 'Vendor Scope');
+  } else if (equipType === 'jib') {
+    if (swlM) setVal('jib_swl', swlM[1]);
+    if (qtyM) setVal('jib_qty', qtyM[1]);
+    if (spanM) setVal('jib_span', spanM[1]);
+    if (holM) setVal('jib_hol', holM[1]);
+  } else if (equipType === 'hoist') {
+    if (swlM) setVal('hst_swl', swlM[1]);
+    if (qtyM) setVal('hst_qty', qtyM[1]);
+    if (holM) setVal('hst_hol', holM[1]);
+  } else {
+    const subSel = document.getElementById('staff_rfq_eot_subtype');
+    if (subSel && fields['Product Type']) {
+      const mOpt = [...subSel.options].find(o => o.value.toLowerCase() === fields['Product Type'].toLowerCase());
+      if (mOpt) subSel.value = mOpt.value;
+    }
+    if (swlM) setVal('eot_swl', swlM[1]);
+    if (qtyM) setVal('eot_qty', qtyM[1]);
+    if (spanM) setVal('eot_span', spanM[1]);
+    if (travelM) setVal('eot_travel', travelM[1]);
+    if (holM) setVal('eot_hol', holM[1]);
+  }
+  if (equipType === 'jib' && (sm['JIB Crane Type'] || sm['Mounting Type'])) {
+    setStaffSelectVal('staff_rfq_jib_mount', sm['JIB Crane Type'] || sm['Mounting Type']);
+  }
+  if (equipType === 'eot') {
+    if (sm['Control Type']) setStaffSelectVal('staff_rfq_eot_ctrl', sm['Control Type']);
+    if (sm['Operating Environment']) setStaffSelectVal('staff_rfq_eot_env', sm['Operating Environment']);
+  }
+  if (equipType === 'kbk') {
+    if (sm['Number of Hoists']) setVal('kbk_hoist_count', sm['Number of Hoists']);
+    if (sm['Operation Mode']) setStaffSelectVal('staff_rfq_kbk_op', sm['Operation Mode']);
+  }
+  if (fields && fields.scopeMap) {
+    Object.entries(fields.scopeMap).forEach(([k, v]) => {
+      const kl = k.toLowerCase();
+      if (kl.includes('gantry')) setStaffSelectVal('staff_rfq_sc_gantry', v);
+      else if (kl.includes('rail')) setStaffSelectVal('staff_rfq_sc_rail', v);
+      else if (kl.includes('dsl') || kl.includes('bus bar')) { setStaffSelectVal('staff_rfq_sc_dsl', v); setStaffSelectVal('staff_rfq_mono_sc_busbar', v); }
+      else if (kl.includes('trans')) { setStaffSelectVal('staff_rfq_sc_trans', v); setStaffSelectVal('staff_rfq_jib_sc_trans', v); setStaffSelectVal('staff_rfq_mono_sc_trans', v); setStaffSelectVal('staff_rfq_kbk_sc_trans', v); }
+      else if (kl.includes('install')) { setStaffSelectVal('staff_rfq_sc_inst', v); setStaffSelectVal('staff_rfq_jib_sc_inst', v); setStaffSelectVal('staff_rfq_mono_sc_inst', v); setStaffSelectVal('staff_rfq_kbk_sc_inst', v); }
+      else if (kl.includes('forklift') || kl.includes('hydra')) { setStaffSelectVal('staff_rfq_sc_hydra', v); setStaffSelectVal('staff_rfq_jib_sc_hydra', v); setStaffSelectVal('staff_rfq_mono_sc_hydra', v); setStaffSelectVal('staff_rfq_kbk_sc_hydra', v); }
+      else if (kl.includes('hoist')) { setStaffSelectVal('staff_rfq_jib_sc_hoist', v); setStaffSelectVal('staff_rfq_mono_sc_hoist', v); }
+      else if (kl.includes('crane')) setStaffSelectVal('staff_rfq_jib_sc_crane', v);
+      else if (kl.includes('column')) setStaffSelectVal('staff_rfq_mono_sc_cols', v);
+      else if (kl.includes('beam')) setStaffSelectVal('staff_rfq_mono_sc_beam', v);
+    });
+  }
+  const extraSpecs = fields.isMalgudiPdf ? (fields['Remarks'] || '') : [fields['Capacity / Specs'], fields['Remarks']].filter(Boolean).join(' | ');
+  if (extraSpecs) setVal('remarks', extraSpecs);
+}
+
+async function parseAndApplyStaffRfqText(text) {
+  try {
+    const res = await fetch(`${MALGUDI.API}/rfq/parse`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.data) {
+        applyExtractedRfqToSheet(data.data, text);
+        return;
+      }
+    }
+  } catch {}
+  const emailM = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  const phoneM = text.match(/(?:\+91[\s-]?)?[6-9]\d{9}(?:\s*[\/&,]\s*(?:\+91[\s-]?)?[6-9]\d{9})*/);
+  const compM = text.match(/([A-Z0-9][A-Za-z0-9\s&.,'-]+(?:Pvt\.?\s*Ltd\.?|Private\s*Limited|Limited|Ltd\.?|Mining|Engineering|Industries))/i);
+  applyExtractedRfqToSheet({
+    'Company Name': compM ? compM[1].trim() : '',
+    Email: emailM ? emailM[0] : '',
+    Phone: phoneM ? phoneM[0] : '',
+    'Capacity / Specs': text.split('\n').filter(l => /capacity|span|lift|girder|ton|bay|qty|eot|jib|hoist/i.test(l)).join('; ')
+  }, text);
+}
+
+async function parseStaffRawRfqText() {
+  const text = (document.getElementById('staffRfqRawText') || {}).value || '';
+  if (!text.trim()) { alert('Please paste email or inquiry text first.'); return; }
+  setStaffExtractBanner('Extracting crane specs into Technical RFQ Sheet...');
+  await parseAndApplyStaffRfqText(text);
+  setStaffExtractBanner('✅ Extracted! Review details in Technical RFQ Sheet below.', false);
+  switchStaffRfqTab('sheet');
+}
+
+async function ensureTesseractLoaded() {
+  if (typeof Tesseract !== 'undefined') return;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+async function runStaffRfqOcr(imageSource) {
+  setStaffExtractBanner('Loading OCR engine...');
+  try {
+    await ensureTesseractLoaded();
+    setStaffExtractBanner('Reading screenshot with OCR (~3-5s)...');
+    const worker = await Tesseract.createWorker('eng');
+    const ret = await worker.recognize(imageSource);
+    await worker.terminate();
+    await parseAndApplyStaffRfqText(ret.data.text || '');
+    setStaffExtractBanner('✅ Screenshot extracted into Technical RFQ Sheet! Verify & Save.', false);
+  } catch (err) {
+    setStaffExtractBanner('⚠️ OCR issue: ' + err.message + '. You can type details directly in the RFQ Sheet.', false);
+  }
+}
+
+function handleStaffRfqFileInput(file) {
+  if (!file) return;
+  const fname = file.name || 'uploaded_rfq';
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(fname);
+  const isText = (file.type && file.type.startsWith('text/')) || /\.(txt|csv|eml)$/i.test(fname);
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const dataUrl = e.target.result;
+    _staffUploadedRfqFile = { name: fname, dataUrl };
+    const img = document.getElementById('staffRfqImgPreview');
+    const badge = document.getElementById('staffRfqFileBadge');
+    const wrap = document.getElementById('staffRfqPreviewWrap');
+    const info = document.getElementById('staffRfqPreviewInfo');
+    if (wrap) wrap.style.display = 'block';
+    if (info) info.textContent = `${fname} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+
+    if (isPdf || isText) {
+      if (img) { img.style.display = 'none'; img.src = ''; }
+      if (badge) { badge.style.display = 'inline-block'; badge.textContent = isPdf ? `📄 PDF Uploaded: ${fname} — Parsing RFQ details...` : `📝 Text File Uploaded: ${fname} — Parsing...`; }
+      setStaffExtractBanner(`📄 Reading ${fname} and extracting RFQ details...`, true);
+      try {
+        const resp = await fetch(`${MALGUDI.API}/rfq/upload-parse`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: fname, dataUrl })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.success) {
+          if (badge) badge.textContent = `⚠️ ${fname}: ${data.error || 'Could not parse'}`;
+          setStaffExtractBanner('⚠️ ' + (data.error || 'Could not extract text from file.'), false);
+          return;
+        }
+        applyExtractedRfqToSheet(data.parsed || {}, data.text || '');
+        if (badge) badge.textContent = data.isMalgudiPdf ? `✅ Malgudi RFQ PDF Loaded: ${fname} (will also attach on Save)` : `✅ RFQ File Parsed: ${fname} (will also attach on Save)`;
+        setStaffExtractBanner(`✅ Extracted RFQ details from ${fname}! Review below and click "Save RFQ Lead".`, false);
+      } catch (err) {
+        if (badge) badge.textContent = `⚠️ Error reading ${fname}`;
+        setStaffExtractBanner('⚠️ Upload parse error: ' + err.message, false);
+      }
+    } else {
+      if (badge) badge.style.display = 'none';
+      if (img) { img.style.display = 'inline-block'; img.src = dataUrl; }
+      await runStaffRfqOcr(dataUrl);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function loadStaffSampleRfqScreenshot() {
+  ensureStaffAddRfqModalInDOM();
+  switchStaffRfqTab('ocr');
+  const sampleUrl = 'shared/sample_rfq.png';
+  const img = document.getElementById('staffRfqImgPreview');
+  const wrap = document.getElementById('staffRfqPreviewWrap');
+  if (img && wrap) {
+    img.src = sampleUrl;
+    wrap.style.display = 'block';
+    const info = document.getElementById('staffRfqPreviewInfo');
+    if (info) info.textContent = 'Sample RFQ (John Finlay Mining Equipment Email)';
+  }
+  await runStaffRfqOcr(sampleUrl);
+}
+
+async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
+  const d = collectTailoredRfqData('staff_rfq');
+  if (!d.company) {
+    alert('Please enter Company Name before saving.');
+    return;
+  }
+  const existingLead = _staffRfqOpts.lead || null;
+  const isEdit = Boolean(existingLead);
+  const btn = document.getElementById('staffRfqSaveBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+
+  const fy = _staffRfqOpts.fy || (existingLead && existingLead.FY) || (typeof getCurrentFY === 'function' ? getCurrentFY() : '2026-2027');
+  // In Edit mode on legacy non-structured leads (e.g. IndiaMART), keep original Capacity / Specs if no technical inputs were filled
+  const specsToSave = (!d.hasTypedSpecs && isEdit && existingLead['Capacity / Specs'] && !existingLead.rfqDetails)
+    ? existingLead['Capacity / Specs']
+    : d.specsSummary;
+  const prodToSave = (!d.hasTypedSpecs && isEdit && existingLead['Product Type'] && !existingLead.rfqDetails)
+    ? existingLead['Product Type']
+    : d.productType;
+
+  const payload = {
+    'Company Name': d.company.toUpperCase(),
+    'Contact Person': d.contact,
+    Phone: d.phone,
+    Email: d.email,
+    'Product Type': prodToSave,
+    'Capacity / Specs': specsToSave,
+    Location: d.location,
+    State: d.state,
+    Date: d.date,
+    'Lead Owner': d.owner,
+    'Lead Source': d.source,
+    'Inquiry Status': d.status,
+    Remarks: d.fullRemarks,
+    rfqDetails: d.rfqDetails
+  };
+
+  try {
+    let savedLead = null;
+    let res, result;
+    if (isEdit) {
+      const encodedId = encodeURIComponent(existingLead.id || (existingLead.FY + '_' + existingLead.Sr));
+      res = await fetch(`${MALGUDI.API}/leads/${encodedId}?year=${encodeURIComponent(fy)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      result = await res.json();
+      savedLead = result.lead || existingLead;
+    } else {
+      res = await fetch(`${MALGUDI.API}/leads`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, 'Quotation Date': '', FY: fy })
+      });
+      result = await res.json();
+      savedLead = result.lead;
+    }
+
+    if (!res.ok || !result.success) {
+      alert('Error saving lead: ' + (result.error || 'Server error'));
+      return;
+    }
+
+    // Upload image / drawing / uploaded RFQ attachment if selected
+    const fileInp = document.getElementById('staffRfqAttachFile');
+    const file = fileInp && fileInp.files && fileInp.files[0];
+    if ((file || _staffUploadedRfqFile) && savedLead) {
+      const attId = encodeURIComponent(savedLead.id || (savedLead.FY + '_' + savedLead.Sr));
+      const attName = file ? file.name : _staffUploadedRfqFile.name;
+      const dataUrl = file ? await new Promise(resolve => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.readAsDataURL(file);
+      }) : _staffUploadedRfqFile.dataUrl;
+      await fetch(`${MALGUDI.API}/leads/${attId}/attachment?year=${encodeURIComponent(fy)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileName: attName, dataUrl })
+      });
+    }
+
+    if (!isEdit) {
+      const rfqId = savedLead ? (savedLead.Sr ? `Sr #${savedLead.Sr}` : (savedLead['Sr no'] ? `Sr #${savedLead['Sr no']}` : 'New Lead')) : 'New Lead';
+      if (result.copyRowText) navigator.clipboard.writeText(result.copyRowText).catch(() => {});
+      alert(`✅ Lead Saved [${rfqId}] directly into Lead Register & Lead Tracker!\n\n• Company: ${d.company.toUpperCase()}\n• Equipment: ${prodToSave}\n• Specs: ${specsToSave}`);
+    }
+
+    closeStaffAddRfqModal();
+    resetStaffAddRfqForm();
+    if (typeof _staffRfqOpts.onSaved === 'function') await _staffRfqOpts.onSaved(savedLead);
+
+    if (openWhatsAppAfter) {
+      if (!isEdit && typeof _staffRfqOpts.onWhatsAppReminder === 'function') {
+        setTimeout(() => _staffRfqOpts.onWhatsAppReminder(), 250);
+      } else {
+        const cleanPhone = String(d.phone || '').replace(/\D/g, '').slice(-10);
+        const waNum = cleanPhone.length === 10 ? ('91' + cleanPhone) : '';
+        window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(d.waMessage)}`, '_blank');
+      }
+    }
+  } catch (err) {
+    alert('Failed to connect to server: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = isEdit ? '💾 Save Inquiry Updates' : '💾 Save RFQ Lead';
+    }
+  }
+}
+
+async function shareStaffRfqToInbox() {
+  const d = collectTailoredRfqData('staff_rfq');
+  if (!d.company) { alert('Please enter Company Name before sharing.'); return; }
+  const res = await fetch(`${MALGUDI.API}/rfqs/pending`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      'Company Name': d.company.toUpperCase(),
+      'Contact Person': d.contact,
+      Phone: d.phone,
+      Email: d.email,
+      'Product Type': d.productType,
+      'Capacity / Specs': d.specsSummary,
+      Location: d.location,
+      State: d.state,
+      Date: d.date,
+      'Lead Owner': d.owner,
+      sharedBy: d.owner,
+      'Lead Source': d.source,
+      Remarks: d.fullRemarks,
+      rfqDetails: d.rfqDetails
+    })
+  });
+  const data = await res.json();
+  if (res.ok && data.success) {
+    alert(`🔔 RFQ shared to Sales Inbox by ${d.owner}! Sales will see the alert and can move it into Lead Tracker under NEW.`);
+    closeStaffAddRfqModal();
+    resetStaffAddRfqForm();
+    if (typeof _staffRfqOpts.onShareInbox === 'function') _staffRfqOpts.onShareInbox();
+  } else {
+    alert('Error sharing RFQ: ' + (data.error || 'Server error'));
+  }
+}
+
+async function requestAndOutputRfqPdf(pdfPayload, openPrint = false) {
+  const res = await fetch(`${MALGUDI.API}/rfq/pdf${openPrint ? '?inline=1' : ''}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(pdfPayload)
+  });
+  if (!res.ok) {
+    const msg = await res.text().catch(() => 'Server error');
+    alert('❌ Could not generate RFQ PDF: ' + msg);
+    return;
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const compSafe = String(pdfPayload.company || 'RFQ').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'RFQ';
+  const dateSafe = new Date().toISOString().slice(0, 10);
+  if (openPrint) {
+    window.open(url, '_blank');
+  } else {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Malgudi_RFQ_${compSafe}_${dateSafe}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function downloadTailoredRfqPdf(prefix, openPrint = false) {
+  const d = collectTailoredRfqData(prefix);
+  const existing = (prefix === 'staff_rfq' && _staffRfqOpts && _staffRfqOpts.lead) ? _staffRfqOpts.lead : null;
+  const specRows = (!d.hasTypedSpecs && existing && existing['Capacity / Specs'] && !existing.rfqDetails)
+    ? [{ label: 'Equipment / Product Type', value: existing['Product Type'] || d.productType }, { label: 'Capacity & Technical Specifications', value: existing['Capacity / Specs'] }]
+    : d.specRows;
+  return requestAndOutputRfqPdf({
+    company: d.company,
+    contact: d.contact,
+    phone: d.phone,
+    email: d.email,
+    location: d.location,
+    state: d.state,
+    date: d.date,
+    sr: existing ? (existing.Sr || existing['Sr no'] || '') : '',
+    status: d.status,
+    owner: d.owner,
+    source: d.source,
+    equipType: d.type,
+    productType: (existing && !d.hasTypedSpecs && !existing.rfqDetails && existing['Product Type']) ? existing['Product Type'] : d.productType,
+    productImage: d.productImage,
+    specRows,
+    scopeRows: d.scopeRows,
+    scopeTitle: d.scopeTitle,
+    remarks: d.userRemarks || (existing && !existing.rfqDetails ? existing.Remarks : '')
+  }, openPrint);
+}
+
+async function printSavedLeadRfqPdf(lead, openPrint = true) {
+  if (!lead) return;
+  // Temporarily hydrate the shared collector offscreen if not open, OR populate & read safely without opening overlay
+  ensureStaffAddRfqModalInDOM();
+  const prevLead = _staffRfqOpts.lead;
+  _staffRfqOpts = { ..._staffRfqOpts, lead };
+  populateStaffRfqModalFromLead(lead);
+  const hidden = document.getElementById('staff_rfq_equipType');
+  const eq = (hidden && hidden.value) ? hidden.value : 'eot';
+  renderRfqGallerySlide('staff_rfq', eq, 0);
+  await downloadTailoredRfqPdf('staff_rfq', openPrint);
+  if (prevLead && document.getElementById('staffAddRfqOverlay').classList.contains('open')) {
+    populateStaffRfqModalFromLead(prevLead);
+  }
+}
+
+window.RFQ_PRODUCT_GALLERY = RFQ_PRODUCT_GALLERY;
+window.renderRfqGallerySlide = renderRfqGallerySlide;
+window.stepRfqGallery = stepRfqGallery;
+window.syncKbkHoistFromCt = syncKbkHoistFromCt;
+window.downloadTailoredRfqPdf = downloadTailoredRfqPdf;
+window.printSavedLeadRfqPdf = printSavedLeadRfqPdf;
+window.syncEotStructureScope = syncEotStructureScope;
 window.buildTailoredRfqHtml = buildTailoredRfqHtml;
 window.switchRfqEquipType = switchRfqEquipType;
+window.collectTailoredRfqData = collectTailoredRfqData;
 window.submitEquipmentRfq = submitEquipmentRfq;
+window.openStaffAddRfqModal = openStaffAddRfqModal;
+window.openStaffEditRfqModal = openStaffEditRfqModal;
+window.populateStaffRfqModalFromLead = populateStaffRfqModalFromLead;
+window.closeStaffAddRfqModal = closeStaffAddRfqModal;
+window.switchStaffRfqTab = switchStaffRfqTab;
+window.resetStaffAddRfqForm = resetStaffAddRfqForm;
+window.lookupStaffRfqCompany = lookupStaffRfqCompany;
+window.selectStaffPastCompany = selectStaffPastCompany;
+window.MALGUDI_STATE_SUGGESTIONS = MALGUDI_STATE_SUGGESTIONS;
+window.filterMalgudiStates = filterMalgudiStates;
+window.onStateInputSuggest = onStateInputSuggest;
+window.onStateInputKeydown = onStateInputKeydown;
+window.pickStateSuggestion = pickStateSuggestion;
+window.hideStateSuggestBox = hideStateSuggestBox;
+window.parseStaffRawRfqText = parseStaffRawRfqText;
+window.handleStaffRfqFileInput = handleStaffRfqFileInput;
+window.loadStaffSampleRfqScreenshot = loadStaffSampleRfqScreenshot;
+window.saveStaffAddRfqLead = saveStaffAddRfqLead;
+window.shareStaffRfqToInbox = shareStaffRfqToInbox;
 
 
 function openContactDirectoryModal() {

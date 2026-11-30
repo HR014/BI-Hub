@@ -83,7 +83,7 @@ function addRFQ(rfqData) {
     'Lead Source': rfqData['Lead Source'] || 'MAIL',
     'Lead Owner': rfqData['Lead Owner'] || 'SALES2',
     'Quotation No': rfqData['Quotation No'] || '',
-    'Quotation Date': rfqData['Quotation Date'] || 'REQ DATE',
+    'Quotation Date': rfqData['Quotation Date'] || '',
     'Order Value': rfqData['Order Value'] || '',
     'Quotation Status': rfqData['Quotation Status'] || '',
     'PO DATE': rfqData['PO DATE'] || '',
@@ -152,7 +152,7 @@ function formatLeadTrackerPasteRow(rfq) {
     rfq['Lead Source'] || 'MAIL',
     rfq['Lead Owner'] || 'SALES2',
     rfq['Quotation No'] || '',
-    rfq['Quotation Date'] || 'REQ DATE',
+    rfq['Quotation Date'] || '',
     rfq['Order Value'] || '',
     rfq['Quotation Status'] || '',
     rfq['PO DATE'] || '',
@@ -274,7 +274,7 @@ function appendLeadsToExcel(newLeads, targetSheet = '2026-2027') {
     setCell(curRow, 11, lead['Lead Source'] || 'MAIL', 's');
     setCell(curRow, 12, lead['Lead Owner'] || 'SALES2', 's');
     setCell(curRow, 13, lead['Quotation No'] || '', 's');
-    setCell(curRow, 14, lead['Quotation Date'] || 'REQ DATE', 's');
+    setCell(curRow, 14, lead['Quotation Date'] || '', 's');
     if (lead['Order Value']) setCell(curRow, 15, Number(lead['Order Value']) || lead['Order Value'], 'n');
     setCell(curRow, 16, lead['Quotation Status'] || '', 's');
     if (lead['PO Date']) setCell(curRow, 17, dateToExcelSerial(lead['PO Date']), 'n');
@@ -325,7 +325,7 @@ function addLead(leadData, targetSheet = '2026-2027') {
     'Lead Source': leadData['Lead Source'] || 'MAIL',
     'Lead Owner': leadData['Lead Owner'] || 'SALES2',
     'Quotation No': leadData['Quotation No'] || '',
-    'Quotation Date': leadData['Quotation Date'] || 'REQ DATE',
+    'Quotation Date': leadData['Quotation Date'] || '',
     'Order Value': leadData['Order Value'] || '',
     'Quotation Status': leadData['Quotation Status'] || '',
     'PO Date': leadData['PO Date'] || '',
@@ -392,7 +392,7 @@ function parseRFQText(rawText) {
     Date: new Date().toISOString().slice(0, 10),
     'Lead Source': 'MAIL',
     'Inquiry Status': 'QUOTATION REQ.',
-    'Quotation Date': 'REQ DATE',
+    'Quotation Date': '',
     Remarks: ''
   };
 

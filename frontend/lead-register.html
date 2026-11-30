@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lead Register (Full Screen) — Malgudi Cranes BI Hub</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/style.css?v=20261129">
+<link rel="stylesheet" href="shared/style.css?v=20261130j">
 <style>
   .fs-main { padding: 14px 20px; }
   .fs-toolbar {
@@ -69,23 +69,27 @@
     white-space: nowrap;
   }
   .fs-tbl-wrap tbody td {
-    padding: 8px 10px;
+    padding: 7px 10px;
     border-bottom: 1px solid var(--bdr);
     white-space: nowrap;
+    vertical-align: middle;
+  }
+  .fs-tbl-wrap tbody tr:nth-child(even) {
+    background: rgba(148, 163, 184, 0.03);
   }
   .fs-tbl-wrap tbody tr:hover {
-    background: rgba(59, 130, 246, 0.05);
+    background: rgba(59, 130, 246, 0.07);
   }
   .inline-status-sel {
     background: var(--s2);
     color: var(--txt);
-    border: 1px solid var(--bdr);
+    border: 1px solid var(--bdr2);
     border-radius: 6px;
-    padding: 4px 6px;
-    font-size: 0.73rem;
+    padding: 4px 8px;
+    font-size: 0.72rem;
     font-weight: 700;
     cursor: pointer;
-    max-width: 150px;
+    min-width: 158px;
   }
   .val-edit-btn {
     background: transparent;
@@ -217,7 +221,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
-<script src="shared/nav.js"></script>
+<script src="shared/nav.js?v=20261130j"></script>
 <script>initTheme();</script>
 
 <header class="header">
@@ -280,7 +284,7 @@
 
   <div class="fs-toolbar">
     <div class="fs-filters">
-      <input type="text" id="qSearch" class="fs-ctrl" style="min-width:220px;" placeholder="🔍 Search company, contact, phone, specs..." oninput="applyFilters()">
+      <input type="search" id="qSearch" name="lead_register_q" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" class="fs-ctrl" style="min-width:220px;" placeholder="🔍 Search company, contact, phone, specs..." oninput="applyFilters()">
       <input type="date" id="fFrom" class="fs-ctrl" title="From Date" onchange="applyFilters()">
       <input type="date" id="fTo" class="fs-ctrl" title="To Date" onchange="applyFilters()">
       <select id="fStatus" class="fs-ctrl" onchange="applyFilters()"><option value="">All Status</option></select>
@@ -292,9 +296,11 @@
         <option value="without">Without File</option>
       </select>
       <select id="fSort" class="fs-ctrl" onchange="applyFilters()">
-        <option value="sr_desc" selected>Sort: Newest / High Sr</option>
+        <option value="date_desc" selected>Sort: Latest Date First</option>
+        <option value="date_asc">Date (Oldest First)</option>
+        <option value="sr_desc">Sr No (High → Low)</option>
         <option value="sr_asc">Sr No (Low → High)</option>
-        <option value="date_desc">Date (Newest First)</option>
+        
         <option value="quote_desc">Quotation Value (High → Low)</option>
         <option value="order_desc">Order Value (High → Low)</option>
       </select>
@@ -303,6 +309,8 @@
     </div>
     <div style="display:flex; align-items:center; gap:8px;">
       <span id="tblCount" style="font-size:0.75rem; color:var(--txt2); font-weight:600;">—</span>
+      <button type="button" class="btn-rfq-action" onclick="openRegisterAddRfq('sheet')" title="Add new RFQ using Technical RFQ Sheet (EOT / JIB / Hoist)">+ Add RFQ</button>
+      <button type="button" class="btn-sm" onclick="openRegisterAddRfq('ocr')" style="border-color:rgba(16,185,129,0.45); color:#34d399; font-weight:700;" title="Upload a filled RFQ PDF, Screenshot, or Text to add or restore a lead">📄 Upload RFQ</button>
       <button class="btn-sm" onclick="openExcelUploadModal()" style="border-color:rgba(139,92,246,0.45); color:#a78bfa; font-weight:700;">📤 Upload Excel</button>
       <button class="btn-sm" id="toolbarUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:700;">↩️ Undo Import</button>
       <a href="leads.html" class="btn-sm" style="text-decoration:none; color:var(--blue); border-color:rgba(59,130,246,0.35);">📊 Analytics</a>
@@ -343,28 +351,27 @@
       <table>
         <thead>
           <tr>
-            <th style="width:32px;text-align:center;"><input type="checkbox" id="chkAllRows" onchange="toggleAllVisible(this.checked)" title="Select all on this page"></th><th>Sr no</th>
-            <th>Date</th>
-            <th>Company Name</th>
-            <th>Location</th>
-            <th>State</th>
-            <th>Product Type</th>
-            <th>Capacity / Specs</th>
-            <th>Phone</th>
-            <th>Email</th>
-            <th>Inquiry Status</th>
-            <th>Quotation File</th>
-            <th>Quotation Shared Value</th>
-            <th>Order Value (Received)</th>
-            <th>Handoff Stage</th>
-            <th>Contact Person</th>
-            <th>Lead Source</th>
-            <th>Lead Owner</th>
-            <th>Quotation No</th>
-            <th>Quotation Date</th>
-            <th>PO Date</th>
-            <th>Remarks</th>
-          </tr>
+            <th style="width:32px;text-align:center;"><input type="checkbox" id="chkAllRows" onchange="toggleAllVisible(this.checked)" title="Select all on this page"></th><th data-sort="Sr" data-type="number" onclick="sortByColumn('Sr','number')" style="cursor:pointer;user-select:none;">Sr no <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Date" data-type="date" onclick="sortByColumn('Date','date')" style="cursor:pointer;user-select:none;">Date <span id="dateSortArrow" class="sort-ind" style="color:var(--blue);">↓</span></th>
+            <th data-sort="Company Name" data-type="text" onclick="sortByColumn('Company Name','text')" style="cursor:pointer;user-select:none;">Company Name <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Location" data-type="text" onclick="sortByColumn('Location','text')" style="cursor:pointer;user-select:none;">Location <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="State" data-type="text" onclick="sortByColumn('State','text')" style="cursor:pointer;user-select:none;">State <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Product Type" data-type="text" onclick="sortByColumn('Product Type','text')" style="cursor:pointer;user-select:none;">Product Type <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Capacity / Specs" data-type="text" onclick="sortByColumn('Capacity / Specs','text')" style="cursor:pointer;user-select:none;">Capacity / Specs <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Phone" data-type="text" onclick="sortByColumn('Phone','text')" style="cursor:pointer;user-select:none;">Phone <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Email" data-type="text" onclick="sortByColumn('Email','text')" style="cursor:pointer;user-select:none;">Email <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Inquiry Status" data-type="text" onclick="sortByColumn('Inquiry Status','text')" style="cursor:pointer;user-select:none;">Inquiry Status <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Quotation File" data-type="bool" onclick="sortByColumn('Quotation File','bool')" style="cursor:pointer;user-select:none;">Quotation File <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Quotation Shared Value" data-type="number" onclick="sortByColumn('Quotation Shared Value','number')" style="cursor:pointer;user-select:none;">Quotation Shared Value <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Order Value" data-type="number" onclick="sortByColumn('Order Value','number')" style="cursor:pointer;user-select:none;">Order Value (Received) <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Workflow Stage" data-type="text" onclick="sortByColumn('Workflow Stage','text')" style="cursor:pointer;user-select:none;">Handoff Stage <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Contact Person" data-type="text" onclick="sortByColumn('Contact Person','text')" style="cursor:pointer;user-select:none;">Contact Person <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Lead Source" data-type="text" onclick="sortByColumn('Lead Source','text')" style="cursor:pointer;user-select:none;">Lead Source <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Lead Owner" data-type="text" onclick="sortByColumn('Lead Owner','text')" style="cursor:pointer;user-select:none;">Lead Owner <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Quotation No" data-type="text" onclick="sortByColumn('Quotation No','text')" style="cursor:pointer;user-select:none;">Quotation No <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Quotation Date" data-type="date" onclick="sortByColumn('Quotation Date','date')" style="cursor:pointer;user-select:none;">Quotation Date <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="PO Date" data-type="date" onclick="sortByColumn('PO Date','date')" style="cursor:pointer;user-select:none;">PO Date <span class="sort-ind" style="opacity:0.45;">↕</span></th>
+            <th data-sort="Remarks" data-type="text" onclick="sortByColumn('Remarks','text')" style="cursor:pointer;user-select:none;">Remarks <span class="sort-ind" style="opacity:0.45;">↕</span></th><th style="text-align:center;">Delete</th></tr>
         </thead>
         <tbody id="regBody"></tbody>
       </table>
@@ -422,6 +429,69 @@ function populateSelects() {
   });
 }
 
+
+function toggleDateSort() {
+  const sel = document.getElementById('fSort');
+  if (!sel) return;
+  sel.value = (sel.value === 'date_desc') ? 'date_asc' : 'date_desc';
+  applyFilters();
+}
+
+
+let _colSortKey = 'Date';
+let _colSortDir = 'desc';
+
+function sortByColumn(key, type = 'text') {
+  if (_colSortKey === key) {
+    _colSortDir = (_colSortDir === 'desc') ? 'asc' : 'desc';
+  } else {
+    _colSortKey = key;
+    _colSortDir = (type === 'date' || type === 'number' || type === 'bool') ? 'desc' : 'asc';
+  }
+  applyFilters();
+}
+
+function applyColumnSort(arr) {
+  const dir = _colSortDir === 'asc' ? 1 : -1;
+  const th = document.querySelector(`th[data-sort="${_colSortKey}"]`);
+  const type = th ? (th.getAttribute('data-type') || 'text') : 'text';
+
+  document.querySelectorAll('th[data-sort] .sort-ind').forEach(sp => {
+    const p = sp.closest('th');
+    if (p && p.getAttribute('data-sort') === _colSortKey) {
+      sp.textContent = _colSortDir === 'asc' ? '↑' : '↓';
+      sp.style.opacity = '1';
+      sp.style.color = 'var(--blue)';
+    } else {
+      sp.textContent = '↕';
+      sp.style.opacity = '0.45';
+      sp.style.color = '';
+    }
+  });
+
+  arr.sort((a, b) => {
+    let va = a[_colSortKey];
+    let vb = b[_colSortKey];
+    if (_colSortKey === 'Quotation Shared Value') {
+      va = parseVal(a['Quotation Shared Value'] || a['Expected Order Value']);
+      vb = parseVal(b['Quotation Shared Value'] || b['Expected Order Value']);
+      return (va - vb) * dir;
+    }
+    if (type === 'number') {
+      return ((Number(parseVal ? parseVal(va) : va) || 0) - (Number(parseVal ? parseVal(vb) : vb) || 0)) * dir;
+    }
+    if (type === 'date') {
+      const da = ymd(va) || '';
+      const db = ymd(vb) || '';
+      return (da.localeCompare(db) * dir) || ((Number(b.Sr)||0) - (Number(a.Sr)||0)) * dir;
+    }
+    if (type === 'bool') {
+      return ((va ? 1 : 0) - (vb ? 1 : 0)) * dir;
+    }
+    return String(va || '').toLowerCase().localeCompare(String(vb || '').toLowerCase()) * dir;
+  });
+}
+
 function applyFilters() {
   const q = (document.getElementById('qSearch').value || '').toLowerCase();
   const from = document.getElementById('fFrom').value;
@@ -430,7 +500,6 @@ function applyFilters() {
   const src = document.getElementById('fSource').value;
   const own = document.getElementById('fOwner').value;
   const fFile = document.getElementById('fFile').value;
-  const sortMode = document.getElementById('fSort').value;
 
   filtered = allLeads.filter(l => {
     const d = ymd(l.Date);
@@ -445,12 +514,7 @@ function applyFilters() {
     return true;
   });
 
-  if (sortMode === 'sr_desc') filtered.sort((a,b) => (Number(b.Sr)||0) - (Number(a.Sr)||0));
-  else if (sortMode === 'sr_asc') filtered.sort((a,b) => (Number(a.Sr)||0) - (Number(b.Sr)||0));
-  else if (sortMode === 'date_desc') filtered.sort((a,b) => String(b.Date||'').localeCompare(String(a.Date||'')));
-  else if (sortMode === 'quote_desc') filtered.sort((a,b) => parseVal(b['Quotation Shared Value']||b['Expected Order Value']) - parseVal(a['Quotation Shared Value']||a['Expected Order Value']));
-  else if (sortMode === 'order_desc') filtered.sort((a,b) => parseVal(b['Order Value']) - parseVal(a['Order Value']));
-
+  applyColumnSort(filtered);
   page = 0;
   renderRegisterKpis();
   renderTable();
@@ -504,13 +568,13 @@ function quickStatusFilter(status) {
 function resetFilters() {
   document.getElementById('qSearch').value = '';
   ['fStatus','fSource','fOwner','fFile'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('fSort').value = 'sr_desc';
+  document.getElementById('fSort').value = 'date_desc';
   setFyDates();
   applyFilters();
 }
 
 
-function fmtPhoneLink(raw, lid = '', waSent = false) {
+function fmtPhoneLink(raw, lid = '', waSent = false, hideWa = false) {
   const s = String(raw || '').replace(/\u200B/g, '').trim();
   if (!s || s === '-' || s === '0') return '-';
   const clean = s.replace(/[^0-9+]/g, '');
@@ -519,6 +583,9 @@ function fmtPhoneLink(raw, lid = '', waSent = false) {
   if (waDigits.length === 11 && waDigits.startsWith('0')) waDigits = '91' + waDigits.slice(1);
   else if (waDigits.length === 10) waDigits = '91' + waDigits;
   const telHref = (waDigits.length === 12 && waDigits.startsWith('91')) ? ('+' + waDigits) : clean;
+  if (hideWa) {
+    return `<a href="tel:${telHref}" style="color:var(--txt);text-decoration:none;font-family:var(--mono);" title="Call ${s}">📞 ${s}</a>`;
+  }
   const msg = `🏗️ *Malgudi Cranes & Equipments Pvt. Ltd.* (formerly known as Malgudi Associates)
 
 Website: https://malgudicranes.com
@@ -599,14 +666,14 @@ function renderTable() {
 
     return `
       <tr>
-        <td style="text-align:center;white-space:nowrap;"><input type="checkbox" class="row-chk" value="${l.id || (l.FY + '_' + l.Sr)}" onchange="updateBulkCount()"> <button type="button" onclick="deleteSingleLead('${lid}', '${(l['Company Name']||'').replace(/'/g, "\\'")}')" style="background:none;border:none;cursor:pointer;font-size:0.75rem;opacity:0.65;margin-left:3px;" title="Delete this lead">🗑️</button></td><td style="color:var(--txt3);font-family:var(--mono)">${l.Sr || dash}</td>
+        <td style="text-align:center;white-space:nowrap;"><input type="checkbox" class="row-chk" value="${l.id || (l.FY + '_' + l.Sr)}" onchange="updateBulkCount()"> <button type="button" onclick="openEditRfqModal('${lid}')" style="background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);border-radius:5px;cursor:pointer;font-size:0.75rem;padding:2px 6px;margin-left:8px;" title="View / Update Complete Technical RFQ Sheet, Note & Image">✏️</button><button type="button" onclick="quickPrintLeadRfq('${lid}')" style="background:rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.3);border-radius:5px;cursor:pointer;font-size:0.75rem;padding:2px 6px;margin-left:4px;" title="Download / Print Complete RFQ Sheet PDF (with Letterhead)">🖨️</button></td><td style="color:var(--txt3);font-family:var(--mono)">${l.Sr || dash}</td>
         <td style="font-family:var(--mono);font-size:.72rem">${fmtDateLabel(l.Date)}</td>
-        <td><b>${l['Company Name'] || dash}</b></td>
+        <td><b>${String(l['Company Name'] || dash).toUpperCase()}</b></td>
         <td style="color:var(--txt2)">${l.Location || dash}</td>
         <td>${l.State || dash}</td>
         <td><span style="background:rgba(59,130,246,.1);color:var(--blue);padding:2px 7px;border-radius:4px;font-size:.72rem">${l['Product Type'] || dash}</span></td>
         <td style="color:var(--txt2);max-width:240px;overflow:hidden;text-overflow:ellipsis" title="${(l['Capacity / Specs']||'').replace(/"/g,'&quot;')}">${l['Capacity / Specs'] || dash}</td>
-        <td style="font-family:var(--mono);font-size:.72rem">${fmtPhoneLink(l.Phone, lid, Boolean(l.whatsappSent) || curStatus.toUpperCase() === 'WHATSAPP')}</td>
+        <td style="font-family:var(--mono);font-size:.72rem">${fmtPhoneLink(l.Phone, lid, Boolean(l.whatsappSent) || curStatus.toUpperCase() === 'WHATSAPP', ['QUOTATION SHARED','PO EXPECTED','WIN','LOST','CLOSED','FAKE','IRRELEVANT'].includes(curStatus.toUpperCase()) || Boolean(l['Quotation File']))}</td>
         <td style="color:var(--blue);max-width:190px;overflow:hidden;text-overflow:ellipsis">${fmtEmailLink(l.Email)}</td>
         <td>
           <select class="inline-status-sel" onchange="updateField('${lid}', {'Inquiry Status': this.value})">
@@ -614,12 +681,24 @@ function renderTable() {
           </select>
         </td>
         <td>
-          ${hasFile
-            ? `<a href="/api/leads/${lid}/quotation-file" target="_blank" class="file-chip has-file">📄 View</a> <button class="file-chip" onclick="uploadQuote('${lid}')">↻</button>`
-            : `<button class="file-chip" onclick="uploadQuote('${lid}')">📎 Attach</button>`}
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap;">
+            ${hasFile
+              ? `<a href="/api/leads/${lid}/quotation-file" target="_blank" class="file-chip has-file" style="padding:2px 7px;font-size:0.69rem;">📄 PDF</a><button class="file-chip" onclick="uploadQuote('${lid}', true)" style="padding:2px 6px;font-size:0.69rem;" title="Upload Revised Quotation (R1/R2...)">🔄</button>`
+              : `<button class="file-chip" onclick="uploadQuote('${lid}')" style="padding:2px 7px;font-size:0.69rem;">📎 PDF</button>`}
+            ${l['Quotation Word File']
+            ? `<a href="/api/leads/${lid}/quotation-word" class="file-chip" style="border-color:rgba(59,130,246,0.4);color:var(--blue);padding:2px 7px;font-size:0.69rem;" title="Download Editable Word File: ${l['Quotation Word File Name']||'Quotation.docx'}">📝 Word</a><button class="file-chip" onclick="uploadQuoteWord('${lid}')" style="padding:2px 5px;font-size:0.69rem;" title="Replace Word File">↻</button>`
+            : `<button class="file-chip" onclick="uploadQuoteWord('${lid}')" style="padding:2px 7px;font-size:0.69rem;" title="Upload Editable Word (.doc/.docx) File">+ Word</button>`}
+          </div>
         </td>
         <td><button class="val-edit-btn" onclick="editVal('${lid}','Quotation Shared Value',${qVal})">${qVal ? fmtINR(qVal) : '<span style="color:var(--txt3);font-weight:400">+ Set Quote</span>'} ✎</button></td>
-        <td><button class="val-edit-btn" style="color:${oVal?'var(--green)':'var(--txt)'}" onclick="editVal('${lid}','Order Value',${oVal})">${oVal ? fmtINR(oVal) : '<span style="color:var(--txt3);font-weight:400">+ Set Order</span>'} ✎</button></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button class="val-edit-btn" style="color:${oVal?'var(--green)':'var(--txt)'}" onclick="editVal('${lid}','Order Value',${oVal})" title="Manually edit Order Received Value">${oVal ? fmtINR(oVal) : '<span style="color:var(--txt3);font-weight:400">+ Set Order</span>'} ✎</button>
+            ${l['Supply PO File']
+              ? `<a href="/api/leads/${lid}/po-file/supply" target="_blank" class="file-chip has-file" style="font-size:0.66rem;padding:2px 6px;" title="View Uploaded PO">📄 PO</a>`
+              : `<button type="button" class="file-chip" style="font-size:0.66rem;padding:2px 6px;" onclick="uploadPoQuick('${lid}')" title="Upload PO PDF/File">📎 PO</button>`}
+          </div>
+        </td>
         <td>
           ${l['Workflow Stage']
             ? `<select class="inline-status-sel" onchange="updateStage('${lid}', this.value)" style="border-color:rgba(16,185,129,0.45);color:var(--green);">
@@ -630,10 +709,18 @@ function renderTable() {
         <td style="color:var(--txt2)">${l['Contact Person'] || dash}</td>
         <td><span style="color:var(--txt2);font-size:.74rem">${l['Lead Source'] || dash}</span></td>
         <td>${l['Lead Owner'] || dash}</td>
-        <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${l['Quotation No'] || dash}</td>
-        <td style="font-family:var(--mono);font-size:.72rem">${l['Quotation Date'] || dash}</td>
-        <td style="font-family:var(--mono);font-size:.72rem">${l['PO Date'] || dash}</td>
-        <td style="color:var(--txt3);max-width:180px;overflow:hidden;text-overflow:ellipsis">${l.Remarks || dash}</td>
+        <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${(() => {
+    const qn = l['Quotation No'] || '';
+    const rev = l['Quotation Revision'] || ((qn.match(/(?:^|[-_\s])(R\d+)(?:[-_\s]|$)/i) || [])[1] || '').toUpperCase();
+    const revBadge = rev ? ` <span style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);padding:1px 5px;border-radius:4px;font-size:0.64rem;font-weight:800;">🔄 ${rev}</span>` : '';
+    if (hasFile && qn) return `<a href="/api/leads/${lid}/quotation-file" target="_blank" style="color:var(--blue);font-weight:700;text-decoration:underline;" title="Click to open Quotation PDF">${qn}</a>${revBadge}`;
+    if (hasFile) return `<a href="/api/leads/${lid}/quotation-file" target="_blank" style="color:var(--blue);font-weight:700;text-decoration:underline;" title="Click to open Quotation PDF">View PDF</a>${revBadge}`;
+    return (qn || dash) + revBadge;
+  })()}</td>
+        <td style="font-family:var(--mono);font-size:.72rem">${l['Quotation Date'] ? fmtDateLabel(l['Quotation Date']) : dash}</td>
+        <td style="font-family:var(--mono);font-size:.72rem">${l['PO Date'] ? fmtDateLabel(l['PO Date']) : dash}</td>
+        <td style="color:var(--txt3);max-width:210px;overflow:hidden;text-overflow:ellipsis">${l['Attachment File'] ? `<a href="/api/leads/${lid}/attachment" target="_blank" style="margin-right:5px;text-decoration:none;" title="${l['Attachment File Name']||'View Attached Image/File'}">🖼️</a>` : ''}${l.Remarks || dash}</td>
+        <td style="text-align:center;"><button type="button" onclick="deleteSingleLead('${lid}', '${(l['Company Name']||'').replace(/'/g, "\\'")}')" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);border-radius:5px;cursor:pointer;font-size:0.75rem;padding:2px 7px;" title="Delete this lead">🗑️</button></td>
       </tr>
     `;
   }).join('');
@@ -742,6 +829,61 @@ async function runBulkStatusUpdate() {
   }
 }
 
+
+function uploadPoQuick(lid) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.pdf,.png,.jpg,.jpeg,.doc,.docx';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const poNo = prompt('Enter PO Number (optional):', '') || '';
+    const poValStr = prompt('Enter PO / Order Received Value (₹, optional):', '') || '';
+    const poVal = Number(poValStr.replace(/[^0-9.]/g, '')) || 0;
+    const r = new FileReader();
+    r.onload = async () => {
+      const res = await fetch(`${MALGUDI.API}/leads/${lid}/assign-project?year=${encodeURIComponent(activeFY)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          poType: 'combined',
+          supplyPoNo: poNo,
+          supplyPoValue: poVal,
+          supplyPoFileName: f.name,
+          supplyPoDataUrl: r.result,
+          workflowStage: 'Assigned to Project'
+        })
+      });
+      if (res.ok) { await loadData(); }
+    };
+    r.readAsDataURL(f);
+  };
+  inp.click();
+}
+
+
+function uploadQuoteWord(lid) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.doc,.docx';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = async () => {
+      const res = await fetch(`${MALGUDI.API}/leads/${lid}/quotation-word?year=${encodeURIComponent(activeFY)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileName: f.name, dataUrl: r.result })
+      });
+      if (res.ok) { await loadData(); }
+      else alert('Word upload failed');
+    };
+    r.readAsDataURL(f);
+  };
+  inp.click();
+}
+
 function changePage(d) {
   page = Math.max(0, Math.min(page + d, Math.ceil(filtered.length / PAGE_SZ) - 1));
   renderTable();
@@ -777,7 +919,11 @@ async function updateStage(lid, stage) {
   await loadData();
 }
 
-function uploadQuote(lid) {
+function uploadQuote(lid, isExisting = false) {
+  let isRevision = false;
+  if (isExisting) {
+    isRevision = confirm('Is this a REVISED Quotation (R1 / R2...)?\n\n• Click OK for Revised Quotation (keeps status QUOTATION SHARED & marks Revision)\n• Click Cancel to replace without revision tag');
+  }
   const inp = document.createElement('input');
   inp.type = 'file';
   inp.accept = '.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg';
@@ -789,7 +935,7 @@ function uploadQuote(lid) {
       await fetch(`${MALGUDI.API}/leads/${lid}/quotation-file?year=${encodeURIComponent(activeFY)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: f.name, dataUrl: r.result })
+        body: JSON.stringify({ fileName: f.name, dataUrl: r.result, isRevision })
       });
       await loadData();
     };
@@ -807,6 +953,14 @@ function exportCsv() {
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   a.download = `Lead_Register_${activeFY}_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
+}
+
+function openRegisterAddRfq(defaultTab = 'sheet') {
+  openStaffAddRfqModal({
+    fy: activeFY,
+    defaultTab: defaultTab || 'sheet',
+    onSaved: () => loadData()
+  });
 }
 
 async function loadData() {
@@ -1033,6 +1187,24 @@ function submitExcelUpload() {
   reader.readAsDataURL(file);
 }
 refreshLastImportStatus();
+</script>
+
+<script>
+function openEditRfqModal(encodedId) {
+  const id = decodeURIComponent(encodedId);
+  const lead = (allLeads || []).find(l => (l.id || (l.FY + '_' + l.Sr)) === id);
+  if (!lead) return;
+  openStaffEditRfqModal(lead, {
+    fy: activeFY,
+    onSaved: () => loadData()
+  });
+}
+function quickPrintLeadRfq(encodedId) {
+  const id = decodeURIComponent(encodedId);
+  const lead = (allLeads || []).find(l => (l.id || (l.FY + '_' + l.Sr)) === id);
+  if (lead) printSavedLeadRfqPdf(lead, true);
+}
+function closeEditRfqModal() { closeStaffAddRfqModal(); }
 </script>
 </body>
 </html>

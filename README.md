@@ -1,160 +1,333 @@
-# Malgudi Cranes & Equipments Pvt. Ltd. — Website & BI Hub
+# 🏗️ Malgudi Cranes & Equipments Pvt. Ltd.
+### Website · RFQ Portal · BI Hub · Lead Management System
 
-Official customer-facing website, technical RFQ portal, and internal Business Intelligence (BI) & Lead Management Hub for **Malgudi Cranes & Equipments Pvt. Ltd.** (Bhosari, Pune).
-
----
-
-## 1. Key Features
-
-### Public Website (`frontend/index.html`)
-- **Product Showcase**: Double Girder EOT, Single Girder EOT, Gantry/Semi-Gantry, Jib Cranes, and Electric Wire Rope & Chain Hoists.
-- **Technical RFQ Forms**: Equipment-specific inquiry forms that automatically:
-  - Email `sales@malgudicranes.com` + send an instant acknowledgment email to the customer via **Hostinger SMTP** (`nodemailer`).
-  - Log to `RFQ.xlsx` and queue into the **Sales Incoming RFQ Inbox** (`incoming_rfqs.json`).
-  - Provide 1-click **Confirm on WhatsApp** (`+91 89569 47817`).
-- **Mr. Crane Interactive Mascot**: Appears on scroll/interaction on a rotating branded stage, switches gesture on hover, and opens a smart product/RFQ chatbot.
-
-### Internal BI Hub & Lead Management
-- **Left Sidebar Navigation (`frontend/shared/nav.js`)**: Role-based access across `Home`, `Lead Tracker`, `Lead Register`, `Sales`, `Projects`, `Services`, `Design`, and `Accounts`.
-- **Lead Tracker (`frontend/leads.html`)**:
-  - KPI postcards, interactive Chart.js analytics (with Compact / Standard / Large size switcher), and FY switcher (`2025-2026`, `2026-2027`).
-  - **JSON Database (`backend/data/lead_tracker_db.json`)**: Reads `Lead Tracker.xlsx` read-only without ever modifying or locking the original Excel file.
-  - **Incoming RFQ Sales Popup**: Alerts Sales when new RFQs arrive from the website or team owners (`Lead shared by <Owner>`), with 1-click **Move to Lead Tracker (as NEW)**.
-  - **Pending Quotations Center**: Generates pending quotation lists for **WhatsApp**, **Email**, and **CSV export**, plus cross-checks/merges `RFQ.xlsx`.
-  - **Floating `❓ Help Me` Guide**: Step-by-step user guide popup.
-- **Full-Screen Lead Register (`frontend/lead-register.html`)**:
-  - Dedicated full-screen register with 7 interactive KPI postcards, search, date range, FY, status, source, owner, quotation file filter, and sorting (`Newest / High Sr` default).
-  - **Inline Updates**: Change `Inquiry Status`, attach/view Quotation PDFs (`backend/data/quotations/`), edit `Quotation Shared Value` & `Order Value (Received)`.
-  - **1-Click Call & WhatsApp**: `📞` (`tel:+91...`) and `💬 WA` button (sends full Malgudi company profile & catalog link on WhatsApp and automatically updates status to `WHATSAPP`).
-  - **Excel / CSV Import (IndiaMART / TradeIndia)**: Includes live **Excel Header Check & Column Mapping**, Lead Source/Owner/Status defaults, 12-digit `91...` phone normalization, duplicate skipping, and **1-Click Undo Last Import**.
-  - **Bulk Actions & Delete**: Select rows (or use active filters) to bulk update status or delete fake/irrelevant leads.
-- **Order-to-Project-Design-Service Handoff**:
-  - Assign confirmed (`WIN`) orders to Project Team with Combined or Separate **Supply PO** & **Installation PO** uploads (`backend/data/pos/`).
-  - Progress through `Assigned to Project` → `Assigned to Design` → `Assigned to Service` → `Dispatched & Billed`.
-  - **Design Team Isolation (`GET /api/design/handoffs`)**: Shares Technical Sheet & Engineering Specs only — PO values, PO files, and Quotations are stripped out.
+> **Malgudi Cranes & Equipments Pvt. Ltd.** — Bhosari, Pune, Maharashtra  
+> An all-in-one platform: public product website, smart RFQ portal, internal business intelligence dashboard, and full-lifecycle lead management.
 
 ---
 
-## 2. Technology Stack
+## 📋 Table of Contents
 
-- **Backend**: Node.js, Express (`^4.18.2`), `cors`, `dotenv`, `nodemailer` (`^10.6.1`), `xlsx` (`^0.18.5`)
-- **Frontend**: Vanilla HTML5, CSS3, JavaScript (ES6+), Chart.js `4.4.1`, SheetJS (`xlsx`), Tesseract.js (OCR screenshot RFQ intake)
-- **Storage**: JSON DB (`backend/data/lead_tracker_db.json`, `incoming_rfqs.json`) + local document folders (`backend/data/quotations/`, `backend/data/pos/`) + read-only Excel import (`Lead Tracker.xlsx`)
+1. [What This Project Does](#-what-this-project-does)
+2. [Technology Stack](#-technology-stack)
+3. [Folder Structure](#-folder-structure)
+4. [Local Setup & Running](#-local-setup--running)
+5. [Staff Accounts & Login](#-staff-accounts--email-otp-login)
+6. [API Reference](#-api-reference)
+7. [Key Features Deep Dive](#-key-features-deep-dive)
+8. [Hosting & Deployment](#-hosting--deployment)
+9. [Data & Security Rules](#-data--security-rules)
 
 ---
 
-## 3. Folder Structure
+## 🎯 What This Project Does
 
-```text
+| Module | Who Uses It | What It Does |
+|--------|------------|--------------|
+| **Public Website** | Customers | Product showcase, RFQ inquiry forms, company info |
+| **Lead Tracker** | Sales / Manager | Analytics dashboard, KPIs, Chart.js graphs, incoming RFQ inbox |
+| **Lead Register** | Sales Team | Full CRUD lead management, quotation upload, status tracking |
+| **Projects** | Project Team | Order-to-project handoff, PO management |
+| **Design** | Design Team | Tech sheet access only (PO & financial data stripped) |
+| **Services / Accounts** | Respective Teams | Service records, financial accounts |
+
+---
+
+## 🛠️ Technology Stack
+
+### Backend
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `node.js` | ≥ 16 | Runtime |
+| `express` | ^4.18.2 | HTTP server & REST API |
+| `xlsx` | ^0.18.5 | Read/write Excel files |
+| `nodemailer` | ^10.6.1 | SMTP email (Hostinger) |
+| `pdfkit` | ^0.21.0 | Generate letterheaded RFQ PDFs |
+| `pdf-parse` | ^2.4.5 | Extract text/metadata from uploaded quotation PDFs |
+| `dotenv` | ^18.0.10 | Environment variable management |
+| `cors` | ^2.8.5 | Cross-origin resource sharing |
+
+### Frontend
+| Technology | Purpose |
+|-----------|---------|
+| **Vanilla HTML5 / CSS3 / ES6+** | Zero framework — fast, lightweight |
+| **Chart.js 4.4.1** | Interactive analytics charts |
+| **SheetJS (xlsx)** | Client-side Excel import & parsing |
+| **Tesseract.js** | OCR — scan RFQ screenshots to extract data |
+
+### Storage
+| File / Folder | What's Stored |
+|--------------|--------------|
+| `lead_tracker_db.json` | All leads (never modifies the Excel file) |
+| `incoming_rfqs.json` | Queued website RFQs waiting for Sales review |
+| `Lead Tracker.xlsx` | Read-only legacy Excel (source-of-truth import only) |
+| `backend/data/quotations/` | Uploaded quotation PDFs |
+| `backend/data/pos/` | Supply & Installation PO files |
+
+---
+
+## 📁 Folder Structure
+
+```
 malgudi-hub/
-├── README.md
+│
+├── README.md                    ← You are here
+├── GUIDEBOOK.md                 ← Beginner → Advanced code guide
 ├── .gitignore
+├── package.json
+├── start.bat                    ← Quick-start script (Windows)
+├── start-malgudi-hub.bat        ← Starts server + Cloudflare Tunnel
+│
 ├── backend/
+│   ├── server.js                ← 🧠 Main Express server + all API routes
+│   ├── leadDb.js                ← 🗃️  JSON Lead DB engine (CRUD, import, PO handoffs)
+│   ├── leadSync.js              ← 🔄 Excel helpers, RFQ parsing, WhatsApp reminders
+│   ├── notifier.js              ← 📧 SMTP email alerts + 6-digit OTP engine
+│   ├── rfqPdf.js                ← 🖨️  PDFKit letterheaded RFQ PDF generator
 │   ├── package.json
-│   ├── .env                 # SMTP credentials (ignored by git — create locally)
-│   ├── server.js            # Express API & static frontend server
-│   ├── leadDb.js            # JSON Lead Tracker DB, Excel import/undo, PO handoffs
-│   ├── leadSync.js          # Read-only Excel helpers & WhatsApp reminder builders
-│   ├── notifier.js          # Hostinger SMTP RFQ emails & 6-digit Email OTP
+│   ├── .env                     ← 🔒 SMTP credentials (NEVER commit this)
+│   ├── .env.example             ← Template for .env
 │   └── data/
-│       ├── Lead Tracker.xlsx
-│       ├── lead_tracker_db.json
-│       ├── incoming_rfqs.json
-│       ├── quotations/      # Uploaded quotation PDFs/docs
-│       └── pos/             # Uploaded Supply & Installation PO files
+│       ├── Lead Tracker.xlsx    ← Source Excel (read-only)
+│       ├── lead_tracker_db.json ← Live JSON database
+│       ├── incoming_rfqs.json   ← Website RFQ inbox queue
+│       ├── RFQ.xlsx             ← Raw RFQ register
+│       ├── RFQ_Standardized.xlsx
+│       ├── quotations/          ← Uploaded quotation PDFs/docs
+│       └── pos/                 ← Supply & Installation PO files
+│
 └── frontend/
-    ├── index.html           # Public website + Customer portal + Mr. Crane
-    ├── login.html           # Staff login (Username / Email + Free Email OTP)
-    ├── leads.html           # Lead Tracker analytics & management
-    ├── lead-register.html   # Full-screen Lead Register & KPI postcards
-    ├── sales.html / projects.html / services.html / design.html / accounts.html
+    ├── index.html               ← 🌐 Public website + RFQ forms + Mr. Crane mascot
+    ├── login.html               ← 🔑 Staff login (password or Email OTP)
+    ├── leads.html               ← 📊 Lead Tracker analytics dashboard
+    ├── lead-register.html       ← 📋 Full-screen Lead Register (CRUD)
+    ├── sales.html               ← 💰 Sales analytics
+    ├── projects.html            ← 🏗️  Project management
+    ├── services.html            ← 🔧 Services register
+    ├── design.html              ← 📐 Design handoffs (filtered view)
+    ├── accounts.html            ← 🧾 Accounts module
     └── shared/
-        ├── nav.js           # Auth, role permissions, left sidebar, Sign In modal
-        ├── style.css        # Core theme & left sidebar styles
-        ├── home.css / home.js
-        └── mr_crane.png / mr_crane_hover.png
+        ├── nav.js               ← ⚙️  MASTER: Auth, sidebar, ALL modals & RFQ forms
+        ├── style.css            ← 🎨 Global theme, sidebar, RFQ, modal styles
+        ├── home.js              ← 🏠 Homepage animations, hoist carousel
+        ├── home.css             ← 🎨 Homepage-specific styles
+        ├── mr_crane.png         ← 🤖 Mascot idle image
+        ├── mr_crane_hover.png   ← 🤖 Mascot hover gesture
+        ├── malgudi_logo.jpg     ← 🏷️  Company logo (used in PDF letterhead)
+        ├── jib_crane.jpg
+        ├── kbk_crane.jpg
+        ├── rfq_*.jpg/png        ← Product images for RFQ slider
+        ├── hoists/              ← Hoist product images
+        └── clients/             ← Client logos (Atlas Copco, Cummins, etc.)
 ```
 
 ---
 
-## 4. Local Setup & Running
+## ⚙️ Local Setup & Running
 
-1. **Install dependencies**:
-   ```bash
-   cd backend
-   npm install
-   ```
+### Step 1 — Install Node.js
+Download from [nodejs.org](https://nodejs.org/) (v16+ or v18 LTS recommended).
 
-2. **Create `backend/.env`** (for Hostinger SMTP & Free Email OTP):
-   ```env
-   SMTP_HOST=smtp.hostinger.com
-   SMTP_PORT=465
-   SMTP_USER=sales@malgudicranes.com
-   SMTP_PASS=YOUR_HOSTINGER_EMAIL_PASSWORD
-   SMTP_FROM="Malgudi Cranes & Equipments" <sales@malgudicranes.com>
-   SALES_NOTIFY_EMAIL=sales@malgudicranes.com
-   PUBLIC_URL=https://malgudicranes.com
-   ```
+### Step 2 — Install Dependencies
+```bash
+cd malgudi-hub/backend
+npm install
+```
 
-3. **Start the server**:
-   ```bash
-   npm start
-   ```
-   Open **http://localhost:3000** in your browser.
+### Step 3 — Create Your `.env` File
+Copy `.env.example` to `.env` and fill in your Hostinger SMTP credentials:
+```env
+SMTP_HOST=smtp.hostinger.com
+SMTP_PORT=465
+SMTP_USER=sales@malgudicranes.com
+SMTP_PASS=YOUR_HOSTINGER_EMAIL_PASSWORD
+SMTP_FROM="Malgudi Cranes & Equipments" <sales@malgudicranes.com>
+SALES_NOTIFY_EMAIL=sales@malgudicranes.com
+PUBLIC_URL=https://malgudicranes.com
+```
 
----
+> **Without `.env`**, the server still runs — RFQ emails simply won't send (everything else works).
 
-## 5. Staff Accounts & Email OTP Login
+### Step 4 — Start the Server
+```bash
+# From backend/ folder:
+node server.js
 
-Staff can sign in using **Username or Email + Password**, OR click **`📧 Sign In with Free Email OTP`** to receive a 6-digit verification code via Hostinger SMTP.
+# Or from project root:
+npm start
+```
 
-| Role | Username | Email ID | Default Password | Auto-Assigned Lead Owner | Accessible Modules |
-|---|---|---|---|---|---|
-| Admin | `admin` | `admin@malgudicranes.com` | `admin123` | `SALES` | All Modules |
-| Sales & Marketing | `sales` | `sales@malgudicranes.com` | `sales123` | `SALES` | Home, Lead Tracker, Lead Register, Sales |
-| Marketing & Sales 1 | `sales_1` | `sales1@malgudicranes.com` | `sales1@123` | `SALES_1` | Home, Lead Register |
-| Marketing & Sales 2 | `sales_2` | `sales2@malgudicranes.com` | `sales2@123` | `SALES_2` | Home, Lead Register |
-| Marketing | `marketing` | `marketing@malgudicranes.com` | `marketing123` | `SALES` | Home, Lead Tracker, Lead Register |
-| Manager | `manager` | `manager@malgudicranes.com` | `manager456` | `SALES` | Home, Lead Tracker, Lead Register, Sales, Projects |
-| Projects | `projects` | — | `projects123` | — | Home, Projects |
-| Services | `services` | — | `services123` | — | Home, Services |
-| Design | `design` | — | `design123` | — | Home, Design |
-| Accounts | `accounts` | — | `accounts789` | — | Home, Accounts |
+### Step 5 — Open in Browser
+```
+http://localhost:3000
+```
 
-> **Security Note**: Demo credential quick-fill pills and pre-filled inputs have been removed from both `login.html` and the `Sign In` modal in `nav.js`. Before deploying publicly on a custom domain, change default passwords in `frontend/shared/nav.js`.
+### Quick Start (Windows)
+Just double-click **`start.bat`** in the project root — it handles everything automatically.
 
 ---
 
-## 6. Key API Endpoints
+## 👥 Staff Accounts & Email OTP Login
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/api/leads?year=2026-2027` | Fetch leads from `lead_tracker_db.json` |
-| `POST` | `/api/leads` | Add a new lead directly to JSON DB |
-| `PATCH` | `/api/leads/:idOrSr` | Update lead status, values, or fields |
-| `DELETE` | `/api/leads/:idOrSr` | Delete a single lead |
-| `PATCH` | `/api/leads/bulk-update` | Bulk update status across selected/filtered leads |
-| `POST` | `/api/leads/bulk-delete` | Bulk delete selected/filtered leads |
-| `GET` | `/api/leads/company-lookup?q=...` | Autocomplete past companies across all FYs |
-| `POST` | `/api/leads/import-excel` | Import IndiaMART/TradeIndia Excel/CSV with `columnMap` |
-| `POST` | `/api/leads/import-excel/undo` | Undo the last Excel import batch |
-| `POST` | `/api/leads/import-rfq` | Cross-check & merge `RFQ.xlsx` into JSON DB |
-| `POST` / `GET` | `/api/leads/:idOrSr/quotation-file` | Upload / view quotation PDF/doc |
-| `POST` | `/api/leads/:idOrSr/assign-project` | Upload Supply/Install PO & assign to Project Team |
-| `PATCH` | `/api/leads/:idOrSr/workflow` | Advance stage (`Project` → `Design` → `Service` → `Dispatched & Billed`) |
-| `GET` | `/api/design/handoffs` | Tech-only feed for Design Team (no PO/Quotation data) |
-| `GET` | `/api/erp/leads` | Structured JSON feed with quotation file URLs for ERP |
-| `GET` / `POST` | `/api/rfqs/pending` | Incoming RFQ Sales popup inbox |
-| `POST` | `/api/auth/send-otp` & `/api/auth/verify-otp` | Free 6-digit Email OTP via Hostinger SMTP |
+Staff log in at `/login.html` using **Username + Password** OR the **📧 Free Email OTP** button.
+
+| Role | Username | Email | Default Password | Modules Accessible |
+|------|----------|-------|------------------|--------------------|
+| **Admin** | `admin` | `admin@malgudicranes.com` | `admin123` | All Modules |
+| **Sales & Marketing** | `sales` | `sales@malgudicranes.com` | `sales123` | Home, Leads, Lead Register, Sales |
+| **Marketing 1** | `sales_1` | `sales1@malgudicranes.com` | `sales1@123` | Home, Lead Register |
+| **Marketing 2** | `sales_2` | `sales2@malgudicranes.com` | `sales2@123` | Home, Lead Register |
+| **Marketing** | `marketing` | `marketing@malgudicranes.com` | `marketing123` | Home, Leads, Lead Register |
+| **Manager** | `manager` | `manager@malgudicranes.com` | `manager456` | Home, Leads, Lead Register, Sales, Projects |
+| **Projects** | `projects` | — | `projects123` | Home, Projects |
+| **Services** | `services` | — | `services123` | Home, Services |
+| **Design** | `design` | — | `design123` | Home, Design |
+| **Accounts** | `accounts` | — | `accounts789` | Home, Accounts |
+
+> ⚠️ **Change default passwords before public deployment.** Credentials are defined in `frontend/shared/nav.js`.
 
 ---
 
-## 7. Hosting & Deployment Checklist
+## 🔌 API Reference
 
-1. **Keep the GitHub repository (`HR014/BI-Hub`) Private** (since `lead_tracker_db.json`, `quotations/`, and `pos/` hold customer contact and PO data).
-2. **Never commit `backend/.env`** (already excluded in `.gitignore`).
-3. **Free Hosting Options**:
-   - **Option A — Cloudflare Tunnel (Active for Live Malgudi Data)**:
-     - Double-click `start-malgudi-hub.bat` (starts `node server.js` on port `3000` + `cloudflared tunnel --protocol http2 --url http://localhost:3000`) for instant free HTTPS access with zero data loss and zero sleep timeouts.
-     - For permanent domain binding (`https://malgudicranes.com`), map `malgudicranes.com` and `www.malgudicranes.com` in Cloudflare Zero Trust Tunnels to `http://localhost:3000` (`trust proxy` is enabled in `backend/server.js`).
-   - **Option B — Render.com (Free Web Service / Interview Demo)**: Root Directory `backend`, Build `npm install`, Start `npm start`, and add the `.env` variables in Render's Environment settings. *(Note: Render Free uses an ephemeral filesystem, so connect a free cloud DB such as MongoDB Atlas / Supabase / PostgreSQL if editing leads in the cloud.)*
+### Leads (CRUD)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/leads?year=2026-2027` | Fetch all leads for a financial year |
+| `POST` | `/api/leads` | Add a new lead |
+| `PATCH` | `/api/leads/:id` | Update lead (status, values, fields) |
+| `DELETE` | `/api/leads/:id` | Delete a single lead |
+| `PATCH` | `/api/leads/bulk-update` | Bulk status update |
+| `POST` | `/api/leads/bulk-delete` | Bulk delete |
+| `GET` | `/api/leads/company-lookup?q=...` | Autocomplete company names |
+
+### File Management
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/leads/:id/quotation-file` | Upload quotation PDF/doc |
+| `GET` | `/api/leads/:id/quotation-file` | Download/view quotation |
+| `POST` | `/api/leads/:id/assign-project` | Upload PO & assign to Project Team |
+| `PATCH` | `/api/leads/:id/workflow` | Advance stage (Project→Design→Service→Dispatched) |
+
+### Import & Sync
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/leads/import-excel` | Import IndiaMART/TradeIndia Excel with column mapping |
+| `POST` | `/api/leads/import-excel/undo` | Undo last Excel import batch |
+| `POST` | `/api/leads/import-rfq` | Cross-check & merge RFQ.xlsx into JSON DB |
+
+### RFQ & PDF
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` / `POST` | `/api/rfqs/pending` | Incoming RFQ Sales inbox |
+| `POST` | `/api/rfq/pdf` | Generate letterheaded RFQ PDF (download/print) |
+
+### Auth & Notifications
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/auth/send-otp` | Send 6-digit OTP to email |
+| `POST` | `/api/auth/verify-otp` | Verify OTP code |
+
+### Data Feeds
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/design/handoffs` | Tech-only feed for Design Team (no PO/financial data) |
+| `GET` | `/api/erp/leads` | Structured JSON with quotation URLs for ERP integration |
+
+---
+
+## 🌟 Key Features Deep Dive
+
+### 🌐 Public Website (`index.html`)
+- Product cards for all crane types: **Double Girder EOT, Single Girder EOT, Gantry, Jib Crane, KBK/LCS, Monorail, Hoists**
+- Each card opens a fully customized **RFQ modal** with product image slider, tabs, and auto-date
+- **Customer Scope / Vendor Scope** toggles on every RFQ line item
+- Filled RFQ generates a **letterheaded PDF** you can download or print — no Excel needed
+- **State Autocomplete**: 40 Indian states + UTs, with fuzzy/alias matching (e.g. "mh" → Maharashtra)
+- **Mr. Crane Mascot**: Animated 3D mascot with hover gesture change + product chatbot
+
+### 📊 Lead Tracker (`leads.html`)
+- KPI postcards: Total Enquiries, Quotation Rate, Win Rate, Order Value, etc.
+- **Chart.js** interactive graphs with Compact/Standard/Large size switcher
+- Financial Year switcher (e.g. 2025-2026, 2026-2027)
+- **Incoming RFQ Sales Popup**: Auto-alerts Sales team when new website RFQs arrive
+- **Pending Quotation Center**: WhatsApp + Email + CSV export for follow-ups
+
+### 📋 Lead Register (`lead-register.html`)
+- 7 KPI postcards, search, filter by date range / FY / status / source / owner
+- Inline edits: status, quotation value, order value
+- 📞 **Call** + 💬 **WhatsApp** buttons on each row (sends company profile automatically)
+- 🖨️ **Print RFQ** button on every saved lead row
+- **Excel Import** (IndiaMART / TradeIndia) with header detection & 1-click Undo
+- **Bulk Select**: Update status or delete multiple leads at once
+
+### 🖨️ RFQ PDF (`rfqPdf.js`)
+- 1-page A4 PDF with Malgudi letterhead (logo + company header)
+- Product image auto-selected based on equipment type
+- Technical spec table, scope table (Customer / Vendor), and terms footer
+- Works for **both new** (from modal) **and saved** (from Lead Register row) leads
+
+### 🔄 Order Workflow
+```
+NEW → QUOTATION REQ. → QUOTATION SHARED → WIN
+  ↓ (on WIN)
+Assign to Project (upload Supply PO + Installation PO)
+  ↓
+Assigned to Design (Tech Sheet only — no PO values)
+  ↓
+Assigned to Service
+  ↓
+Dispatched & Billed
+```
+
+---
+
+## 🚀 Hosting & Deployment
+
+### Option A — Cloudflare Tunnel *(Recommended for Live Data)*
+1. Double-click **`start-malgudi-hub.bat`**
+2. Starts `node server.js` on port `3000` + `cloudflared tunnel --url http://localhost:3000`
+3. For permanent domain: map `malgudicranes.com` in Cloudflare Zero Trust → `http://localhost:3000`
+4. No data loss, no sleep timeouts, zero cost
+
+### Option B — Render.com *(For Demos / Cloud Hosting)*
+| Setting | Value |
+|---------|-------|
+| Root Directory | `backend` |
+| Build Command | `npm install` |
+| Start Command | `npm start` |
+| Environment | Add all `.env` variables in Render dashboard |
+
+> ⚠️ Render Free uses ephemeral storage — connect MongoDB Atlas / Supabase / PostgreSQL for persistent leads in the cloud.
+
+---
+
+## 🔒 Data & Security Rules
+
+| Rule | Details |
+|------|---------|
+| **Never modify `Lead Tracker.xlsx` directly** | The app reads it once for import; all live data lives in `lead_tracker_db.json` |
+| **Never commit `.env`** | Already in `.gitignore`; hold SMTP credentials |
+| **Keep the repo private** | `lead_tracker_db.json`, `quotations/`, and `pos/` contain customer data |
+| **Change default passwords** | Before any public deployment, update credentials in `nav.js` |
+| **Design Team isolation** | `/api/design/handoffs` strips PO files, PO values, and quotation data — Design sees specs only |
+
+---
+
+## 📞 Contact
+
+**Malgudi Cranes & Equipments Pvt. Ltd.**  
+📍 Bhosari, Pune, Maharashtra — 411039  
+📧 sales@malgudicranes.com  
+📱 +91 89569 47817  
+🌐 [malgudicranes.com](https://malgudicranes.com)
+
+---
+
+*Last updated: November 2026 · v2.0*

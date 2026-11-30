@@ -1,63 +1,1278 @@
-# 📖 Malgudi BI Hub: The Detailed Guidebook
+# 📚 Malgudi Hub — Developer Guidebook
+### From Zero to Full-Stack: Beginner → Advanced Code Walkthrough
 
-## 🏛️ System Architecture
+> This guide teaches you exactly how the Malgudi Cranes BI Hub works — from first principles to advanced patterns. Useful for onboarding, interview prep, and deep understanding of real-world full-stack JavaScript.
 
-The Malgudi BI Hub follows a "Local-First" architecture. Unlike traditional BI tools that require cloud databases, this system uses your existing Excel workflow as the "database."
+---
 
-### 1. The Data Layer (`backend/data/`)
-The backend monitors the `data` folder for specific filenames like `Lead Tracker.xlsx` and `Sales.xlsx`. 
-*   **Logic:** When an API request comes in, the server opens the file, reads the relevant tab (Financial Year), and converts the rows into JSON objects.
-*   **Normalization:** Since different people might name columns differently (e.g., "Sr No" vs "S.No"), the `normalizeLeadRow` function in `server.js` acts as a translator to ensure the dashboard always understands the data.
+## 📋 Table of Contents
 
-### 2. The Logic Layer (`backend/server.js`)
-The server handles:
-*   **FY Calculation:** `getCurrentFY()` determines the current period (April to March).
-*   **Fuzzy Matching:** If you name a sheet `2025-2026` but the code expects `2025 - 2026`, the server strips spaces and dashes to find the best match.
-*   **Aggregation:** When `year=all` is requested, the server loops through every sheet in the workbook and combines those that look like Financial Years into a single master list.
-*   **YoY Growth:** The API automatically calculates Year-over-Year growth by fetching the previous year's data and applying the same filters for a direct comparison.
-*   **Filtering:** The server does the heavy lifting of filtering data by state, owner, or status before sending it to your browser.
+**PART 1 — FOUNDATIONS (Beginner)**
+1. [How a Web Server Works](#1-how-a-web-server-works)
+2. [Project Boot Sequence](#2-project-boot-sequence)
+3. [How the Frontend Loads](#3-how-the-frontend-loads)
+4. [Understanding `nav.js` — The Master Brain](#4-understanding-navjs--the-master-brain)
+5. [How the JSON Database Works](#5-how-the-json-database-works)
 
-### 3. The Presentation Layer (`frontend/`)
-*   **`nav.js`:** The brain of the frontend. It handles security, shared chart configurations, and global data fetching.
-*   **`fetchData()`:** This function is centralized. It can talk to either the local Node server or directly to Google Sheets if configured.
+**PART 2 — CORE FEATURES (Intermediate)**
+6. [How an RFQ Form Works End-to-End](#6-how-an-rfq-form-works-end-to-end)
+7. [Authentication & Role-Based Access](#7-authentication--role-based-access)
+8. [Lead CRUD — Add, Edit, Delete](#8-lead-crud--add-edit-delete)
+9. [File Uploads — Quotations & POs](#9-file-uploads--quotations--pos)
+10. [Excel Import with Column Mapping](#10-excel-import-with-column-mapping)
 
-## 📅 Financial Year (FY) Logic
+**PART 3 — ADVANCED PATTERNS (Advanced)**
+11. [PDF Generation with PDFKit](#11-pdf-generation-with-pdfkit)
+12. [The Order Workflow State Machine](#12-the-order-workflow-state-machine)
+13. [Email OTP Authentication System](#13-email-otp-authentication-system)
+14. [Chart.js Analytics Dashboard](#14-chartjs-analytics-dashboard)
+15. [Cache Busting & Static File Serving](#15-cache-busting--static-file-serving)
 
-The Hub is hardcoded for the **Indian Financial Year (April 1 - March 31)**. 
+**PART 4 — INTERVIEW PREP**
+16. [Core Concepts to Know](#16-core-concepts-to-know)
+17. [Common Interview Questions & Answers](#17-common-interview-questions--answers)
+18. [Design Patterns Used in This Project](#18-design-patterns-used-in-this-project)
+19. [What to Say About This Project in an Interview](#19-what-to-say-about-this-project-in-an-interview)
 
-*   **Current Date:** Feb 2025 -> System defaults to `2024-2025`.
-*   **Current Date:** April 2025 -> System defaults to `2025-2026`.
+---
 
-To support this, your `Lead Tracker.xlsx` should have tabs named exactly as `YYYY-YYYY`.
+# PART 1 — FOUNDATIONS
 
-## 🔧 Troubleshooting Data Loading
+---
 
-If your dashboard shows "Sample Data" instead of "Excel File Live":
+## 1. How a Web Server Works
 
-1.  **Check Headers:** Ensure your Excel headers match one of the aliases in `normalizeLeadRow`. For example, a "Company Name" column is required.
-2.  **Check Empty Rows:** The system filters out rows that don't have a Serial Number, Date, or Company Name.
-3.  **Check Permissions:** Ensure the Excel file isn't "Locked for Editing" by another user on the network.
+### The Big Picture
 
-## 🎨 Customizing the Dashboard
+```
+Browser (Chrome)              Server (Node.js)
+      │                              │
+      │  GET http://localhost:3000   │
+      │ ───────────────────────────► │
+      │                              │  → Looks for index.html
+      │  ◄─────────────────────────  │  → Sends it back
+      │  HTML page loads             │
+      │                              │
+      │  POST /api/leads  {data}     │
+      │ ───────────────────────────► │
+      │                              │  → Saves to JSON file
+      │  ◄─────────────────────────  │  → Returns { success: true }
+      │  Lead appears in list        │
+```
 
-### Adding a User
-Open `frontend/shared/nav.js` and add a new entry to the `USERS` object:
-```javascript
-USERS: { 
-  admin: 'admin123', 
-  new_user: 'password789' 
+### In This Project
+
+The server (`backend/server.js`) does two things:
+1. **Serves static files** (HTML, CSS, JS, images) from the `frontend/` folder
+2. **Handles API routes** (data reads, writes, file uploads, PDF generation)
+
+```js
+// Serve all files from frontend/ folder
+app.use(express.static(path.join(__dirname, '../frontend')));
+
+// Handle API requests
+app.get('/api/leads', (req, res) => { ... });
+app.post('/api/leads', (req, res) => { ... });
+```
+
+> **Key insight**: There is NO separate frontend server. One Node.js server does everything.
+
+---
+
+## 2. Project Boot Sequence
+
+When you run `node server.js`, here's exactly what happens:
+
+```
+1. Node.js starts
+2. require() loads all modules:
+   - express, cors, path, fs, xlsx, dotenv
+   - ./leadDb    → JSON database engine
+   - ./leadSync  → Excel helpers
+   - ./notifier  → SMTP email
+   - ./rfqPdf    → PDF generator
+3. dotenv reads .env → loads SMTP credentials into process.env
+4. Express app is created
+5. Middleware is registered:
+   - cors()              → allows browser requests
+   - express.json()      → parses JSON request bodies
+   - express.static()    → serves frontend files
+6. All API routes are registered (GET/POST/PATCH/DELETE)
+7. app.listen(3000)  → server starts accepting connections
+8. Console: "Server running on port 3000"
+```
+
+**In code** (from `server.js`):
+```js
+require('dotenv').config();                    // Step 3
+const app = express();                          // Step 4
+app.use(cors());                                // Step 5
+app.use(express.json({ limit: '50mb' }));       // Step 5
+app.use(express.static('../frontend'));          // Step 5
+// ... all routes ...                           // Step 6
+app.listen(PORT, () => console.log(...));       // Step 7
+```
+
+---
+
+## 3. How the Frontend Loads
+
+Every HTML page follows this pattern:
+
+```html
+<!-- 1. Load global styles -->
+<link rel="stylesheet" href="shared/style.css?v=20261130i">
+
+<!-- 2. Page content (no inline scripts) -->
+<div id="app">...</div>
+
+<!-- 3. Load the master brain last -->
+<script src="shared/nav.js?v=20261130i"></script>
+```
+
+### Why `?v=20261130i`?
+
+This is a **cache buster**. Browsers cache (save) JS/CSS files to load pages faster. When you update `nav.js`, the browser might still serve the old version from its cache.
+
+Adding `?v=20261130i` (a version string) tricks the browser into treating it as a new file → forces a fresh download.
+
+```
+OLD: shared/nav.js?v=20261130h  → browser uses cached copy
+NEW: shared/nav.js?v=20261130i  → browser downloads fresh copy
+```
+
+> **Interview Q**: *"How do you force browsers to reload updated JS files?"*  
+> **A**: Cache busting via version query strings on the script `src` attribute.
+
+---
+
+## 4. Understanding `nav.js` — The Master Brain
+
+`nav.js` is a **~3300-line single file** that handles:
+
+| Responsibility | What It Does |
+|---------------|-------------|
+| **Authentication** | Staff login, role check, session via `localStorage` |
+| **Left Sidebar** | Builds and renders the navigation menu |
+| **All RFQ Forms** | HTML templates + data collection for EOT, Jib, Hoist, Monorail, KBK |
+| **RFQ PDF** | Calls the backend PDF endpoint |
+| **State Autocomplete** | 40 Indian states with fuzzy matching |
+| **WhatsApp Integration** | Builds pre-filled WA message links |
+| **Lead Modals** | Add/Edit Lead popup forms |
+| **Incoming RFQ Inbox** | Polling + popup for new RFQs |
+
+### How It's Organized (Mental Map)
+
+```
+nav.js
+│
+├── CONSTANTS
+│   ├── USERS[]              — All staff accounts + roles + permissions
+│   ├── RFQ_PRODUCT_GALLERY  — Images for each product's RFQ slider
+│   └── MALGUDI_STATE_SUGGESTIONS — 40 states for autocomplete
+│
+├── AUTH FUNCTIONS
+│   ├── initAuth()           — Called on page load; checks session
+│   ├── doLogin()            — Validates username/password
+│   ├── doLogout()           — Clears session
+│   └── getUserRole()        — Returns current user's role
+│
+├── SIDEBAR FUNCTIONS
+│   ├── buildSidebar()       — Renders left nav links
+│   └── highlightActiveNav() — Marks current page link
+│
+├── RFQ FORM FUNCTIONS
+│   ├── buildTailoredRfqHtml()      — Builds the full RFQ modal HTML
+│   ├── switchRfqEquipType()        — Switches between EOT/Jib/Hoist tabs
+│   ├── collectTailoredRfqData()    — Reads all form values
+│   ├── renderRfqGallerySlide()     — Shows product image slider
+│   ├── stepRfqGallery()            — Next/prev image navigation
+│   ├── downloadTailoredRfqPdf()    — Downloads RFQ as PDF
+│   └── onStateInputSuggest()       — State autocomplete handler
+│
+├── LEAD MODAL FUNCTIONS
+│   ├── openAddLeadModal()          — Opens the Add Lead form
+│   ├── submitAddLead()             — POSTs new lead to API
+│   └── populateStaffRfqModalFromLead() — Loads saved lead into RFQ form
+│
+└── UTILITY FUNCTIONS
+    ├── getVal(id)           — Safe document.getElementById().value
+    ├── setStaffSelectVal()  — Sets a <select> value with fuzzy match
+    └── renderScopeSelectCell() — Builds Customer/Vendor scope dropdowns
+```
+
+### The `getVal` Pattern
+
+Throughout `nav.js`, instead of:
+```js
+document.getElementById('staff_rfq_swl').value
+```
+
+They use:
+```js
+function getVal(id) {
+  const el = document.getElementById(`${prefix}_${id}`);
+  return el ? el.value.trim() : '';
 }
 ```
 
-### Changing Brand Colors
-The `MALGUDI.COLORS` array in `nav.js` controls the sequence of colors used in all charts. You can reorder these hex codes to change the look of the dashboard.
-
-## 📡 Network Sharing
-The Hub is designed to run on one "Server" PC (e.g., the Project Engineer's PC). 
-1.  Find your IP address (`ipconfig` in CMD).
-2.  Others can join by typing `http://YOUR_IP:3000`.
-3.  Ensure the firewall rule for Port 3000 is active (see `SETUP_GUIDE.md`).
+This is safer (no crash if element doesn't exist) and shorter.
 
 ---
-*Documentation updated Feb 2025*
-*For technical support, refer to the source code comments in server.js.*
+
+## 5. How the JSON Database Works
+
+### Why JSON instead of MySQL / MongoDB?
+
+This app runs **on a local Windows PC** (no cloud). A file-based JSON database:
+- ✅ Zero setup (no database server to install)
+- ✅ Works offline
+- ✅ Easy to back up (just copy the file)
+- ✅ Human-readable
+
+### The Database File
+
+`backend/data/lead_tracker_db.json`:
+```json
+{
+  "leads": [
+    {
+      "id": "lead_1234567890",
+      "srNo": 2890,
+      "fy": "2026-2027",
+      "date": "2026-11-30",
+      "companyName": "ABC Industries",
+      "contactPerson": "Rahul Sharma",
+      "phone": "9876543210",
+      "email": "rahul@abc.com",
+      "location": "Pune",
+      "state": "Maharashtra",
+      "productType": "Double Girder EOT Crane",
+      "capacitySpecs": "10T x 15m Span x 6m HOL",
+      "inquiryStatus": "QUOTATION SHARED",
+      "leadSource": "IndiaMART",
+      "leadOwner": "SALES",
+      "quotationNo": "MCE/Q/2890",
+      "quotationValue": 850000,
+      "orderValue": 0,
+      "rfqDetails": { ... },
+      "createdAt": "2026-11-30T09:00:00.000Z",
+      "updatedAt": "2026-11-30T12:00:00.000Z"
+    }
+  ],
+  "_meta": {
+    "lastSrNo": 2890,
+    "lastImportBatchId": "batch_xyz"
+  }
+}
+```
+
+### CRUD Operations (from `leadDb.js`)
+
+**Read all leads:**
+```js
+function getLeads(fy) {
+  const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+  if (!fy) return db.leads;
+  return db.leads.filter(l => l.fy === fy);
+}
+```
+
+**Add a lead:**
+```js
+function addLead(leadData) {
+  const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+  const newSr = (db._meta.lastSrNo || 0) + 1;
+  const lead = {
+    id: `lead_${Date.now()}`,
+    srNo: newSr,
+    ...leadData,
+    createdAt: new Date().toISOString()
+  };
+  db.leads.push(lead);
+  db._meta.lastSrNo = newSr;
+  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+  return lead;
+}
+```
+
+**Update a lead:**
+```js
+function updateLead(idOrSr, updates) {
+  const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+  const idx = db.leads.findIndex(l => l.id === idOrSr || String(l.srNo) === String(idOrSr));
+  if (idx === -1) return null;
+  db.leads[idx] = { ...db.leads[idx], ...updates, updatedAt: new Date().toISOString() };
+  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
+  return db.leads[idx];
+}
+```
+
+> **Key pattern**: Read → Modify → Write back. This is called **read-modify-write**.
+
+---
+
+# PART 2 — CORE FEATURES
+
+---
+
+## 6. How an RFQ Form Works End-to-End
+
+A customer fills a form on the website. Here's the complete journey:
+
+```
+Step 1: Customer opens website (index.html)
+   ↓
+Step 2: Clicks "Get a Quote" on a product card
+   ↓
+Step 3: RFQ modal opens
+   - buildTailoredRfqHtml() generates the form HTML
+   - renderRfqGallerySlide() shows product image
+   - switchRfqEquipType() shows the right tab (EOT/Jib/Hoist etc.)
+   ↓
+Step 4: Customer fills form + picks Customer/Vendor Scope for each item
+   ↓
+Step 5: Clicks "Submit RFQ"
+   - collectTailoredRfqData() reads all form values
+   - Sends POST /api/rfq with the data
+   ↓
+Step 6: Server (server.js) receives POST /api/rfq
+   - Saves to incoming_rfqs.json
+   - Writes to RFQ.xlsx
+   - Calls notifier.sendEmailNotifications()
+      → Email to sales@malgudicranes.com (internal alert)
+      → Acknowledgment email to customer
+   - Returns { success: true, srNo: 2891 }
+   ↓
+Step 7: Customer sees "Thank you" + WhatsApp confirm button
+   ↓
+Step 8: Sales team sees popup in Lead Tracker
+   - Clicks "Move to Lead Tracker as NEW"
+   - POST /api/rfqs/pending/move → creates a lead in lead_tracker_db.json
+```
+
+### The RFQ Form HTML Structure
+
+```html
+<!-- Product Image Slider (top) -->
+<div class="rfq-product-slider">
+  <div class="rfq-slider-thumb" id="rfq_gallery_img"></div>
+  <div class="rfq-slider-nav">
+    <button onclick="stepRfqGallery(-1)">◀</button>
+    <span id="rfq_gallery_counter">1 / 2</span>
+    <button onclick="stepRfqGallery(1)">▶</button>
+  </div>
+</div>
+
+<!-- Equipment Type Tabs -->
+<div class="rfq-tabs">
+  <button onclick="switchRfqEquipType('eot')">EOT Crane</button>
+  <button onclick="switchRfqEquipType('jib')">Jib Crane</button>
+  <button onclick="switchRfqEquipType('hoist')">Hoist</button>
+  <button onclick="switchRfqEquipType('monorail')">Monorail</button>
+  <button onclick="switchRfqEquipType('kbk')">KBK/LCS</button>
+</div>
+
+<!-- Panel for each type (only one shown at a time) -->
+<div id="staff_rfq_panel_eot" class="rfq-panel"> ... </div>
+<div id="staff_rfq_panel_jib" class="rfq-panel" style="display:none"> ... </div>
+```
+
+### Customer Scope / Vendor Scope
+
+Every scope line uses a `<select>` dropdown:
+```js
+function renderScopeSelectCell(id, defaultVal) {
+  return `<select id="${id}" class="scope-sel">
+    <option value="Customer Scope">Customer Scope</option>
+    <option value="Vendor Scope">Vendor Scope</option>
+  </select>`;
+}
+```
+
+---
+
+## 7. Authentication & Role-Based Access
+
+### How Login Works
+
+```
+1. User enters username + password in login.html
+2. doLogin() runs:
+   a. Find user in USERS[] array (defined in nav.js)
+   b. Check password matches
+   c. If OK: save to localStorage:
+      localStorage.setItem('malgudiUser', JSON.stringify({
+        username: 'sales',
+        role: 'sales',
+        name: 'Sales & Marketing',
+        owner: 'SALES'
+      }))
+   d. Redirect to leads.html or index.html
+3. Every page calls initAuth() on load:
+   a. Read localStorage.getItem('malgudiUser')
+   b. If not found → redirect to login.html
+   c. If found → check if this role can access this page
+   d. If not allowed → redirect to home
+```
+
+### Role-Based Access (Defined in `nav.js`)
+
+```js
+const USERS = [
+  {
+    username: 'admin',
+    password: 'admin123',
+    role: 'admin',
+    allowedPages: ['*']          // All pages
+  },
+  {
+    username: 'sales',
+    password: 'sales123',
+    role: 'sales',
+    allowedPages: ['index', 'leads', 'lead-register', 'sales']
+  },
+  {
+    username: 'design',
+    password: 'design123',
+    role: 'design',
+    allowedPages: ['index', 'design']  // Design only!
+  }
+  // ...
+];
+```
+
+### Why `localStorage` and Not Sessions / JWT?
+
+This is an **internal office tool** running on a local network. `localStorage` is simpler and appropriate here. For a public internet app, you'd use:
+- **JWT (JSON Web Token)** in an `Authorization: Bearer <token>` header
+- **HTTP-only cookies** (more secure against XSS)
+- **Sessions** on the server with `express-session`
+
+> **Interview Q**: *"What's the difference between localStorage and sessionStorage?"*  
+> **A**: `localStorage` persists until cleared (survives browser restart). `sessionStorage` clears when the tab is closed.
+
+---
+
+## 8. Lead CRUD — Add, Edit, Delete
+
+### Add Lead (Full Flow)
+
+**Frontend** (`nav.js`):
+```js
+async function submitAddLead() {
+  const data = {
+    companyName: document.getElementById('lead_company').value,
+    phone: document.getElementById('lead_phone').value,
+    productType: document.getElementById('lead_product').value,
+    // ... more fields
+  };
+  
+  const res = await fetch('/api/leads', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  
+  const result = await res.json();
+  if (result.success) {
+    showToast('Lead added: Sr #' + result.lead.srNo);
+    refreshLeadTable();
+  }
+}
+```
+
+**Backend** (`server.js`):
+```js
+app.post('/api/leads', (req, res) => {
+  try {
+    const lead = leadDb.addLead(req.body);
+    res.json({ success: true, lead });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+```
+
+**Database** (`leadDb.js`):
+```js
+function addLead(data) {
+  const db = readDb();                    // Read JSON file
+  const srNo = (db._meta.lastSrNo || 0) + 1;
+  const lead = { id: `lead_${Date.now()}`, srNo, fy: getCurrentFY(), ...data };
+  db.leads.unshift(lead);                 // Add to beginning (newest first)
+  db._meta.lastSrNo = srNo;
+  writeDb(db);                            // Write JSON file
+  return lead;
+}
+```
+
+### PATCH (Partial Update)
+
+The `PATCH` method updates only specified fields — you don't have to send the whole lead:
+
+```js
+// Frontend: only send what changed
+await fetch(`/api/leads/${lead.id}`, {
+  method: 'PATCH',
+  body: JSON.stringify({ inquiryStatus: 'QUOTATION SHARED' })
+});
+
+// Backend: merge with existing
+app.patch('/api/leads/:id', (req, res) => {
+  const updated = leadDb.updateLead(req.params.id, req.body);
+  res.json({ success: true, lead: updated });
+});
+```
+
+> **Interview Q**: *"What's the difference between PUT and PATCH?"*  
+> **A**: `PUT` replaces the entire resource. `PATCH` applies a partial update — only the fields you send.
+
+---
+
+## 9. File Uploads — Quotations & POs
+
+Instead of using `multipart/form-data` (`multer`), this project handles file uploads using **Base64 Data URLs inside JSON** (`express.json({ limit: '50mb' })`).
+
+### Why Base64 JSON Here?
+- Zero extra upload middleware dependencies
+- Keeps every API endpoint consistent (`application/json`)
+- Easy to send metadata (`fileName`, `year`, `isRevision`) alongside the file in one JSON object
+
+### Frontend: Converting a File to Base64 Data URL
+
+```js
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result); // "data:application/pdf;base64,JVBERi0x..."
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadQuotationFile(idOrSr, fileInput) {
+  const file = fileInput.files[0];
+  const dataUrl = await readFileAsDataUrl(file);
+
+  const res = await fetch(`/api/leads/${idOrSr}/quotation-file`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      dataUrl,
+      fileName: file.name,
+      year: '2026-2027'
+    })
+  });
+  return res.json();
+}
+```
+
+### Backend: Decoding & Saving the File (`server.js` + `leadDb.js`)
+
+```js
+// server.js
+app.use(express.json({ limit: '50mb' })); // Allows large base64 payloads
+
+app.post('/api/leads/:idOrSr/quotation-file', async (req, res) => {
+  const { dataUrl, fileName, filename, year, isRevision } = req.body;
+  const updated = await leadDb.attachQuotationFile(
+    req.params.idOrSr,
+    dataUrl,
+    fileName || filename,
+    year || '2026-2027',
+    Boolean(isRevision)
+  );
+  if (!updated) return res.status(404).json({ error: 'Lead not found' });
+  res.json({ success: true, lead: updated, fileName: updated['Quotation File Name'] });
+});
+```
+
+Inside `leadDb.js`, the Base64 string is stripped of its `data:...;base64,` prefix, converted to a binary `Buffer` via `Buffer.from(base64Str, 'base64')`, written to disk (`backend/data/quotations/` or the shared `Y:\` drive if mounted), and parsed with **`pdf-parse`** to automatically extract quotation details!
+
+> **Interview Bonus — Base64 JSON vs `multer` (`multipart/form-data`)**:  
+> Base64 increases payload size by ~33% and buffers the whole file in memory, which is fine for PDFs/POs under 50 MB in an internal tool. For huge files (videos, 100 MB+ archives) in public apps, you'd use **`multer`** with `multipart/form-data` streaming to disk or S3 so RAM doesn't spike.
+
+---
+
+## 10. Excel Import with Column Mapping
+
+This handles importing IndiaMART / TradeIndia Excel exports which have different column names.
+
+### The Problem
+
+| IndiaMART Column | TradeIndia Column | Our DB Field |
+|-----------------|-------------------|-------------|
+| `Buyer Name` | `Company` | `companyName` |
+| `Mobile` | `Phone Number` | `phone` |
+| `Requirement` | `Product Detail` | `productType` |
+
+### The Solution: Column Mapping UI
+
+1. User uploads the Excel file
+2. Frontend reads headers using **SheetJS** (client-side):
+   ```js
+   const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+   const sheet = workbook.Sheets[workbook.SheetNames[0]];
+   const headers = XLSX.utils.sheet_to_json(sheet, { header: 1 })[0];
+   ```
+3. Shows a mapping UI: "Which column is Company Name?" → dropdown of Excel headers
+4. User confirms the mapping
+5. Sends `{ columnMap: { companyName: 'Buyer Name', phone: 'Mobile', ... } }` to backend
+6. Backend applies the mapping, normalizes phones, skips duplicates
+
+### Phone Normalization
+
+```js
+function normalizePhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');  // Keep only digits
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);  // 919876543210 → 9876543210
+  if (digits.length === 11 && digits.startsWith('0'))  return digits.slice(1);  // 09876543210 → 9876543210
+  return digits.length >= 10 ? digits : raw;             // 10-digit → keep as-is
+}
+```
+
+---
+
+# PART 3 — ADVANCED PATTERNS
+
+---
+
+## 11. PDF Generation with PDFKit
+
+`rfqPdf.js` generates a professional A4 letterheaded RFQ PDF entirely in Node.js.
+
+### How PDFKit Works
+
+```js
+const PDFDocument = require('pdfkit');
+
+function renderRfqSheetPdfBuffer(data) {
+  return new Promise((resolve, reject) => {
+    // 1. Create document
+    const doc = new PDFDocument({
+      size: 'A4',
+      margins: { top: 34, bottom: 20, left: 34, right: 34 },
+      bufferPages: true  // Don't flush until we call end()
+    });
+    
+    // 2. Collect chunks into a buffer
+    const chunks = [];
+    doc.on('data', chunk => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    
+    // 3. Draw content
+    doc.image(LOGO_PATH, 34, 10, { width: 60 });         // Logo
+    doc.fontSize(16).text('MALGUDI CRANES', 100, 20);    // Company name
+    doc.moveTo(34, 80).lineTo(561, 80).stroke();          // Horizontal line
+    
+    // 4. Table of specs
+    specRows.forEach((row, i) => {
+      const y = 150 + (i * 20);
+      doc.text(row.label, 34, y);
+      doc.text(row.value, 250, y);
+    });
+    
+    // 5. Footer (lineBreak:false prevents extra page)
+    doc.fontSize(8).text('Terms & Conditions...', 34, 800, { lineBreak: false });
+    
+    // 6. Finalize
+    doc.end();
+  });
+}
+```
+
+### Sending the PDF to Browser
+
+```js
+app.post('/api/rfq/pdf', async (req, res) => {
+  const buffer = await rfqPdf.renderRfqSheetPdfBuffer(req.body);
+  
+  res.set({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': 'attachment; filename="RFQ_Sheet.pdf"',
+    'Content-Length': buffer.length
+  });
+  res.send(buffer);
+});
+```
+
+### Frontend: Triggering Download
+
+```js
+async function downloadTailoredRfqPdf(data) {
+  const res = await fetch('/api/rfq/pdf', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  
+  const blob = await res.blob();                           // Raw binary data
+  const url = URL.createObjectURL(blob);                   // Temporary browser URL
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Malgudi_RFQ_Sheet.pdf';
+  a.click();                                               // Trigger download
+  URL.revokeObjectURL(url);                                // Clean up
+}
+```
+
+---
+
+## 12. The Order Workflow State Machine
+
+A **state machine** is a system where something can only be in one state at a time, and transitions between states are controlled.
+
+### States and Transitions
+
+```
+                   ┌─────────┐
+                   │   NEW   │  ← Lead registered
+                   └────┬────┘
+                        │ send quotation request
+                   ┌────▼────────────┐
+                   │ QUOTATION REQ.  │  ← Customer asked for price
+                   └────┬────────────┘
+                        │ quotation sent
+                   ┌────▼────────────┐
+                   │QUOTATION SHARED │  ← Quote sent to customer
+                   └────┬────────────┘
+                        │ order received
+                   ┌────▼────┐
+                   │   WIN   │  ← 🎉 Order confirmed
+                   └────┬────┘
+                        │ upload Supply PO + Installation PO
+                   ┌────▼─────────────────┐
+                   │ Assigned to Project  │
+                   └────┬─────────────────┘
+                        │
+                   ┌────▼─────────────────┐
+                   │ Assigned to Design   │  ← Design sees: Tech specs only
+                   └────┬─────────────────┘
+                        │
+                   ┌────▼─────────────────┐
+                   │ Assigned to Service  │
+                   └────┬─────────────────┘
+                        │
+                   ┌────▼──────────────────┐
+                   │ Dispatched & Billed   │  ← Done ✅
+                   └───────────────────────┘
+```
+
+### The Workflow API
+
+```js
+app.patch('/api/leads/:id/workflow', (req, res) => {
+  const { stage } = req.body;
+  
+  const VALID_TRANSITIONS = {
+    'WIN':                  'Assigned to Project',
+    'Assigned to Project':  'Assigned to Design',
+    'Assigned to Design':   'Assigned to Service',
+    'Assigned to Service':  'Dispatched & Billed'
+  };
+  
+  const lead = leadDb.getLead(req.params.id);
+  const nextStage = VALID_TRANSITIONS[lead.inquiryStatus];
+  
+  if (!nextStage) return res.status(400).json({ error: 'Invalid transition' });
+  
+  leadDb.updateLead(req.params.id, { inquiryStatus: nextStage });
+  res.json({ success: true, newStage: nextStage });
+});
+```
+
+### Design Team Data Isolation
+
+The Design module only gets technical data — PO files and financial values are **deliberately stripped**:
+
+```js
+app.get('/api/design/handoffs', (req, res) => {
+  const leads = leadDb.getLeads().filter(l =>
+    ['Assigned to Design', 'Assigned to Service'].includes(l.inquiryStatus)
+  );
+  
+  // Strip sensitive financial/PO data
+  const safe = leads.map(l => ({
+    srNo: l.srNo,
+    companyName: l.companyName,
+    productType: l.productType,
+    capacitySpecs: l.capacitySpecs,
+    rfqDetails: l.rfqDetails,         // ✅ Tech specs
+    // quotationFile: OMITTED         // ❌ No quotation
+    // supplyPoFile: OMITTED          // ❌ No PO files
+    // quotationValue: OMITTED        // ❌ No money values
+    // orderValue: OMITTED            // ❌ No money values
+  }));
+  
+  res.json(safe);
+});
+```
+
+---
+
+## 13. Email OTP Authentication System
+
+### How It Works
+
+```
+1. Staff clicks "📧 Sign In with Free Email OTP"
+2. Frontend: POST /api/auth/send-otp  { email: 'sales@malgudicranes.com' }
+3. Backend (notifier.js):
+   a. Generate 6-digit code: Math.floor(100000 + Math.random() * 900000)
+   b. Store in memory: otpStore[email] = { code, expiresAt: Date.now() + 10*60*1000 }
+   c. Send email via Nodemailer:
+      To: sales@malgudicranes.com
+      Subject: "Your Malgudi Hub Login Code: 847291"
+      Body: "Your OTP is 847291. Valid for 10 minutes."
+4. Staff enters the 6 digits
+5. Frontend: POST /api/auth/verify-otp  { email, otp: '847291' }
+6. Backend:
+   a. Check otpStore[email].code === otp
+   b. Check not expired
+   c. If valid: return { success: true, user: {...} }
+   d. Delete OTP from store (single use)
+7. Frontend saves user to localStorage → staff is logged in
+```
+
+### OTP Store (In-Memory)
+
+```js
+const otpStore = {};  // { email: { code, expiresAt } }
+
+app.post('/api/auth/send-otp', async (req, res) => {
+  const { email } = req.body;
+  const user = USERS.find(u => u.email === email);
+  if (!user) return res.status(404).json({ error: 'Email not found' });
+  
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  otpStore[email] = { code, expiresAt: Date.now() + 10 * 60 * 1000 };
+  
+  await notifier.sendOtpEmail(email, code);
+  res.json({ success: true, message: 'OTP sent' });
+});
+
+app.post('/api/auth/verify-otp', (req, res) => {
+  const { email, otp } = req.body;
+  const record = otpStore[email];
+  
+  if (!record) return res.status(400).json({ error: 'No OTP sent' });
+  if (Date.now() > record.expiresAt) return res.status(400).json({ error: 'OTP expired' });
+  if (record.code !== otp) return res.status(400).json({ error: 'Invalid OTP' });
+  
+  delete otpStore[email];  // Single use
+  const user = USERS.find(u => u.email === email);
+  res.json({ success: true, user });
+});
+```
+
+> **Interview Q**: *"What are the security risks of this OTP system?"*  
+> **A**: OTPs are stored in memory (lost on server restart), no rate limiting (brute-force possible), and 6-digit codes have 1,000,000 possibilities but short 10-minute window helps. For production: use a DB, add rate limiting (`express-rate-limit`), and log attempts.
+
+---
+
+## 14. Chart.js Analytics Dashboard
+
+The Lead Tracker renders interactive charts using **Chart.js**.
+
+### How a Chart is Built
+
+```js
+// 1. Get the canvas element
+const ctx = document.getElementById('statusChart').getContext('2d');
+
+// 2. Prepare data
+const leads = await fetchLeads();
+const statusCounts = {};
+leads.forEach(l => {
+  statusCounts[l.inquiryStatus] = (statusCounts[l.inquiryStatus] || 0) + 1;
+});
+
+// 3. Create the chart
+const chart = new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(statusCounts),
+    datasets: [{
+      data: Object.values(statusCounts),
+      backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444']
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom' },
+      tooltip: {
+        callbacks: {
+          label: (ctx) => `${ctx.label}: ${ctx.raw} leads`
+        }
+      }
+    }
+  }
+});
+```
+
+### FY (Financial Year) Switcher
+
+India's financial year runs **April to March**:
+```js
+function getCurrentFY() {
+  const now = new Date();
+  const year = now.getFullYear();
+  // If month >= April (index 3), current FY started this year
+  return now.getMonth() >= 3 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+}
+// November 2026 → "2026-2027"
+// February 2027 → "2026-2027"
+// April 2027   → "2027-2028"
+```
+
+---
+
+## 15. Cache Busting & Static File Serving
+
+### Why This Matters
+
+When you update `nav.js`, the browser might show the old version for hours or days because it cached it.
+
+**Without cache busting:**
+```
+You update nav.js at 2pm.
+User opens the page at 3pm.
+Browser says: "I have nav.js cached from 11am, I'll use that."
+User sees broken/old UI. 😱
+```
+
+**With cache busting:**
+```
+You change: nav.js?v=20261130h → nav.js?v=20261130i
+Browser says: "I've never seen nav.js?v=20261130i before, let me download it fresh."
+User sees updated UI. ✅
+```
+
+### Version String Convention
+
+This project uses `v=YYYYMMDD + letter`:
+```
+v=20261130a  ← First change on Nov 30, 2026
+v=20261130b  ← Second change that day
+...
+v=20261130i  ← 9th change that day (current)
+```
+
+### Express Static File Caching
+
+```js
+// By default, Express caches static files in the browser for 1 day
+app.use(express.static('../frontend'));
+
+// You can control this:
+app.use(express.static('../frontend', {
+  maxAge: '1d',    // Cache for 1 day
+  etag: true       // Enable ETag (hash-based cache validation)
+}));
+
+// API routes should NEVER be cached:
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+```
+
+---
+
+# PART 4 — INTERVIEW PREP
+
+---
+
+## 16. Core Concepts to Know
+
+### JavaScript (ES6+)
+
+| Concept | Used In This Project |
+|---------|---------------------|
+| `async/await` | Every API call in nav.js |
+| `fetch()` | All REST API calls to backend |
+| `Promise` | PDF generation in rfqPdf.js |
+| Arrow functions `() => {}` | Everywhere |
+| Destructuring `const { a, b } = obj` | API response handling |
+| Template literals `` `Hello ${name}` `` | HTML generation in nav.js |
+| `Array.filter()` | Filtering leads by FY, status |
+| `Array.map()` | Transforming lead arrays |
+| `Array.find()` | Finding user by username |
+| Spread operator `{ ...obj, ...updates }` | Merging lead updates |
+| `localStorage` | Session persistence |
+| `FileReader.readAsDataURL()` | Converting uploaded PDFs/POs to Base64 |
+
+### Node.js / Express
+
+| Concept | Used In This Project |
+|---------|---------------------|
+| CommonJS modules (`require`/`module.exports`) | All backend files |
+| Express routing (`app.get`, `app.post`) | server.js |
+| Middleware (`app.use`) | cors, json parser, static, auth |
+| `req.body` | POST/PATCH request data |
+| `req.params` | `:id` in route paths |
+| `req.query` | `?year=2026-2027` in URLs |
+| `fs.readFileSync/writeFileSync` | JSON database reads/writes |
+| `path.join` | Cross-platform file paths |
+| `pdfkit` / `pdf-parse` | PDF generation & PDF text extraction |
+| `nodemailer` | Sending emails |
+| `dotenv` | Environment variables |
+| `Buffer` | PDF binary data |
+
+### HTTP
+
+| Concept | Description |
+|---------|-------------|
+| `GET` | Read data (safe, cacheable) |
+| `POST` | Create new data |
+| `PATCH` | Partial update |
+| `DELETE` | Remove data |
+| Status `200` | OK |
+| Status `201` | Created |
+| Status `400` | Bad Request (client error) |
+| Status `404` | Not Found |
+| Status `500` | Internal Server Error |
+| `Content-Type: application/json` | Sending JSON |
+| `Content-Type: multipart/form-data` | Sending files |
+
+---
+
+## 17. Common Interview Questions & Answers
+
+### JavaScript Fundamentals
+
+**Q: What is the event loop in Node.js?**
+> Node.js is single-threaded but handles thousands of concurrent connections via the **event loop**. I/O operations (file reads, DB queries, network calls) are offloaded to the OS. When they complete, their callbacks are queued and the event loop picks them up. This is why `fs.readFileSync` blocks the whole server (bad!) while `fs.readFile(callback)` or `await fs.promises.readFile()` does not.
+>
+> In this project, we use `readFileSync` for the JSON DB since it's a local file (fast, < 1ms) and the app is single-user. For a multi-user production app, we'd use async file I/O.
+
+---
+
+**Q: What is `async/await` and how does it work?**
+> `async/await` is syntactic sugar over Promises. An `async` function always returns a Promise. `await` pauses execution inside that function until the awaited Promise resolves, without blocking the event loop.
+>
+> ```js
+> // With Promises:
+> fetch('/api/leads')
+>   .then(res => res.json())
+>   .then(data => console.log(data))
+>   .catch(err => console.error(err));
+>
+> // With async/await (same thing, cleaner):
+> try {
+>   const res = await fetch('/api/leads');
+>   const data = await res.json();
+>   console.log(data);
+> } catch (err) {
+>   console.error(err);
+> }
+> ```
+
+---
+
+**Q: What's the difference between `==` and `===`?**
+> `==` does type coercion (`'5' == 5` is `true`). `===` checks both value and type (`'5' === 5` is `false`). Always use `===` to avoid subtle bugs. In this project we always use `===`.
+
+---
+
+### Node.js / Express
+
+**Q: What is middleware in Express?**
+> Middleware is a function that runs between receiving a request and sending a response. It has the signature `(req, res, next)`. It can modify `req`/`res`, end the response, or call `next()` to pass control to the next middleware.
+>
+> In this project:
+> ```js
+> // cors() — adds CORS headers to every response
+> app.use(cors());
+>
+> // express.json() — parses JSON request body into req.body
+> app.use(express.json());
+>
+> // Custom: disable caching for all /api routes
+> app.use('/api', (req, res, next) => {
+>   res.set('Cache-Control', 'no-store');
+>   next();  // Don't forget this or the request hangs!
+> });
+> ```
+
+---
+
+**Q: How do you handle errors in Express?**
+> Express has a special 4-argument middleware for errors:
+> ```js
+> app.use((err, req, res, next) => {
+>   console.error(err.stack);
+>   res.status(500).json({ error: err.message });
+> });
+> ```
+> You trigger it by calling `next(err)` in any route. In this project, most routes use try/catch and return error responses directly.
+
+---
+
+### Database & Storage
+
+**Q: Why use a JSON file as a database instead of MySQL?**
+> For this internal tool running on a single office PC:
+> - **No setup**: JSON file works out of the box — no DB server to install or manage
+> - **No dependencies**: Just `fs.readFileSync` — no DB driver, no connection pooling
+> - **Offline-first**: Works with no internet
+> - **Easy backup**: Just copy the file
+>
+> The trade-offs: no transactions, no concurrent write safety, slow for 100k+ records, no SQL queries. For a web app with many users, we'd use PostgreSQL or MongoDB.
+
+---
+
+**Q: What is CORS and why do you need it?**
+> **CORS (Cross-Origin Resource Sharing)** is a browser security policy. By default, a browser blocks a webpage from making API calls to a *different* domain/port than the one it loaded from.
+>
+> Example: `http://localhost:3000` (page) trying to call `http://localhost:4000` (API) → **blocked**.
+>
+> The server allows it by sending the header `Access-Control-Allow-Origin: *`. In Express:
+> ```js
+> const cors = require('cors');
+> app.use(cors());   // Allows all origins (fine for internal apps)
+> ```
+> For production, restrict to your domain:
+> ```js
+> app.use(cors({ origin: 'https://malgudicranes.com' }));
+> ```
+
+---
+
+**Q: What is the difference between REST and GraphQL?**
+> **REST**: Resources are URLs. You have multiple endpoints (`/api/leads`, `/api/leads/:id`). The server decides what data you get.
+>
+> **GraphQL**: One endpoint (`/graphql`). The client writes a query specifying exactly what fields it wants. More flexible but more complex.
+>
+> This project uses **REST** — simpler, more appropriate for a small internal tool.
+
+---
+
+### Security
+
+**Q: How do you prevent SQL injection?**
+> This project uses a JSON file, not SQL, so SQL injection isn't applicable. For SQL:
+> - **Never** concatenate user input into SQL strings
+> - Use **parameterized queries**: `db.query('SELECT * FROM leads WHERE id = ?', [id])`
+> - Or use an ORM like **Prisma** or **Sequelize** which handle this automatically
+
+---
+
+**Q: What is XSS and how do you prevent it?**
+> **XSS (Cross-Site Scripting)**: An attacker injects malicious JavaScript into your page (e.g., via a lead's company name that contains `<script>alert('hacked')</script>`).
+>
+> Prevention:
+> - **Escape HTML** before rendering user data: use `textContent` instead of `innerHTML`
+> - Use a Content Security Policy (CSP) header
+> - In this project, most UI uses `element.textContent = value` (safe) rather than `.innerHTML = value` (dangerous)
+
+---
+
+## 18. Design Patterns Used in This Project
+
+| Pattern | Where Used | Description |
+|---------|-----------|-------------|
+| **Module Pattern** | `leadDb.js`, `notifier.js`, `rfqPdf.js` | Each file exports a set of functions — separation of concerns |
+| **Middleware Chain** | `server.js` | Express `app.use()` chains that process requests in sequence |
+| **State Machine** | Order workflow | Leads move through defined states with controlled transitions |
+| **Observer / Event** | PDFKit | `doc.on('data', ...)` — event-driven streaming |
+| **Factory Function** | `renderRfqGallerySlide()` | Generates HTML dynamically based on parameters |
+| **Strategy Pattern** | `collectTailoredRfqData()` | Different data collection logic per equipment type (`if type === 'eot'` vs `'jib'` vs `'hoist'`) |
+| **Singleton** | `otpStore` | One in-memory OTP store for the whole server process |
+| **Read-Modify-Write** | `leadDb.js` | Load JSON → modify → save back (atomic-ish for single user) |
+
+---
+
+## 19. What to Say About This Project in an Interview
+
+### 30-Second Elevator Pitch
+
+> *"I built a full-stack business intelligence and lead management system for a crane manufacturing company. It's a Node.js/Express backend serving vanilla HTML/JS frontend — no framework — with a JSON file database, Chart.js dashboards, automated email notifications, PDF generation with letterhead, and an Excel import tool for IndiaMART leads. The whole thing runs on-premises via Cloudflare Tunnel for zero-cost HTTPS. I've iteratively added features like role-based access control, an RFQ PDF generator, state autocomplete, product image sliders, and an order-to-delivery workflow state machine."*
+
+### Key Technical Talking Points
+
+1. **Architecture decision**: *"I chose vanilla JS over React/Vue because this is a single-user internal tool. Zero build step, zero dependency maintenance, instant load times."*
+
+2. **Database choice**: *"I used a JSON file DB instead of MySQL because it's an offline-first tool on a local PC. I designed the read-modify-write pattern to be safe for single-user access."*
+
+3. **PDF generation**: *"I used PDFKit on the server to generate letterheaded technical RFQ PDFs. The main challenge was keeping it to exactly one A4 page — I solved it with `lineBreak: false` on footer text and careful margin tuning."*
+
+4. **Security**: *"The Design team endpoint strips all PO files and financial values — they only see technical specs. Staff credentials use localStorage sessions; for a public internet deployment I'd switch to JWT or HTTP-only cookies."*
+
+5. **Iterative development**: *"I added features incrementally — cache busters ensure users always get the latest JS/CSS without clearing browser cache manually."*
+
+### Questions They Might Ask You
+
+- *"How would you scale this if 100 users needed to use it simultaneously?"*
+  > Switch to PostgreSQL or MongoDB, use proper async file I/O, add an authentication layer with JWT, deploy on a cloud server.
+
+- *"How would you add real-time updates (live lead notifications)?**
+  > Use **WebSockets** (`socket.io`) or **Server-Sent Events (SSE)** so the server can push updates to browsers without polling.
+
+- *"What would you do differently if you rebuilt this from scratch?"*
+  > Use a proper DB from day one, TypeScript for type safety, React for the UI, and JWT authentication.
+
+---
+
+## 🎯 Quick Reference Cheatsheet
+
+```js
+// ── FETCH API ───────────────────────────────────────────
+const data = await (await fetch('/api/leads?year=2026-2027')).json();
+
+await fetch('/api/leads', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ companyName: 'ABC Ltd' })
+});
+
+// ── FILE UPLOAD (BASE64 DATA URL) ───────────────────────
+const reader = new FileReader();
+reader.onload = () => fetch('/api/leads/123/quotation-file', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ dataUrl: reader.result, fileName: file.name })
+});
+reader.readAsDataURL(input.files[0]);
+
+// ── LOCALSTORAGE ─────────────────────────────────────────
+localStorage.setItem('key', JSON.stringify(obj));
+const obj = JSON.parse(localStorage.getItem('key') || '{}');
+localStorage.removeItem('key');
+
+// ── ASYNC/AWAIT + ERROR HANDLING ─────────────────────────
+try {
+  const result = await someAsyncOperation();
+} catch (err) {
+  console.error('Failed:', err.message);
+}
+
+// ── EXPRESS ROUTE TEMPLATE ───────────────────────────────
+app.post('/api/resource', async (req, res) => {
+  try {
+    const result = await doSomething(req.body);
+    res.json({ success: true, data: result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── INDIA FINANCIAL YEAR ─────────────────────────────────
+function getCurrentFY() {
+  const now = new Date();
+  const y = now.getFullYear();
+  return now.getMonth() >= 3 ? `${y}-${y+1}` : `${y-1}-${y}`;
+}
+
+// ── PHONE NORMALIZATION ───────────────────────────────────
+const digits = phone.replace(/\D/g, '');
+const normalized = digits.startsWith('91') && digits.length === 12
+  ? digits.slice(2) : digits;
+```
+
+---
+
+*Happy coding! — Malgudi Hub v2.0 · November 2026*

@@ -17,6 +17,7 @@ const XLSX     = require('xlsx');
 const leadSync = require('./leadSync');
 const leadDb   = require('./leadDb');
 const notifier = require('./notifier');
+const rfqPdf   = require('./rfqPdf');
 require('dotenv').config();
 
 const app  = express();
@@ -455,6 +456,23 @@ app.get('/api/rfq/download', (req, res) => {
   }
 });
 
+app.post('/api/rfq/pdf', async (req, res) => {
+  try {
+    const payload = req.body || {};
+    const pdfBuf = await rfqPdf.renderRfqSheetPdfBuffer(payload);
+    const safeComp = String(payload.company || 'RFQ').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'RFQ';
+    const dateStr = rfqPdf.formatAutoDate(payload.date);
+    const fname = `Malgudi_RFQ_${safeComp}_${dateStr}.pdf`;
+    const disp = (req.query.inline === '1' || req.query.inline === 'true') ? 'inline' : 'attachment';
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `${disp}; filename="${fname}"`);
+    res.send(pdfBuf);
+  } catch (err) {
+    console.error('[API] Error generating RFQ PDF:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/brochure/download', (req, res) => {
   const fp = path.join(__dirname, '../frontend/shared/Malgudi_Cranes_Brochure.pdf');
   if (fs.existsSync(fp)) {
@@ -638,14 +656,26 @@ app.patch('/api/leads/:idOrSr', (req, res) => {
 });
 
 // ── API: ATTACH & SERVE QUOTATION FILE FOR ERP & WEB VIEW ──
-app.post('/api/leads/:idOrSr/quotation-file', (req, res) => {
+app.post('/api/leads/:idOrSr/quotation-file', async (req, res) => {
   try {
-    const { dataUrl, fileName, filename, year } = req.body;
-    const updated = leadDb.attachQuotationFile(req.params.idOrSr, dataUrl, fileName || filename, year || '2026-2027');
+    const { dataUrl, fileName, filename, year, isRevision } = req.body;
+    const updated = await leadDb.attachQuotationFile(req.params.idOrSr, dataUrl, fileName || filename, year || '2026-2027', Boolean(isRevision));
     if (!updated) return res.status(404).json({ error: 'Lead not found' });
     res.json({ success: true, lead: updated, fileName: updated['Quotation File Name'] });
   } catch (err) {
     console.error('[API] Error attaching quotation file:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/leads/:idOrSr/quotation-word', (req, res) => {
+  try {
+    const { dataUrl, fileName, filename, year } = req.body;
+    const updated = leadDb.attachQuotationWord(req.params.idOrSr, dataUrl, fileName || filename, year || '2026-2027');
+    if (!updated) return res.status(404).json({ error: 'Lead not found' });
+    res.json({ success: true, lead: updated, fileName: updated['Quotation Word File Name'] });
+  } catch (err) {
+    console.error('[API] Error attaching quotation Word file:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -657,8 +687,60 @@ app.get('/api/leads/:idOrSr/quotation-file', (req, res) => {
     if (!found || !found['Quotation File']) {
       return res.status(404).send('No quotation file attached for this lead');
     }
-    const fp = path.join(leadDb.QUOT_DIR, found['Quotation File']);
-    if (!fs.existsSync(fp)) return res.status(404).send('Quotation file missing on disk');
+    const fp = leadDb.resolveQuotFilePath(found['Quotation File']);
+    if (!fp) return res.status(404).send('Quotation file missing on disk');
+    res.sendFile(fp);
+  } catch (err) {
+    res.status(500).send(err.message);
+  }
+});
+
+app.get('/api/leads/:idOrSr/quotation-word', (req, res) => {
+  try {
+    const all = leadDb.getLeads('all');
+    const found = all.find(l => l.id === req.params.idOrSr || String(l.Sr) === String(req.params.idOrSr));
+    if (!found || !found['Quotation Word File']) {
+      return res.status(404).send('No Word quotation file attached for this lead');
+    }
+    const fp = leadDb.resolveQuotFilePath(found['Quotation Word File']);
+    if (!fp) return res.status(404).send('Word file missing on disk');
+    res.download(fp, found['Quotation Word File Name'] || found['Quotation Word File']);
+  } catch (err) {
+    res.status(500).send(err.message);
+  }
+});
+
+app.post('/api/leads/sync-quotation-folder', (req, res) => {
+  try {
+    const result = leadDb.syncQuotationFolderToLeads();
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── API: INQUIRY IMAGE / DRAWING ATTACHMENT ───────────────
+app.post('/api/leads/:idOrSr/attachment', (req, res) => {
+  try {
+    const { dataUrl, fileName, filename, year } = req.body;
+    const updated = leadDb.attachLeadFile(req.params.idOrSr, dataUrl, fileName || filename, year || '2026-2027');
+    if (!updated) return res.status(404).json({ error: 'Lead not found' });
+    res.json({ success: true, lead: updated, fileName: updated['Attachment File Name'] });
+  } catch (err) {
+    console.error('[API] Error attaching inquiry file:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/leads/:idOrSr/attachment', (req, res) => {
+  try {
+    const all = leadDb.getLeads('all');
+    const found = all.find(l => l.id === req.params.idOrSr || String(l.Sr) === String(req.params.idOrSr));
+    if (!found || !found['Attachment File']) {
+      return res.status(404).send('No image/file attached for this inquiry');
+    }
+    const fp = path.join(leadDb.ATTACH_DIR, found['Attachment File']);
+    if (!fs.existsSync(fp)) return res.status(404).send('Attachment file missing on disk');
     res.sendFile(fp);
   } catch (err) {
     res.status(500).send(err.message);
@@ -778,6 +860,162 @@ app.post('/api/rfq/parse', (req, res) => {
     res.json({ success: true, data: parsed });
   } catch (err) {
     console.error('[API] Error parsing RFQ:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── API: UPLOAD & PARSE RFQ FILE (PDF / TEXT / CSV) ──────
+function parseMalgudiRfqPdfText(rawText) {
+  const text = String(rawText || '').replace(/\r/g, '');
+  const isMalgudi = /MALGUDI\s+CRANES|TECHNICAL\s+RFQ\s+SHEET|CUSTOMER\s*&\s*INQUIRY\s*DETAILS/i.test(text);
+  const fallback = leadSync.parseRFQText(text) || {};
+  const result = {
+    'Company Name': fallback['Company Name'] || '',
+    'Contact Person': fallback['Contact Person'] || '',
+    Phone: fallback.Phone || '',
+    Email: fallback.Email || '',
+    Location: fallback.Location || '',
+    State: fallback.State || '',
+    Date: fallback.Date || '',
+    'Product Type': fallback['Product Type'] || '',
+    'Capacity / Specs': fallback['Capacity / Specs'] || '',
+    'Inquiry Status': '',
+    'Lead Owner': '',
+    'Lead Source': '',
+    Remarks: '',
+    specMap: {},
+    scopeMap: {},
+    isMalgudiPdf: isMalgudi
+  };
+
+  if (!isMalgudi) return result;
+
+  const grabLine = (labelRe) => {
+    const m = text.match(new RegExp(`${labelRe}\\s*:\\s*([^\\n]+)`, 'i'));
+    return m ? m[1].trim() : '';
+  };
+
+  const comp = grabLine('Company\\s+Name');
+  if (comp && comp !== '-') result['Company Name'] = comp;
+
+  const contact = grabLine('Contact\\s+Person');
+  if (contact && contact !== '-') result['Contact Person'] = contact;
+
+  const phoneEmail = grabLine('Phone\\s*\\/\\s*Email');
+  if (phoneEmail && phoneEmail !== '-') {
+    const parts = phoneEmail.split('|').map(s => s.trim()).filter(s => s && s !== '-');
+    parts.forEach(p => {
+      if (/@/.test(p)) result.Email = p;
+      else if (/\d{6,}/.test(p.replace(/\D/g, ''))) result.Phone = p;
+    });
+  }
+
+  const siteLoc = grabLine('Site\\s+Location');
+  if (siteLoc && siteLoc !== '-') {
+    const parts = siteLoc.split(',').map(s => s.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      result.State = parts.pop();
+      result.Location = parts.join(', ');
+    } else if (parts.length === 1) {
+      result.Location = parts[0];
+    }
+  }
+
+  const statusOwner = grabLine('Status\\s*\\/\\s*Owner');
+  if (statusOwner && statusOwner !== '-') {
+    const parts = statusOwner.split('·').map(s => s.trim()).filter(Boolean);
+    if (parts[0]) result['Inquiry Status'] = parts[0];
+    if (parts[1]) result['Lead Owner'] = parts[1];
+    if (parts[2]) result['Lead Source'] = parts[2];
+  }
+
+  const rfqDate = grabLine('RFQ\\s+Date');
+  if (rfqDate) {
+    const mDate = rfqDate.match(/(\d{1,2})-([A-Za-z]{3})-(\d{4})/);
+    if (mDate) {
+      const months = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+      const mm = months[mDate[2].toLowerCase()];
+      if (mm) result.Date = `${mDate[3]}-${mm}-${String(mDate[1]).padStart(2, '0')}`;
+    }
+  }
+
+  const techHdr = text.match(/TECHNICAL\s+SPECIFICATIONS\s*[—\-–]\s*([^\n]+)/i);
+  if (techHdr && techHdr[1]) {
+    result['Product Type'] = techHdr[1].trim();
+  }
+
+  // Parse known spec labels (pdf-parse separates columns with spaces/tabs)
+  const knownSpecLabels = [
+    'Equipment / Product Type', 'Capacity & Specifications',
+    'Crane Type', 'SWL \\(Capacity\\)', 'Qty \\(Nos\\.\\)', 'Span \\(Width\\)',
+    'Travel / Bay Length', 'Height of Lift \\(HOL\\)', 'Control Type', 'Operating Environment',
+    'Jib Arm Span', 'Rotation Angle & Type', 'JIB Crane Type', 'Mounting Type',
+    'Hoist Trolley', 'Hoist Make', 'Ship / Delivery Location',
+    'Capacity', 'Lifting Height', 'Bay Length', 'Columns', 'Monorail Type', 'Type',
+    'KBK / LCS Height', 'Number of CT', 'Number of Hoists', 'Operation Mode', 'Location'
+  ];
+  knownSpecLabels.forEach(lblRe => {
+    const cleanKey = lblRe.replace(/\\\(/g, '(').replace(/\\\)/g, ')').replace(/\\\./g, '.');
+    const re = new RegExp(`(?:^|\\n)\\s*(?:\\d+\\s+)?${lblRe}\\s+([^\\n]+)`, 'i');
+    const m = text.match(re);
+    if (m && m[1] && m[1].trim() !== '-') {
+      result.specMap[cleanKey] = m[1].trim();
+    }
+  });
+
+  // Parse Scope pairs (Vendor Scope / Customer Scope)
+  const scopeRe = /([A-Za-z0-9 /&().-]+?)\s+(Vendor Scope|Customer Scope|Our Scope)\b/gi;
+  let sm;
+  while ((sm = scopeRe.exec(text)) !== null) {
+    const k = sm[1].replace(/^\d+\s+/, '').trim();
+    const v = /customer/i.test(sm[2]) ? 'Customer Scope' : 'Vendor Scope';
+    if (k && k.length <= 50) result.scopeMap[k] = v;
+  }
+
+  const remM = text.match(/ADDITIONAL\s+REMARKS\s*(?:\/\s*NOTES)?\s*\n([^\n]+)/i);
+  if (remM && remM[1] && !/Generated on/i.test(remM[1])) {
+    result.Remarks = remM[1].trim();
+  }
+
+  if (Object.keys(result.specMap).length) {
+    result['Capacity / Specs'] = Object.entries(result.specMap)
+      .filter(([k, v]) => v && v !== 'N/A' && !/^(Crane Type|Type|Equipment)/i.test(k))
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(' | ');
+  }
+
+  return result;
+}
+
+app.post('/api/rfq/upload-parse', async (req, res) => {
+  try {
+    const { fileName, dataUrl, text: rawInputText } = req.body || {};
+    let extractedText = typeof rawInputText === 'string' ? rawInputText : '';
+
+    if (!extractedText && dataUrl && typeof dataUrl === 'string') {
+      const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+      const mime = m ? m[1].toLowerCase() : '';
+      const base64Body = m ? m[2] : dataUrl.replace(/^data:[^,]+,/, '');
+      const buf = Buffer.from(base64Body, 'base64');
+
+      if (mime.includes('pdf') || /\.pdf$/i.test(fileName || '')) {
+        const { PDFParse } = require('pdf-parse');
+        const parser = new PDFParse({ data: buf });
+        const parsedPdf = await parser.getText();
+        extractedText = (parsedPdf && parsedPdf.text) ? parsedPdf.text : '';
+      } else {
+        extractedText = buf.toString('utf8');
+      }
+    }
+
+    if (!extractedText || !extractedText.trim()) {
+      return res.status(400).json({ error: 'Could not extract readable text from the uploaded RFQ file. If it is a scanned PDF or image, please upload it as an image (PNG/JPG) for OCR.' });
+    }
+
+    const parsed = parseMalgudiRfqPdfText(extractedText);
+    res.json({ success: true, text: extractedText, parsed, isMalgudiPdf: Boolean(parsed.isMalgudiPdf) });
+  } catch (err) {
+    console.error('[API] Error uploading/parsing RFQ file:', err);
     res.status(500).json({ error: err.message });
   }
 });
