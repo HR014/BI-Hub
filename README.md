@@ -166,26 +166,6 @@ http://localhost:3000
 Just double-click **`start.bat`** in the project root — it handles everything automatically.
 
 ---
-
-## 👥 Staff Accounts & Email OTP Login
-
-Staff log in at `/login.html` using **Username + Password** OR the **📧 Free Email OTP** button.
-
-| Role | Username | Email | Default Password | Modules Accessible |
-|------|----------|-------|------------------|--------------------|
-| **Admin** | `admin` | `admin@malgudicranes.com` | `admin123` | All Modules |
-| **Sales & Marketing** | `sales` | `sales@malgudicranes.com` | `sales123` | Home, Leads, Lead Register, Sales |
-| **Marketing 1** | `sales_1` | `sales1@malgudicranes.com` | `sales1@123` | Home, Lead Register |
-| **Marketing 2** | `sales_2` | `sales2@malgudicranes.com` | `sales2@123` | Home, Lead Register |
-| **Marketing** | `marketing` | `marketing@malgudicranes.com` | `marketing123` | Home, Leads, Lead Register |
-| **Manager** | `manager` | `manager@malgudicranes.com` | `manager456` | Home, Leads, Lead Register, Sales, Projects |
-| **Projects** | `projects` | — | `projects123` | Home, Projects |
-| **Services** | `services` | — | `services123` | Home, Services |
-| **Design** | `design` | — | `design123` | Home, Design |
-| **Accounts** | `accounts` | — | `accounts789` | Home, Accounts |
-
-> ⚠️ **Change default passwords before public deployment.** Credentials are defined in `frontend/shared/nav.js`.
-
 ---
 
 ## 🔌 API Reference
