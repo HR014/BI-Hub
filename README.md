@@ -166,6 +166,24 @@ http://localhost:3000
 Just double-click **`start.bat`** in the project root — it handles everything automatically.
 
 ---
+## 👥 Staff Accounts & Email OTP Login
+
+Staff log in at `/login.html` using **Username + Password** OR the **📧 Free Email OTP** button.
+
+| Role | Username | Email | Modules Accessible |
+|------|----------|-------|--------------------|
+| **Admin** | `admin` | `admin@malgudicranes.com` | All Modules |
+| **Sales & Marketing** | `sales` | `sales@malgudicranes.com` | Home, Leads, Lead Register, Sales |
+| **Marketing 1** | `sales_1` | `sales1@malgudicranes.com` | Home, Lead Register |
+| **Marketing 2** | `sales_2` | `sales2@malgudicranes.com` | Home, Lead Register |
+| **Marketing** | `marketing` | `marketing@malgudicranes.com` | Home, Leads, Lead Register |
+| **Manager** | `manager` | `manager@malgudicranes.com` | Home, Leads, Lead Register, Sales, Projects |
+| **Projects** | `projects` | — | Home, Projects |
+| **Services** | `services` | — | Home, Services |
+| **Design** | `design` | — | Home, Design |
+| **Accounts** | `accounts` | — | Home, Accounts |
+
+> 🔒 **Security Note:** Passwords are not listed in this README. Contact the system administrator for staff credentials or use **📧 Free Email OTP** on `/login.html`.
 ---
 
 ## 🔌 API Reference

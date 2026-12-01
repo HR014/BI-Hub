@@ -422,19 +422,19 @@ function renderScopeSelectCell(id, defaultVal) {
 const USERS = [
   {
     username: 'admin',
-    password: 'admin123',
+    password: '<redacted>',
     role: 'admin',
     allowedPages: ['*']          // All pages
   },
   {
     username: 'sales',
-    password: 'sales123',
+    password: '<redacted>',
     role: 'sales',
     allowedPages: ['index', 'leads', 'lead-register', 'sales']
   },
   {
     username: 'design',
-    password: 'design123',
+    password: '<redacted>',
     role: 'design',
     allowedPages: ['index', 'design']  // Design only!
   }
