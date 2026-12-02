@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lead Register (Full Screen) — Malgudi Cranes BI Hub</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/style.css?v=20261130j">
+<link rel="stylesheet" href="shared/style.css?v=20261202h">
 <style>
   .fs-main { padding: 14px 20px; }
   .fs-toolbar {
@@ -221,7 +221,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
-<script src="shared/nav.js?v=20261130j"></script>
+<script src="shared/nav.js?v=20261202h"></script>
 <script>initTheme();</script>
 
 <header class="header">
@@ -236,7 +236,9 @@
   <div class="hdr-right">
     <span id="syncStatus" style="font-size:.75rem;display:flex;align-items:center;gap:5px;"></span>
     <button type="button" class="btn-sm" id="fyBtn" onclick="cycleFY()">FY</button>
-    <button class="btn-sm green" onclick="exportCsv()">⬇ Export CSV</button>
+    <button class="btn-sm green" onclick="exportCsv()" title="Download currently filtered leads as CSV">⬇ Export CSV</button>
+    <button class="btn-sm" onclick="exportExcel()" style="border-color:rgba(16,185,129,0.45);color:#34d399;font-weight:700;" title="Download currently filtered leads as Excel (.xlsx)">⬇ Export Excel</button>
+    <button class="btn-sm" onclick="openRegisterReport()" style="border-color:rgba(245,158,11,0.45);color:#fbbf24;font-weight:700;" title="Generate Executive PDF or Word Report with KPIs, Charts & Insights">📊 Generate Report</button>
     <button class="btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
     <div class="user-pill" onclick="doLogout()"><div class="user-av" id="userAv">A</div><span id="userNm">admin</span></div>
   </div>
@@ -311,6 +313,7 @@
       <span id="tblCount" style="font-size:0.75rem; color:var(--txt2); font-weight:600;">—</span>
       <button type="button" class="btn-rfq-action" onclick="openRegisterAddRfq('sheet')" title="Add new RFQ using Technical RFQ Sheet (EOT / JIB / Hoist)">+ Add RFQ</button>
       <button type="button" class="btn-sm" onclick="openRegisterAddRfq('ocr')" style="border-color:rgba(16,185,129,0.45); color:#34d399; font-weight:700;" title="Upload a filled RFQ PDF, Screenshot, or Text to add or restore a lead">📄 Upload RFQ</button>
+      <button type="button" class="btn-sm" onclick="openFromQuotationModal()" style="border-color:rgba(59,130,246,0.45); color:#60a5fa; font-weight:700;" title="Create a new QUOTATION SHARED lead directly from a Shared Quotation PDF">🧾 From Quotation</button>
       <button class="btn-sm" onclick="openExcelUploadModal()" style="border-color:rgba(139,92,246,0.45); color:#a78bfa; font-weight:700;">📤 Upload Excel</button>
       <button class="btn-sm" id="toolbarUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:700;">↩️ Undo Import</button>
       <a href="leads.html" class="btn-sm" style="text-decoration:none; color:var(--blue); border-color:rgba(59,130,246,0.35);">📊 Analytics</a>
@@ -620,7 +623,25 @@ Founded in 2003, Malgudi Cranes & Equipments Pvt. Ltd. has established itself as
     ? 'background:#1d4ed8;color:#fff;padding:2px 7px;border-radius:4px;font-size:0.68rem;font-weight:800;border:none;cursor:pointer;'
     : 'background:#25D366;color:#0b141a;padding:2px 7px;border-radius:4px;font-size:0.68rem;font-weight:800;border:none;cursor:pointer;';
   const btnLabel = waSent ? '✓ WA Sent' : '💬 WA';
-  return `<span style="display:inline-flex;align-items:center;gap:6px;"><a href="tel:${telHref}" style="color:var(--txt);text-decoration:none;font-family:var(--mono);" title="Call ${s}">📞 ${s}</a><button type="button" onclick="sendWhatsAppAndMark('${lid}', '${waUrl}', this)" style="${btnStyle}" title="${waSent ? 'WhatsApp already sent (click to resend)' : 'Send Malgudi Intro & Catalog on WhatsApp and mark status WHATSAPP'}">${btnLabel}</button></span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:6px;"><a href="tel:${telHref}" onclick="claimLeadIfUnassigned('${lid}')" style="color:var(--txt);text-decoration:none;font-family:var(--mono);" title="Call ${s}">📞 ${s}</a><button type="button" onclick="sendWhatsAppAndMark('${lid}', '${waUrl}', this)" style="${btnStyle}" title="${waSent ? 'WhatsApp already sent (click to resend)' : 'Send Malgudi Intro & Catalog on WhatsApp and mark status WHATSAPP'}">${btnLabel}</button></span>`;
+}
+
+async function claimLeadIfUnassigned(lid) {
+  if (!lid) return;
+  const lead = (allLeads || []).find(x => (x.id || (x.FY + '_' + x.Sr)) === lid);
+  const curOwner = String((lead && lead['Lead Owner']) || '').trim().toUpperCase();
+  if (curOwner && curOwner !== 'UNASSIGNED') return;
+  const myOwner = typeof getLoggedInLeadOwner === 'function' ? getLoggedInLeadOwner() : 'SALES';
+  if (!myOwner || myOwner === 'UNASSIGNED') return;
+  try {
+    await fetch(`${MALGUDI.API}/leads/${lid}?year=${encodeURIComponent(activeFY)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 'Lead Owner': myOwner })
+    });
+    if (typeof showToast === 'function') showToast({ type: 'info', title: 'Lead Assigned', message: `Assigned to ${myOwner} on contact.` });
+    if (typeof loadData === 'function') await loadData();
+  } catch {}
 }
 
 async function sendWhatsAppAndMark(lid, waUrl, btnEl) {
@@ -632,11 +653,18 @@ async function sendWhatsAppAndMark(lid, waUrl, btnEl) {
   }
   if (!lid) return;
   const fy = (typeof activeLeadFY !== 'undefined') ? activeLeadFY : (typeof activeFY !== 'undefined' ? activeFY : '2026-2027');
+  const lead = (typeof allLeads !== 'undefined' ? allLeads : []).find(x => (x.id || (x.FY + '_' + x.Sr)) === lid);
+  const curOwner = String((lead && lead['Lead Owner']) || '').trim().toUpperCase();
+  const patchBody = { 'Inquiry Status': 'WHATSAPP', whatsappSent: true };
+  if (!curOwner || curOwner === 'UNASSIGNED') {
+    const myOwner = typeof getLoggedInLeadOwner === 'function' ? getLoggedInLeadOwner() : 'SALES';
+    if (myOwner && myOwner !== 'UNASSIGNED') patchBody['Lead Owner'] = myOwner;
+  }
   try {
     await fetch(`${MALGUDI.API}/leads/${lid}?year=${encodeURIComponent(fy)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 'Inquiry Status': 'WHATSAPP', whatsappSent: true })
+      body: JSON.stringify(patchBody)
     });
     if (typeof loadData === 'function') await loadData(fy);
   } catch (e) {
@@ -708,7 +736,14 @@ function renderTable() {
         </td>
         <td style="color:var(--txt2)">${l['Contact Person'] || dash}</td>
         <td><span style="color:var(--txt2);font-size:.74rem">${l['Lead Source'] || dash}</span></td>
-        <td>${l['Lead Owner'] || dash}</td>
+        <td>
+          ${(() => {
+            const curOwn = String(l['Lead Owner'] || 'UNASSIGNED').trim() || 'UNASSIGNED';
+            const opts = [...new Set(['UNASSIGNED', 'SALES', 'SALES_1', 'SALES_2', 'MALLESH', 'RAVI', curOwn])];
+            const isUn = curOwn.toUpperCase() === 'UNASSIGNED';
+            return `<select class="inline-status-sel" onchange="updateField('${lid}', {'Lead Owner': this.value})" style="${isUn ? 'border-color:rgba(245,158,11,0.55);color:#fbbf24;font-weight:700;' : ''}">${opts.map(o => `<option value="${o}" ${o===curOwn?'selected':''}>${o}</option>`).join('')}</select>`;
+          })()}
+        </td>
         <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${(() => {
     const qn = l['Quotation No'] || '';
     const rev = l['Quotation Revision'] || ((qn.match(/(?:^|[-_\s])(R\d+)(?:[-_\s]|$)/i) || [])[1] || '').toUpperCase();
@@ -761,10 +796,11 @@ async function deleteSingleLead(lid, company) {
   try {
     const res = await fetch(`${MALGUDI.API}/leads/${lid}?year=${encodeURIComponent(activeFY)}`, { method: 'DELETE' });
     const data = await res.json();
-    if (!res.ok || !data.success) { alert('Delete failed: ' + (data.error || 'Error')); return; }
+    if (!res.ok || !data.success) { showToast({ type: 'error', title: 'Delete Failed', message: data.error || 'Error' }); return; }
+    showToast({ type: 'error', title: 'Lead Deleted', message: `${company || lid} removed from Lead Register.` });
     await loadData();
   } catch (err) {
-    alert('Delete error: ' + err.message);
+    showToast({ type: 'error', title: 'Delete Error', message: err.message });
   }
 }
 
@@ -786,8 +822,8 @@ async function runBulkDelete() {
       body: JSON.stringify({ ids })
     });
     const data = await res.json();
-    if (!res.ok || !data.success) { alert('Bulk delete failed: ' + (data.error || 'Error')); return; }
-    alert(`🗑️ Deleted ${data.removed} lead(s).`);
+    if (!res.ok || !data.success) { showToast({ type: 'error', title: 'Bulk Delete Failed', message: data.error || 'Error' }); return; }
+    showToast({ type: 'error', title: `Deleted ${data.removed} Lead(s)`, message: 'Removed from Lead Register.' });
     const chkAll = document.getElementById('chkAllRows');
     if (chkAll) chkAll.checked = false;
     await loadData();
@@ -817,10 +853,10 @@ async function runBulkStatusUpdate() {
     });
     const data = await res.json();
     if (!res.ok || !data.success) {
-      alert('Bulk update failed: ' + (data.error || 'Server error'));
+      showToast({ type: 'error', title: 'Bulk Update Failed', message: data.error || 'Server error' });
       return;
     }
-    alert(`✅ Updated ${data.updated} lead(s) to "${newStatus}".`);
+    showToast({ type: 'success', title: `Updated ${data.updated} Lead(s)`, message: `Status set to "${newStatus}"` });
     const chkAll = document.getElementById('chkAllRows');
     if (chkAll) chkAll.checked = false;
     await loadData();
@@ -896,7 +932,8 @@ async function updateField(lid, updates) {
     body: JSON.stringify(updates)
   });
   const data = await res.json();
-  if (!res.ok || !data.success) { alert('Update failed: ' + (data.error || 'Error')); return; }
+  if (!res.ok || !data.success) { showToast({ type: 'error', title: 'Update Failed', message: data.error || 'Error' }); return; }
+  showToast({ type: 'success', title: 'Lead Saved', message: Object.entries(updates).map(([k,v]) => `${k}: ${v}`).join(' · ') });
   await loadData();
 }
 
@@ -944,15 +981,38 @@ function uploadQuote(lid, isExisting = false) {
   inp.click();
 }
 
+const EXPORT_COLS = ['Sr','Date','Company Name','Location','State','Product Type','Capacity / Specs','Phone','Email','Inquiry Status','Quotation Shared Value','Order Value','Contact Person','Lead Source','Lead Owner','Quotation No','Quotation Date','PO Date','Remarks'];
+
 function exportCsv() {
-  if (!filtered.length) return;
-  const cols = ['Sr','Date','Company Name','Location','State','Product Type','Capacity / Specs','Phone','Email','Inquiry Status','Quotation Shared Value','Order Value','Contact Person','Lead Source','Lead Owner','Quotation No','Quotation Date','PO Date','Remarks'];
+  if (!filtered.length) {
+    if (typeof showToast === 'function') showToast({ type: 'warning', title: 'Nothing to Export', message: 'No leads match the current filters.' });
+    return;
+  }
   const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const csv = [cols.join(','), ...filtered.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
+  const csv = '\uFEFF' + [EXPORT_COLS.join(','), ...filtered.map(r => EXPORT_COLS.map(c => esc(r[c])).join(','))].join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   a.download = `Lead_Register_${activeFY}_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
+  if (typeof showToast === 'function') showToast({ type: 'success', title: 'CSV Downloaded', message: `Exported ${filtered.length} filtered lead(s).` });
+}
+
+function exportExcel() {
+  if (!filtered.length) {
+    if (typeof showToast === 'function') showToast({ type: 'warning', title: 'Nothing to Export', message: 'No leads match the current filters.' });
+    return;
+  }
+  if (typeof XLSX === 'undefined') { exportCsv(); return; }
+  const rows = filtered.map(r => {
+    const obj = {};
+    EXPORT_COLS.forEach(c => { obj[c] = r[c] ?? ''; });
+    return obj;
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Filtered Leads');
+  XLSX.writeFile(wb, `Lead_Register_${activeFY}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  if (typeof showToast === 'function') showToast({ type: 'success', title: 'Excel Downloaded', message: `Exported ${filtered.length} filtered lead(s) to .xlsx.` });
 }
 
 function openRegisterAddRfq(defaultTab = 'sheet') {
@@ -960,6 +1020,28 @@ function openRegisterAddRfq(defaultTab = 'sheet') {
     fy: activeFY,
     defaultTab: defaultTab || 'sheet',
     onSaved: () => loadData()
+  });
+}
+
+function openRegisterReport() {
+  const parts = [];
+  const q = document.getElementById('qSearch').value.trim();
+  const st = document.getElementById('fStatus').value;
+  const src = document.getElementById('fSource').value;
+  const ow = document.getElementById('fOwner').value;
+  const dateFrom = (document.getElementById('fFrom') && document.getElementById('fFrom').value) || '';
+  const dateTo = (document.getElementById('fTo') && document.getElementById('fTo').value) || '';
+  if (q) parts.push(`Search: "${q}"`);
+  if (st) parts.push(`Status: ${st}`);
+  if (src) parts.push(`Source: ${src}`);
+  if (ow) parts.push(`Owner: ${ow}`);
+  openLeadReportModal({
+    fy: activeFY,
+    title: 'Lead Register — Executive Pipeline Report',
+    filterSummary: parts.length ? parts.join(' | ') : 'All Filtered Leads',
+    dateFrom,
+    dateTo,
+    getLeads: () => filtered
   });
 }
 
@@ -1004,7 +1086,8 @@ loadData();
         <div>
           <label style="display:block; font-size:0.73rem; font-weight:700; color:var(--txt2); margin-bottom:5px;">👤 Default Lead Owner</label>
           <select id="upLeadOwner" onchange="document.getElementById('upLeadOwnerOtherWrap').style.display = this.value==='OTHER' ? 'block' : 'none';" class="fs-ctrl" style="width:100%;">
-            <option value="SALES" selected>SALES</option>
+            <option value="UNASSIGNED" selected>UNASSIGNED (Assign Later)</option>
+            <option value="SALES">SALES</option>
             <option value="MALLESH">MALLESH</option>
             <option value="RAVI">RAVI</option>
             <option value="SALES_1">SALES_1</option>
@@ -1144,7 +1227,7 @@ async function undoLastExcelImport() {
 }
 
 function openExcelUploadModal() {
-  if (document.getElementById('upLeadOwner') && typeof getLoggedInLeadOwner === 'function') document.getElementById('upLeadOwner').value = getLoggedInLeadOwner();
+  if (document.getElementById('upLeadOwner')) document.getElementById('upLeadOwner').value = 'UNASSIGNED';
   refreshLastImportStatus();
   document.getElementById('excelUploadModal').classList.add('open');
 }
@@ -1187,6 +1270,269 @@ function submitExcelUpload() {
   reader.readAsDataURL(file);
 }
 refreshLastImportStatus();
+</script>
+
+<!-- ADD LEAD FROM SHARED QUOTATION MODAL -->
+<div class="auth-modal-overlay" id="fromQuotOverlay">
+  <div class="auth-modal-card" style="max-width:680px;">
+    <div class="auth-modal-hdr">
+      <div class="auth-modal-title"><span>🧾</span><span>Add Lead from Shared Quotation PDF</span></div>
+      <button type="button" class="auth-modal-close" onclick="closeFromQuotationModal()">&times;</button>
+    </div>
+    <div class="auth-modal-body" style="padding:18px 22px;max-height:82vh;overflow-y:auto;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <div style="flex:1;min-width:240px;">
+          <label style="display:block;font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin-bottom:4px;">Upload Shared Quotation PDF</label>
+          <input type="file" id="fqPdfInput" accept=".pdf" onchange="previewQuotationPdf(this)" style="width:100%;padding:7px;border-radius:8px;border:1px dashed var(--bdr2);background:var(--s2);color:var(--txt);font-size:0.8rem;">
+        </div>
+        <button type="button" class="btn-sm" onclick="loadUnlinkedSharedQuotations()" style="margin-top:18px;border-color:rgba(245,158,11,0.45);color:#fbbf24;font-weight:700;">📁 Scan Shared Folder (Y:\)</button>
+      </div>
+
+      <div id="fqSharedListWrap" style="display:none;margin-bottom:12px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:10px;max-height:150px;overflow-y:auto;">
+        <div style="font-size:0.74rem;font-weight:700;color:var(--txt2);margin-bottom:6px;" id="fqSharedListTitle">Unlinked Shared Quotations</div>
+        <div id="fqSharedListBody" style="display:flex;flex-direction:column;gap:5px;"></div>
+      </div>
+
+      <div id="fqStatusMsg" style="display:none;margin-bottom:10px;padding:8px 12px;border-radius:8px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);font-size:0.78rem;color:var(--txt);"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Company Name *</label><input type="text" id="fqCompany" class="auth-input" placeholder="e.g. JOHN FINLAY ENGINEERING"></div>
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Quotation No</label><input type="text" id="fqQuoteNo" class="auth-input" placeholder="e.g. 601"></div>
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Inquiry Date</label><input type="date" id="fqInquiryDate" class="auth-input"></div>
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Quotation Date</label><input type="date" id="fqQuoteDate" class="auth-input"></div>
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Quotation Value (₹)</label><input type="number" id="fqQuoteVal" class="auth-input" placeholder="0"></div>
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Product Type</label><input type="text" id="fqProduct" class="auth-input" placeholder="e.g. Single Girder EOT Crane"></div>
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Capacity / Specs</label><input type="text" id="fqSpecs" class="auth-input" placeholder="e.g. 10T SGEOT"></div>
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Contact Person</label><input type="text" id="fqContact" class="auth-input"></div>
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Phone / WhatsApp</label><input type="text" id="fqPhone" class="auth-input"></div>
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Email</label><input type="email" id="fqEmail" class="auth-input"></div>
+        <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Lead Owner</label>
+          <select id="fqOwner" class="auth-select">
+            <option value="SALES">SALES</option>
+            <option value="SALES_1">SALES_1</option>
+            <option value="SALES_2">SALES_2</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--bdr);flex-wrap:wrap;">
+        <button type="button" class="btn-sm" onclick="closeFromQuotationModal()">Cancel</button>
+        <button type="button" id="fqRestoreBtn" class="btn-sm" style="display:none;background:rgba(59,130,246,0.12);color:var(--blue);border-color:rgba(59,130,246,0.35);" onclick="restoreFromQuotDraft('mg_from_quot_prev')">🕘 Restore Previous</button>
+        <button type="button" class="btn-sm" onclick="clearFromQuotationForm()">↺ Clear</button>
+        <button type="button" id="fqSaveBtn" class="btn-rfq-action" style="padding:8px 18px;" onclick="saveLeadFromQuotation()">💾 Save as QUOTATION SHARED Lead</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let _fqCurrentPayload = {};
+const FQ_FIELDS = ['fqCompany','fqQuoteNo','fqInquiryDate','fqQuoteDate','fqQuoteVal','fqProduct','fqSpecs','fqContact','fqPhone','fqEmail','fqOwner'];
+
+function saveFromQuotDraft() {
+  try {
+    const d = { _payloadMeta: _fqCurrentPayload.sharedFileName ? { sharedFileName: _fqCurrentPayload.sharedFileName } : (_fqCurrentPayload.fileName ? { fileName: _fqCurrentPayload.fileName } : {}) };
+    FQ_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) d[id] = el.value; });
+    if (d.fqCompany || d.fqQuoteNo || d.fqPhone) localStorage.setItem('mg_from_quot_draft', JSON.stringify(d));
+  } catch {}
+}
+
+function restoreFromQuotDraft(key = 'mg_from_quot_draft') {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    FQ_FIELDS.forEach(id => { const el = document.getElementById(id); if (el && d[id] !== undefined) el.value = d[id]; });
+    if (d._payloadMeta && d._payloadMeta.sharedFileName && !_fqCurrentPayload.sharedFileName) {
+      _fqCurrentPayload = { sharedFileName: d._payloadMeta.sharedFileName };
+    }
+    return true;
+  } catch { return false; }
+}
+
+function clearFromQuotationForm() {
+  try {
+    const cur = localStorage.getItem('mg_from_quot_draft');
+    if (cur) localStorage.setItem('mg_from_quot_prev', cur);
+    localStorage.removeItem('mg_from_quot_draft');
+  } catch {}
+  _fqCurrentPayload = {};
+  ['fqPdfInput','fqCompany','fqQuoteNo','fqQuoteDate','fqQuoteVal','fqProduct','fqSpecs','fqContact','fqPhone','fqEmail'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('fqInquiryDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('fqStatusMsg').style.display = 'none';
+  const rb = document.getElementById('fqRestoreBtn');
+  if (rb && localStorage.getItem('mg_from_quot_prev')) rb.style.display = 'inline-block';
+}
+
+function openFromQuotationModal() {
+  const ov = document.getElementById('fromQuotOverlay');
+  if (ov && !ov.dataset.draftBound) {
+    ov.dataset.draftBound = '1';
+    ov.addEventListener('input', saveFromQuotDraft);
+    ov.addEventListener('change', saveFromQuotDraft);
+  }
+  if (!document.getElementById('fqInquiryDate').value) {
+    document.getElementById('fqInquiryDate').value = new Date().toISOString().slice(0, 10);
+  }
+  if (!document.getElementById('fqCompany').value) {
+    restoreFromQuotDraft('mg_from_quot_draft');
+  }
+  const rb = document.getElementById('fqRestoreBtn');
+  if (rb) rb.style.display = localStorage.getItem('mg_from_quot_prev') ? 'inline-block' : 'none';
+  if (typeof getLoggedInLeadOwner === 'function') {
+    const ow = document.getElementById('fqOwner');
+    const def = getLoggedInLeadOwner();
+    if (ow && !ow.value && [...ow.options].some(o => o.value === def)) ow.value = def;
+  }
+  ov.classList.add('open');
+}
+
+function closeFromQuotationModal() {
+  saveFromQuotDraft();
+  document.getElementById('fromQuotOverlay').classList.remove('open');
+}
+
+function fillFromQuotationFields(p) {
+  if (!p) return;
+  document.getElementById('fqCompany').value = p.companyName || '';
+  document.getElementById('fqQuoteNo').value = p.quotationNo || '';
+  document.getElementById('fqQuoteDate').value = p.quotationDate || '';
+  if (!document.getElementById('fqInquiryDate').value) {
+    document.getElementById('fqInquiryDate').value = p.quotationDate || new Date().toISOString().slice(0, 10);
+  }
+  document.getElementById('fqQuoteVal').value = p.quotationSharedValue || '';
+  document.getElementById('fqProduct').value = p.productType || '';
+  document.getElementById('fqSpecs').value = p.capacitySpecs || '';
+  document.getElementById('fqContact').value = p.contactPerson || '';
+  document.getElementById('fqPhone').value = p.phone || '';
+  document.getElementById('fqEmail').value = p.email || '';
+  saveFromQuotDraft();
+}
+
+function previewQuotationPdf(inp) {
+  const file = inp.files && inp.files[0];
+  if (!file) return;
+  const st = document.getElementById('fqStatusMsg');
+  st.style.display = 'block';
+  st.textContent = `📄 Reading ${file.name}...`;
+  const r = new FileReader();
+  r.onload = async () => {
+    _fqCurrentPayload = { fileName: file.name, dataUrl: r.result };
+    const res = await fetch(`${MALGUDI.API}/leads/parse-quotation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(_fqCurrentPayload)
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      fillFromQuotationFields(data.parsed);
+      st.textContent = `✅ Extracted details from ${file.name}. Review & click Save!`;
+    } else {
+      st.textContent = `⚠️ Could not auto-parse ${file.name} — you can fill fields manually and save.`;
+    }
+  };
+  r.readAsDataURL(file);
+}
+
+async function loadUnlinkedSharedQuotations() {
+  const wrap = document.getElementById('fqSharedListWrap');
+  const body = document.getElementById('fqSharedListBody');
+  const title = document.getElementById('fqSharedListTitle');
+  wrap.style.display = 'block';
+  body.innerHTML = '<div style="font-size:0.76rem;color:var(--txt3);">Scanning shared quotation folder...</div>';
+  try {
+    const res = await fetch(`${MALGUDI.API}/quotations/unlinked`);
+    const data = await res.json();
+    if (!data.accessible) {
+      title.textContent = `Shared Folder Not Mounted (${data.folder})`;
+      body.innerHTML = '<div style="font-size:0.76rem;color:#fbbf24;">Y:\\ shared drive is not accessible from this PC — please upload the Quotation PDF directly above.</div>';
+      return;
+    }
+    title.textContent = `Unlinked Shared Quotations (${data.files.length} found)`;
+    if (!data.files.length) {
+      body.innerHTML = '<div style="font-size:0.76rem;color:var(--txt3);">All shared quotations in the folder are already linked to leads!</div>';
+      return;
+    }
+    body.innerHTML = data.files.map(f => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px;background:var(--s1);">
+        <span style="font-size:0.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📄 ${f.fileName}</span>
+        <button type="button" class="btn-sm" style="padding:3px 9px;font-size:0.72rem;" onclick="pickSharedQuotationFile('${f.fileName.replace(/'/g, "\\'")}')">Use</button>
+      </div>
+    `).join('');
+  } catch (e) {
+    body.innerHTML = `<div style="font-size:0.76rem;color:#f87171;">Error: ${e.message}</div>`;
+  }
+}
+
+async function pickSharedQuotationFile(fileName) {
+  const st = document.getElementById('fqStatusMsg');
+  st.style.display = 'block';
+  st.textContent = `📄 Reading ${fileName} from shared folder...`;
+  _fqCurrentPayload = { sharedFileName: fileName };
+  const res = await fetch(`${MALGUDI.API}/leads/parse-quotation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sharedFileName: fileName })
+  });
+  const data = await res.json();
+  if (res.ok && data.success) {
+    fillFromQuotationFields(data.parsed);
+    st.textContent = `✅ Loaded ${fileName} from shared folder! Review & click Save.`;
+  }
+}
+
+async function saveLeadFromQuotation() {
+  const company = document.getElementById('fqCompany').value.trim();
+  if (!company) { alert('Please enter Company Name.'); return; }
+  if (!_fqCurrentPayload.dataUrl && !_fqCurrentPayload.sharedFileName) {
+    alert('Please upload a Quotation PDF or pick one from the Shared Folder first.');
+    return;
+  }
+  const btn = document.getElementById('fqSaveBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    const res = await fetch(`${MALGUDI.API}/leads/from-quotation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ..._fqCurrentPayload,
+        year: activeFY,
+        date: document.getElementById('fqInquiryDate').value || document.getElementById('fqQuoteDate').value,
+        companyName: company,
+        quotationNo: document.getElementById('fqQuoteNo').value.trim(),
+        quotationDate: document.getElementById('fqQuoteDate').value,
+        quotationSharedValue: Number(document.getElementById('fqQuoteVal').value || 0),
+        productType: document.getElementById('fqProduct').value.trim() || 'EOT Crane',
+        capacitySpecs: document.getElementById('fqSpecs').value.trim(),
+        contactPerson: document.getElementById('fqContact').value.trim(),
+        phone: document.getElementById('fqPhone').value.trim(),
+        email: document.getElementById('fqEmail').value.trim(),
+        leadOwner: document.getElementById('fqOwner').value
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      if (typeof showToast === 'function') showToast({ type: 'error', title: 'Save Failed', message: data.error || 'Server error' });
+      else alert(data.error || 'Save failed');
+      return;
+    }
+    clearFromQuotationForm();
+    closeFromQuotationModal();
+    try { localStorage.removeItem('mg_from_quot_draft'); } catch {}
+    if (typeof showToast === 'function') {
+      showToast({
+        type: 'success',
+        title: `Lead Added [Sr #${data.lead.Sr}]`,
+        message: `${data.lead['Company Name']} • QUOTATION SHARED (PDF attached)`
+      });
+    }
+    await loadData();
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 Save as QUOTATION SHARED Lead';
+  }
+}
 </script>
 
 <script>

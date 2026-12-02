@@ -18,6 +18,7 @@ const leadSync = require('./leadSync');
 const leadDb   = require('./leadDb');
 const notifier = require('./notifier');
 const rfqPdf   = require('./rfqPdf');
+const reportGen = require('./reportGenerator');
 require('dotenv').config();
 
 const app  = express();
@@ -393,6 +394,15 @@ app.get('/api/rfq', (req, res) => {
 
 app.post('/api/rfq', async (req, res) => {
   try {
+    const dup = leadDb.findDuplicateIncomingRfq(req.body);
+    if (dup) {
+      return res.status(409).json({
+        success: false,
+        duplicate: true,
+        existingId: dup.id,
+        error: `Duplicate RFQ blocked: An RFQ for "${dup['Company Name']}" (${dup['Product Type']}) with identical specifications was already submitted.`
+      });
+    }
     const result = leadSync.addRFQ(req.body);
     const inboxItem = leadDb.addIncomingRfq({
       ...req.body,
@@ -408,6 +418,15 @@ app.post('/api/rfq', async (req, res) => {
 });
 
 // ── API: INCOMING RFQ INBOX (SALES POPUP -> MOVE TO NEW LEAD) ─
+app.get('/api/rfqs/all', (req, res) => {
+  try {
+    const items = leadDb.getAllIncomingRfqs();
+    res.json({ success: true, count: items.length, items });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/rfqs/pending', (req, res) => {
   try {
     const items = leadDb.getPendingIncomingRfqs();
@@ -419,6 +438,15 @@ app.get('/api/rfqs/pending', (req, res) => {
 
 app.post('/api/rfqs/pending', (req, res) => {
   try {
+    const dup = leadDb.findDuplicateIncomingRfq(req.body);
+    if (dup) {
+      return res.status(409).json({
+        success: false,
+        duplicate: true,
+        existingId: dup.id,
+        error: `Duplicate RFQ blocked: "${dup['Company Name']}" (${dup['Product Type']}) with the same details was already submitted by ${dup.sharedBy || dup['Lead Owner'] || 'team'}.`
+      });
+    }
     const item = leadDb.addIncomingRfq(req.body);
     res.json({ success: true, item });
   } catch (err) {
@@ -441,6 +469,36 @@ app.post('/api/rfqs/pending/:id/dismiss', (req, res) => {
     const ok = leadDb.dismissIncomingRfq(req.params.id);
     if (!ok) return res.status(404).json({ error: 'Incoming RFQ not found' });
     res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/rfqs/:id', (req, res) => {
+  try {
+    const updated = leadDb.updateIncomingRfq(req.params.id, req.body || {});
+    if (!updated) return res.status(404).json({ error: 'RFQ not found' });
+    res.json({ success: true, item: updated });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/rfqs/:id', (req, res) => {
+  try {
+    const ok = leadDb.deleteIncomingRfq(req.params.id);
+    if (!ok) return res.status(404).json({ error: 'RFQ not found' });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/rfqs/bulk-delete', (req, res) => {
+  try {
+    const { ids } = req.body || {};
+    const result = leadDb.bulkDeleteIncomingRfqs(ids);
+    res.json({ success: true, ...result });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -469,6 +527,38 @@ app.post('/api/rfq/pdf', async (req, res) => {
     res.send(pdfBuf);
   } catch (err) {
     console.error('[API] Error generating RFQ PDF:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── API: EXECUTIVE LEAD REPORT GENERATOR (PDF & WORD) ────
+app.post('/api/reports/leads', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const format = String(req.query.format || body.format || 'pdf').toLowerCase();
+    const fy = body.fy || '2026-2027';
+    const filterSummary = body.filterSummary || 'All Leads';
+    const title = body.title || 'Lead Management & Pipeline Report';
+    const dateFrom = body.dateFrom || '';
+    const dateTo = body.dateTo || '';
+    const leads = Array.isArray(body.leads) && body.leads.length ? body.leads : leadDb.getLeads(fy);
+    const dateTag = new Date().toISOString().slice(0, 10);
+
+    if (format === 'word' || format === 'doc' || format === 'docx') {
+      const html = reportGen.renderLeadReportWordHtml({ leads, fy, filterSummary, title, dateFrom, dateTo });
+      const fname = `Malgudi_Lead_Report_${fy}_${dateTag}.doc`;
+      res.setHeader('Content-Type', 'application/msword; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${fname}"`);
+      return res.send(Buffer.from('\uFEFF' + html, 'utf8'));
+    }
+
+    const pdfBuf = await reportGen.renderLeadReportPdfBuffer({ leads, fy, filterSummary, title, dateFrom, dateTo });
+    const fname = `Malgudi_Lead_Report_${fy}_${dateTag}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${fname}"`);
+    res.send(pdfBuf);
+  } catch (err) {
+    console.error('[API] Error generating Lead Report:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -588,6 +678,15 @@ app.post('/api/admin/site-media/upload', (req, res) => {
 // ── API: ADD LEAD DIRECTLY TO JSON DB (NEVER HARMS ORIGINAL EXCEL) ──
 app.post('/api/leads', (req, res) => {
   try {
+    const dup = leadDb.findDuplicateLead(req.body);
+    if (dup) {
+      return res.status(409).json({
+        success: false,
+        duplicate: true,
+        existingSr: dup.Sr,
+        error: `Duplicate RFQ Lead blocked: "${dup['Company Name']}" (${dup['Product Type']}) with identical details already exists as Sr #${dup.Sr}.`
+      });
+    }
     const jsonLead = leadDb.addLead(req.body);
     const rfqRes = leadSync.addRFQ(req.body);
     res.json({
@@ -714,6 +813,54 @@ app.post('/api/leads/sync-quotation-folder', (req, res) => {
   try {
     const result = leadDb.syncQuotationFolderToLeads();
     res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── API: ADD LEAD FROM SHARED QUOTATION PDF ───────────────
+app.post('/api/leads/parse-quotation', async (req, res) => {
+  try {
+    const { dataUrl, fileName, sharedFileName } = req.body || {};
+    let buf = null;
+    let orig = fileName || sharedFileName || 'quotation.pdf';
+    if (sharedFileName) {
+      const fp = path.join(leadDb.SHARED_QUOT_DIR, path.basename(sharedFileName));
+      if (!fs.existsSync(fp)) return res.status(404).json({ error: 'Shared quotation file not found' });
+      buf = fs.readFileSync(fp);
+    } else if (dataUrl && typeof dataUrl === 'string') {
+      const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+      if (!m) return res.status(400).json({ error: 'Invalid base64 quotation file' });
+      buf = Buffer.from(m[2], 'base64');
+    } else {
+      return res.status(400).json({ error: 'No quotation file provided' });
+    }
+    const parsed = await leadDb.parseQuotationDetails(buf, orig);
+    res.json({ success: true, parsed });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/leads/from-quotation', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const opts = { ...body };
+    if (body.sharedFileName) {
+      opts.filePath = path.join(leadDb.SHARED_QUOT_DIR, path.basename(body.sharedFileName));
+      opts.fileName = path.basename(body.sharedFileName);
+    }
+    const lead = await leadDb.createLeadFromQuotation(opts);
+    res.json({ success: true, lead });
+  } catch (err) {
+    console.error('[API] Error creating lead from quotation:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/quotations/unlinked', (req, res) => {
+  try {
+    res.json({ success: true, ...leadDb.listUnlinkedSharedQuotations() });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

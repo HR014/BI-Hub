@@ -417,7 +417,7 @@ function parseRFQText(rawText) {
     if (/@/.test(line)) continue; // ignore email lines
     if (/\b(?:Pvt\.?\s*Ltd\.?|Private\s*Limited|Limited|Ltd\.?|Industries|Mining\s+Equipment|Corporation)\b/i.test(line)) {
       if (!/^(Dear|Please|Best|Regards|Sincerely|Crane|From|To|Cc)/i.test(line)) {
-        result['Company Name'] = line.replace(/^[,\-:\s]+|[,\-:\s]+$/g, '');
+        result['Company Name'] = line.replace(/^(?:Company(?:\s*Name)?|Customer(?:\s*Name)?|Client(?:\s*Name)?)\s*[:\-|]\s*/i, '').replace(/^[,\-:\s]+|[,\-:\s]+$/g, '').trim();
         break;
       }
     }
@@ -437,17 +437,25 @@ function parseRFQText(rawText) {
   }
 
   // 4. Contact Person extraction
-  // Check lines after Best regards / Regards
-  for (let i = 0; i < lines.length; i++) {
-    const l = lines[i];
-    if (/^(?:Best\s*regards|Regards|Thanks\s*&\s*regards|Sincerely)/i.test(l)) {
-      if (lines[i + 1]) {
+  const explicitContact = text.match(/(?:Contact\s*Person|Kind\s*Attn\.?|Attn\.?)\s*[:\-|]?\s*([^\n\r]+)/i);
+  if (explicitContact && explicitContact[1] && !/@/.test(explicitContact[1]) && !/^(?:Email|Phone|Company|Crane|Safe|Span)/i.test(explicitContact[1].trim())) {
+    result['Contact Person'] = explicitContact[1].replace(/^(?:Mr\.|Ms\.|Mrs\.|Dr\.)\s*/i, '').trim();
+  }
+  // If Tesseract read column-by-column (e.g. Company Name / Contact Person / Email ID then values), look for 2-3 word Title-Case name near email or company
+  if (!result['Contact Person']) {
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (/^(?:Best\s*regards|Regards|Thanks\s*&\s*regards|Sincerely)/i.test(l) && lines[i + 1]) {
         let nameCandidate = lines[i + 1].replace(/^(?:Mr\.|Ms\.|Mrs\.|Dr\.)\s*/i, '').trim();
         nameCandidate = nameCandidate.replace(/\s+(?:Factory Manager|General Manager|Manager|Director|Engineer).*$/i, '');
         if (nameCandidate.length > 2 && nameCandidate.length < 50 && !/@/.test(nameCandidate)) {
           result['Contact Person'] = nameCandidate;
           break;
         }
+      }
+      if (/^[A-Z][a-z]{2,18}\s+[A-Z][a-z]{2,18}$/.test(l) && !/Crane|Girder|Already|Present|Pendant|Technical|Requirement|Customer|Details|India|Private|Limited|Operating|System|Existing|Site/i.test(l)) {
+        result['Contact Person'] = l;
+        break;
       }
     }
   }
@@ -460,10 +468,14 @@ function parseRFQText(rawText) {
   }
 
   // 4. Product Type detection - prioritize explicit Crane Type line
-  const explicitTypeMatch = text.match(/(?:Crane\s*Type|Product\s*Type|Type)\s*[:\-]\s*([^\n\r]+)/i);
+  const explicitTypeMatch = text.match(/(?:Crane\s*Type(?:\s*\/\s*Requirement)?|Product\s*Type|Type)\s*[:\-|]\s*([^\n\r]+)/i);
   const typeText = explicitTypeMatch ? explicitTypeMatch[1] : text;
 
-  if (/eot|single\s*girder|double\s*girder|overhead\s*crane/i.test(typeText)) {
+  if (/\bdgeot\b|dg\s*eot|double\s*girder/i.test(typeText)) {
+    result['Product Type'] = 'Double Girder EOT Crane';
+  } else if (/\bsgeot\b|sg\s*eot|single\s*girder/i.test(typeText)) {
+    result['Product Type'] = 'Single Girder EOT Crane';
+  } else if (/eot|overhead\s*crane/i.test(typeText)) {
     result['Product Type'] = 'EOT Crane';
   } else if (/gantry|goliath/i.test(typeText)) {
     result['Product Type'] = 'Gantry Crane';
@@ -479,27 +491,40 @@ function parseRFQText(rawText) {
 
   // 6. Capacity & Specs extraction
   const specsParts = [];
-  const craneTypeMatch = text.match(/(?:Crane\s*Type|Type)\s*[:\-]\s*([^\n\r]+)/i);
+  const craneTypeMatch = text.match(/(?:Crane\s*Type(?:\s*\/\s*Requirement)?|Type)\s*[:\-|]\s*([^\n\r]+)/i);
   if (craneTypeMatch) specsParts.push(craneTypeMatch[1].trim());
 
-  const qtyMatch = text.match(/(?:Quantity|Qty|Nos\.?)\s*[:\-]\s*([^\n\r]+)/i);
+  const qtyMatch = text.match(/(?:Quantity|Qty|Nos\.?)\s*[:\-|]\s*([^\n\r]+)/i);
   if (qtyMatch) specsParts.push(`Qty: ${qtyMatch[1].trim()}`);
 
-  const capMatch = text.match(/(?:Capacity|SWL|Cap)\s*[:\-]\s*([^\n\r]+)/i) || text.match(/(\d+(?:\.\d+)?\s*(?:Ton|T|tonne|MT|kg))/i);
-  if (capMatch) specsParts.push(`Cap: ${capMatch[1].trim()}`);
+  const capMatch = text.match(/(?:Safe\s*Working\s*Load\s*(?:\(SWL\))?|Capacity|SWL|Cap)\s*[:\-|]\s*(\d+(?:\.\d+)?\s*(?:Ton|Tons|T|tonne|MT|kg)[^\n\r]*)/i) || text.match(/(\d+(?:\.\d+)?\s*(?:Ton|Tons|tonne|MT|kg)\b)/i);
+  if (capMatch) specsParts.push(`SWL: ${capMatch[1].trim()}`);
 
-  const spanMatch = text.match(/(?:Span)\s*[:\-]\s*([^\n\r]+)/i) || text.match(/span\s*(\d+(?:\.\d+)?\s*(?:m|mtr|meter))/i);
+  const spanMatch = text.match(/(?:Span(?:\s*\/\s*Width)?)\s*[:\-|]\s*(\d+(?:\.\d+)?\s*(?:m|mtr|mtrs|meter|meters)[^\n\r]*)/i) || text.match(/span\s*(\d+(?:\.\d+)?\s*(?:m|mtr|meter))/i);
   if (spanMatch) specsParts.push(`Span: ${spanMatch[1].trim()}`);
 
-  const liftMatch = text.match(/(?:Height\s*of\s*Lift|HOL|Lift)\s*[:\-]\s*([^\n\r]+)/i);
-  if (liftMatch) specsParts.push(`Lift: ${liftMatch[1].trim()}`);
+  const liftMatch = text.match(/(?:Height\s*of\s*Lift\s*(?:\(HOL\))?|HOL|Lift)\s*[:\-|]\s*(\d+(?:\.\d+)?\s*(?:m|mtr|mtrs|meter|meters)[^\n\r]*)/i);
+  if (liftMatch) specsParts.push(`HOL: ${liftMatch[1].trim()}`);
 
-  const colMatch = text.match(/(?:Column-to-Column\s*Distance|C-C)\s*[:\-]\s*([^\n\r]+)/i);
+  const travelMatch = text.match(/(?:Long\s*Travel\s*(?:\(LT\))?|Travel\s*Length|Bay\s*Length)\s*[:\-|]\s*(\d+(?:\.\d+)?\s*(?:m|mtr|mtrs|meter|meters)[^\n\r]*)/i);
+  if (travelMatch) specsParts.push(`Long Travel: ${travelMatch[1].trim()}`);
+
+  // If Tesseract read column-by-column, collect standalone "<num> m" lines in order (Span, HOL, Long Travel)
+  if (!spanMatch && !liftMatch && !travelMatch) {
+    const meterLines = [...text.matchAll(/(?:^|\s)(\d+(?:\.\d+)?\s*(?:m|mtr|mtrs|meters))\b/gim)].map(m => m[1].trim());
+    if (meterLines[0]) specsParts.push(`Span: ${meterLines[0]}`);
+    if (meterLines[1]) specsParts.push(`HOL: ${meterLines[1]}`);
+    if (meterLines[2]) specsParts.push(`Long Travel: ${meterLines[2]}`);
+  }
+
+  const opMatch = text.match(/(?:Operation|Control(?:\s*Type)?)\s*[:\-|]\s*([^\n\r]+)/i);
+  if (opMatch) specsParts.push(`Control: ${opMatch[1].trim()}`);
+
+  const colMatch = text.match(/(?:Column-to-Column\s*Distance|C-C)\s*[:\-|]\s*([^\n\r]+)/i);
   if (colMatch) specsParts.push(`Col Dist: ${colMatch[1].trim()}`);
 
-  const bayMatch = text.match(/(?:Bay\s*Length)\s*[:\-]\s*([^\n\r]+)/i);
-  if (bayMatch) specsParts.push(`Bay: ${bayMatch[1].trim()}`);
-
+  if (/rail\s*[:\-|]?\s*already\s*present/i.test(text)) specsParts.push('Rail: Already Present');
+  if (/gantry\s*[:\-|]?\s*already\s*present/i.test(text)) specsParts.push('Gantry: Already Present');
   if (/gantry\s*included/i.test(text)) specsParts.push('Gantry Included');
 
   if (specsParts.length > 0) {

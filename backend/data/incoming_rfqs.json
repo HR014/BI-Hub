@@ -1,5 +1,134 @@
 [
   {
+    "id": "IN_1796186863686_303",
+    "Company Name": "Shree Ganesh  Wood Packing",
+    "Contact Person": "Sandip",
+    "Phone": "8788238199",
+    "Email": "sandip@woodpackingindia.com",
+    "Location": "Ranjangaon",
+    "State": "Maharashtra",
+    "Product Type": "Jib Crane",
+    "Capacity / Specs": "Qty: 1 | SWL: 1 | Arm Span: 4 | HOL: 4 | Angle: 360° (Manual) | Mount: Wall Mounted Jib Crane | Hoist Make: Malgudi Make | Trolley: Power Trolley | Control: Pendant | Env: Indoor",
+    "Lead Source": "WEBSITE RFQ",
+    "Lead Owner": "SALES TEAM",
+    "sharedBy": "SALES TEAM",
+    "Date": "2026-12-02",
+    "Remarks": "Hoist Make: Malgudi Make | Ship Loc: Ranjangaon | Scope -> Crane(Vendor Scope), Hoist(Vendor Scope), Trans(Vendor Scope), Inst(Vendor Scope), Hydra(Vendor Scope) | Plz share quatation as soon as possible",
+    "rfqDetails": {
+      "equipType": "jib",
+      "eot": {
+        "subtype": "Single Girder EOT Crane",
+        "swl": "",
+        "qty": "",
+        "span": "",
+        "travel": "",
+        "hol": "",
+        "duty": "Class II / M5 (Medium Duty)",
+        "struct": "Crane",
+        "hoistMake": "Malgudi Make",
+        "ctrl": "Pendant + Radio Remote",
+        "bayMulti": "No (Single Crane in Bay)",
+        "bayFuture": "No",
+        "scope": {
+          "crane": "Vendor Scope",
+          "hoist": "Vendor Scope",
+          "busbar": "Customer Scope",
+          "rail": "Customer Scope",
+          "gantry": "Customer Scope",
+          "trans": "Vendor Scope",
+          "inst": "Vendor Scope",
+          "hydra": "Customer Scope"
+        }
+      },
+      "jib": {
+        "swl": "1",
+        "qty": "1",
+        "span": "4",
+        "hol": "4",
+        "angle": "360°",
+        "rot": "Manual",
+        "ctrl": "Pendant",
+        "mount": "Wall Mounted Jib Crane",
+        "trolley": "Power Trolley",
+        "hoistMake": "Malgudi Make",
+        "env": "Indoor",
+        "ship": "Ranjangaon",
+        "scope": {
+          "crane": "Vendor Scope",
+          "hoist": "Vendor Scope",
+          "trans": "Vendor Scope",
+          "inst": "Vendor Scope",
+          "hydra": "Vendor Scope"
+        }
+      },
+      "hoist": {
+        "swl": "",
+        "qty": "",
+        "hol": "",
+        "type": "Electric Wire Rope Hoist",
+        "make": "Malgudi Make",
+        "trolley": "Power Trolley",
+        "beam": "ISMB Beam",
+        "beamMm": "",
+        "scope": {
+          "hoist": "Vendor Scope",
+          "busbar": "Customer Scope",
+          "trans": "Customer Scope",
+          "inst": "Customer Scope",
+          "hydra": "Customer Scope"
+        }
+      },
+      "kbk": {
+        "subtype": "KBK Light Crane System",
+        "swl": "",
+        "span": "",
+        "height": "",
+        "bay": "",
+        "op": "Pendant Push Button Control",
+        "loc": "Indoor",
+        "ctCount": "",
+        "hoistCount": "",
+        "hoistMake": "Malgudi Make",
+        "lt": "Manual",
+        "ct": "Manual",
+        "qty": "",
+        "scope": {
+          "col": "Vendor Scope",
+          "crossbeam": "Vendor Scope",
+          "runway": "Vendor Scope",
+          "hardware": "Vendor Scope",
+          "surface": "Vendor Scope",
+          "trans": "Vendor Scope",
+          "inst": "Vendor Scope",
+          "hydra": "Customer Scope"
+        }
+      },
+      "monorail": {
+        "subtype": "Monorail System",
+        "swl": "",
+        "qty": "",
+        "hol": "",
+        "bay": "",
+        "cols": "",
+        "hoistMake": "Malgudi Make",
+        "scope": {
+          "hoist": "Vendor Scope",
+          "beam": "Vendor Scope",
+          "cols": "Customer Scope",
+          "busbar": "Customer Scope",
+          "trans": "Vendor Scope",
+          "inst": "Vendor Scope",
+          "hydra": "Customer Scope"
+        }
+      },
+      "userRemarks": "Plz share quatation as soon as possible"
+    },
+    "status": "MOVED_TO_TRACKER",
+    "createdAt": "2026-12-02T04:47:43.686Z",
+    "movedLeadId": "L_2026-2027_2915_8242",
+    "movedAt": "2026-12-02T05:07:48.270Z"
+  },
+  {
     "id": "IN_1796123248740_224",
     "Company Name": "SHRIRAM ENGINEERS",
     "Contact Person": "Amol Shelke",
@@ -123,8 +252,10 @@
       },
       "userRemarks": "Bracket Hight 8.5m\nColumn Allredy available"
     },
-    "status": "PENDING",
-    "createdAt": "2026-12-01T11:07:28.740Z"
+    "status": "MOVED_TO_TRACKER",
+    "createdAt": "2026-12-01T11:07:28.740Z",
+    "movedLeadId": "L_2026-2027_2894_1018",
+    "movedAt": "2026-12-02T04:49:01.073Z"
   },
   {
     "id": "IN_1796122957482_507",

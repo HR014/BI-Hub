@@ -1,0 +1,403 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
+<title>RFQ Sheet — Malgudi BI Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/style.css?v=20261202h">
+</head>
+<body>
+<script src="shared/nav.js?v=20261202h"></script><script>initTheme();</script>
+<header class="header">
+  <div class="hdr-brand"><div class="hdr-logo">📝</div><div><div class="hdr-name">RFQ Sheet</div><div class="hdr-sub">Submitted RFQs · Sales &amp; Admin Module</div></div></div>
+  <nav class="hdr-nav" id="mainNav"></nav>
+  <div class="hdr-right">
+    <div class="refresh-bar"><span class="pulse"></span><span id="rfqCountBadge">0</span> RFQs</div>
+    <button class="btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    <div class="user-pill" onclick="doLogout()"><div class="user-av" id="userAv">S</div><span id="userNm">sales</span></div>
+  </div>
+</header>
+
+<div class="filter-bar">
+  <div class="fg"><label>📂 View</label>
+    <select id="fViewMode" onchange="switchViewMode()">
+      <option value="inbox">Submitted RFQs (Portal &amp; Team)</option>
+      <option value="excel">All RFQ.xlsx Sheet Rows</option>
+    </select>
+  </div>
+  <div class="fg"><label>🔍 Search</label><input type="search" id="fSearch" name="rfq_filter_q" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="Company, phone, specs, owner..." oninput="applyFilters()" style="min-width:200px;"></div>
+  <div class="fg" id="fgStatus"><label>🔁 Status</label>
+    <select id="fStatus" onchange="applyFilters()">
+      <option value="">All Statuses</option>
+      <option value="PENDING">PENDING (Waiting Review)</option>
+      <option value="MOVED_TO_TRACKER">MOVED TO TRACKER</option>
+      <option value="DISMISSED">DISMISSED</option>
+    </select>
+  </div>
+  <div class="fg"><label>👤 Submitted By</label><select id="fOwner" onchange="applyFilters()"><option value="">All</option></select></div>
+  <div class="fg"><label>🏗️ Product</label><select id="fProd" onchange="applyFilters()"><option value="">All</option></select></div>
+  <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
+  <button type="button" class="btn-sm" id="bulkToggleBtn" onclick="toggleBulkBar()">⚡ Bulk</button>
+  <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+    <button type="button" class="btn-rfq-action" onclick="openRfqPageModal('sheet')">+ Submit New RFQ</button>
+    <button type="button" class="btn-sm" onclick="openRfqPageModal('ocr')" style="border-color:rgba(16,185,129,0.45);color:#34d399;font-weight:700;">📄 Upload RFQ</button>
+    <button type="button" class="btn-sm" id="mergeRfqExcelBtn" onclick="mergeRfqExcelToLeadSheet()" style="border-color:rgba(245,158,11,0.45);color:#fbbf24;font-weight:700;" title="Merge RFQ.xlsx entries into Lead Tracker / Lead Register">🔄 Merge RFQ.xlsx</button>
+    <a href="/api/rfq/download" class="btn-sm" style="border-color:rgba(59,130,246,0.45);color:var(--blue);font-weight:600;text-decoration:none;">📥 RFQ.xlsx</a>
+    <button type="button" class="btn-sm" onclick="loadRfqs()">🔄 Refresh</button>
+  </div>
+</div>
+
+<main class="main">
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--kc:#3b82f6"><div class="kpi-ico">📝</div><div class="kpi-meta"><div class="kpi-lbl">Total RFQs</div><div class="kpi-sub">All submitted RFQs</div></div><div class="kpi-val" id="kTotal">0</div></div>
+    <div class="kpi-card" style="--kc:#f59e0b"><div class="kpi-ico">🔔</div><div class="kpi-meta"><div class="kpi-lbl">Pending Review</div><div class="kpi-sub">Waiting Sales action</div></div><div class="kpi-val" id="kPending">0</div></div>
+    <div class="kpi-card" style="--kc:#10b981"><div class="kpi-ico">✅</div><div class="kpi-meta"><div class="kpi-lbl">Merged to Lead Sheet</div><div class="kpi-sub">Converted to Lead</div></div><div class="kpi-val" id="kMoved">0</div></div>
+    <div class="kpi-card" style="--kc:#a855f7"><div class="kpi-ico">📅</div><div class="kpi-meta"><div class="kpi-lbl">Today's RFQs</div><div class="kpi-sub">Submitted today</div></div><div class="kpi-val" id="kToday">0</div></div>
+  </div>
+
+  <div id="bulkRfqBar" style="display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 14px;margin-bottom:12px;background:rgba(59,130,246,0.08);border:1px solid var(--bdr);border-radius:10px;font-size:0.8rem;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;">
+        <input type="checkbox" id="rfqSelectAll" onchange="toggleSelectAllRfqs(this.checked)"> Select All Shown
+      </label>
+      <span id="rfqSelCount" style="color:var(--txt2);">0 selected</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button type="button" class="btn-sm" style="background:rgba(239,68,68,0.16);border-color:rgba(239,68,68,0.5);color:#f87171;font-weight:700;" onclick="bulkDeleteSelectedRfqs()">🗑️ Delete Selected RFQs</button>
+    </div>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-top">
+      <div style="font-weight:700;font-size:.9rem;">Submitted Technical RFQs (<span id="tblShown">0</span>)</div>
+      <div style="font-size:.75rem;color:var(--txt3);">Edit, Print PDF, Dismiss, Delete, or Merge directly into Lead Sheet</div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:32px;" id="thCheck"><input type="checkbox" id="rfqHeadCheck" onchange="toggleSelectAllRfqs(this.checked)" title="Select All"></th>
+            <th>Date</th>
+            <th>Company &amp; Location</th>
+            <th>Contact &amp; Phone</th>
+            <th>Product Type</th>
+            <th>Capacity / Specifications</th>
+            <th>Submitted By</th>
+            <th>Status</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="rfqTbody">
+          <tr><td colspan="9" style="text-align:center;padding:28px;color:var(--txt3);">Loading RFQ Sheet...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+buildNav('rfq');
+const allowed = typeof getAllowedPages === 'function' ? getAllowedPages() : [];
+if (!allowed.includes('rfq')) {
+  window.location.href = 'index.html';
+}
+
+let allInboxRfqs = [];
+let allExcelRfqs = [];
+let viewMode = 'inbox';
+let selectedIds = new Set();
+const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+function openRfqPageModal(tab = 'sheet') {
+  openStaffAddRfqModal({
+    defaultTab: tab,
+    onSaved: () => loadRfqs(),
+    onShareInbox: () => loadRfqs()
+  });
+}
+
+function switchViewMode() {
+  viewMode = document.getElementById('fViewMode').value || 'inbox';
+  document.getElementById('fgStatus').style.display = viewMode === 'inbox' ? '' : 'none';
+  document.getElementById('thCheck').style.display = viewMode === 'inbox' ? '' : 'none';
+  if (viewMode !== 'inbox') document.getElementById('bulkRfqBar').style.display = 'none';
+  selectedIds.clear();
+  populateDropdowns();
+  applyFilters();
+}
+
+function toggleBulkBar() {
+  if (viewMode !== 'inbox') return;
+  const bar = document.getElementById('bulkRfqBar');
+  bar.style.display = bar.style.display === 'none' ? 'flex' : 'none';
+}
+
+function toggleSelectAllRfqs(checked) {
+  const list = window._rfqFilteredList || [];
+  if (checked) list.forEach(r => { if (r.id) selectedIds.add(String(r.id)); });
+  else selectedIds.clear();
+  document.querySelectorAll('.rfq-row-chk').forEach(cb => { cb.checked = checked; });
+  const sa = document.getElementById('rfqSelectAll'); if (sa) sa.checked = checked;
+  const hc = document.getElementById('rfqHeadCheck'); if (hc) hc.checked = checked;
+  document.getElementById('rfqSelCount').textContent = `${selectedIds.size} selected`;
+}
+
+function toggleRfqRowCheck(id, checked) {
+  if (checked) selectedIds.add(String(id));
+  else selectedIds.delete(String(id));
+  document.getElementById('rfqSelCount').textContent = `${selectedIds.size} selected`;
+  if (selectedIds.size > 0) document.getElementById('bulkRfqBar').style.display = 'flex';
+}
+
+async function loadRfqs() {
+  try {
+    const [inRes, exRes] = await Promise.all([
+      fetch(`${MALGUDI.API}/rfqs/all`),
+      fetch(`${MALGUDI.API}/rfq`)
+    ]);
+    const inData = await inRes.json();
+    const exData = await exRes.json();
+    allInboxRfqs = (inData && Array.isArray(inData.items)) ? inData.items : [];
+    allExcelRfqs = (exData && Array.isArray(exData.data)) ? [...exData.data].reverse() : [];
+    selectedIds.clear();
+    populateDropdowns();
+    updateKpis();
+    applyFilters();
+  } catch (err) {
+    document.getElementById('rfqTbody').innerHTML = `<tr><td colspan="9" style="text-align:center;padding:24px;color:#f87171;">Error loading RFQ Sheet: ${esc(err.message)}</td></tr>`;
+  }
+}
+
+function getActiveList() {
+  return viewMode === 'excel' ? allExcelRfqs : allInboxRfqs;
+}
+
+function populateDropdowns() {
+  const list = getActiveList();
+  const owners = [...new Set(list.map(r => r.sharedBy || r['Lead Owner'] || '').filter(Boolean))].sort();
+  const prods = [...new Set(list.map(r => r['Product Type'] || '').filter(Boolean))].sort();
+  const oSel = document.getElementById('fOwner');
+  const pSel = document.getElementById('fProd');
+  const curO = oSel.value, curP = pSel.value;
+  oSel.innerHTML = '<option value="">All</option>' + owners.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+  pSel.innerHTML = '<option value="">All</option>' + prods.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  oSel.value = curO;
+  pSel.value = curP;
+}
+
+function updateKpis() {
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('kTotal').textContent = allInboxRfqs.length;
+  document.getElementById('kPending').textContent = allInboxRfqs.filter(r => r.status === 'PENDING').length;
+  document.getElementById('kMoved').textContent = allInboxRfqs.filter(r => r.status === 'MOVED_TO_TRACKER').length;
+  document.getElementById('kToday').textContent = allInboxRfqs.filter(r => String(r.Date || r.createdAt || '').slice(0, 10) === today).length;
+  document.getElementById('rfqCountBadge').textContent = allInboxRfqs.length;
+}
+
+function resetFilters() {
+  document.getElementById('fSearch').value = '';
+  document.getElementById('fStatus').value = '';
+  document.getElementById('fOwner').value = '';
+  document.getElementById('fProd').value = '';
+  applyFilters();
+}
+
+function applyFilters() {
+  const q = document.getElementById('fSearch').value.trim().toLowerCase();
+  const st = viewMode === 'inbox' ? document.getElementById('fStatus').value : '';
+  const ow = document.getElementById('fOwner').value;
+  const pr = document.getElementById('fProd').value;
+
+  const filtered = getActiveList().filter(r => {
+    if (st && r.status !== st) return false;
+    const ownerVal = r.sharedBy || r['Lead Owner'] || '';
+    if (ow && ownerVal !== ow) return false;
+    if (pr && (r['Product Type'] || '') !== pr) return false;
+    if (q) {
+      const hay = [r['Sr no'], r['Company Name'], r['Contact Person'], r.Phone, r.Email, r.Location, r.State, r['Product Type'], r['Capacity / Specs'], ownerVal].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('tblShown').textContent = filtered.length;
+  const tb = document.getElementById('rfqTbody');
+  if (!filtered.length) {
+    tb.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:28px;color:var(--txt3);">No matching RFQs found.</td></tr>';
+    return;
+  }
+
+  const curUser = sessionStorage.getItem('mg_user') || '';
+  const canManage = ['admin', 'sales', 'sales_1', 'sales_2', 'marketing', 'manager'].includes(curUser);
+  const canMergeLead = ['admin', 'sales', 'marketing', 'manager'].includes(curUser);
+
+  tb.innerHTML = filtered.map((r, idx) => {
+    const owner = r.sharedBy || r['Lead Owner'] || '—';
+    const loc = [r.Location, r.State].filter(Boolean).join(', ') || '—';
+    const contact = [r['Contact Person'], r.Phone].filter(Boolean).join(' · ') || '—';
+    const dtStr = String(r.Date || (r.createdAt || '').slice(0, 10) || '—');
+
+    let badge = '';
+    if (viewMode === 'excel') {
+      badge = `<span class="badge b-inq">${esc(r['Inquiry Status'] || 'RFQ.xlsx')}</span>`;
+    } else if (r.status === 'MOVED_TO_TRACKER') {
+      badge = '<span class="badge b-done">✅ IN LEAD SHEET</span>';
+    } else if (r.status === 'DISMISSED') {
+      badge = '<span class="badge b-high">✖ DISMISSED</span>';
+    } else {
+      badge = '<span class="badge b-prog">🔔 PENDING</span>';
+    }
+
+    const isChecked = r.id && selectedIds.has(String(r.id)) ? 'checked' : '';
+    const checkTd = viewMode === 'inbox'
+      ? `<td style="vertical-align:top;"><input type="checkbox" class="rfq-row-chk" ${isChecked} onchange="toggleRfqRowCheck('${esc(r.id)}', this.checked)"></td>`
+      : '';
+
+    const actionsHtml = viewMode === 'excel'
+      ? `<button type="button" class="btn-sm" onclick="printRfqItem(${idx})" title="Print RFQ PDF">🖨️ PDF</button>`
+      : `
+        <div style="display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+          <button type="button" class="btn-sm" onclick="editRfqItem(${idx})" title="Edit RFQ">✏️ Edit</button>
+          <button type="button" class="btn-sm" onclick="printRfqItem(${idx})" title="View / Print RFQ PDF">🖨️ PDF</button>
+          ${(r.status !== 'MOVED_TO_TRACKER' && canMergeLead) ? `<button type="button" class="btn-sm" style="border-color:rgba(16,185,129,0.45);color:#34d399;font-weight:700;" onclick="moveRfqToTracker('${esc(r.id)}')" title="Merge / Move to Lead Sheet as NEW">➡️ Merge to Lead</button>` : ''}
+          ${(r.status === 'PENDING' && canManage) ? `<button type="button" class="btn-sm" style="border-color:rgba(245,158,11,0.45);color:#fbbf24;" onclick="dismissRfqItem('${esc(r.id)}')" title="Dismiss">✖ Dismiss</button>` : ''}
+          ${canManage ? `<button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.45);color:#f87171;" onclick="deleteRfqItem('${esc(r.id)}')" title="Delete RFQ">🗑️</button>` : ''}
+        </div>
+      `;
+
+    return `
+      <tr>
+        ${checkTd}
+        <td style="font-family:var(--mono);font-size:.78rem;white-space:nowrap;vertical-align:top;">${esc(dtStr)}${r['Sr no'] ? `<div style="font-size:.7rem;color:var(--txt3);">Sr #${esc(r['Sr no'])}</div>` : ''}</td>
+        <td style="white-space:normal;min-width:170px;max-width:220px;vertical-align:top;"><b>${esc(r['Company Name'])}</b><div style="font-size:.74rem;color:var(--txt3);margin-top:2px;">${esc(loc)}</div></td>
+        <td style="white-space:normal;min-width:150px;max-width:195px;font-size:.8rem;vertical-align:top;word-break:break-word;">${esc(contact)}${r.Email ? `<div style="font-size:.72rem;color:var(--txt3);margin-top:2px;">${esc(r.Email)}</div>` : ''}</td>
+        <td style="white-space:nowrap;vertical-align:top;"><span class="badge b-inq">${esc(r['Product Type'] || 'Crane')}</span></td>
+        <td style="white-space:normal;word-break:break-word;overflow-wrap:anywhere;min-width:210px;max-width:290px;font-size:.78rem;line-height:1.45;color:var(--txt2);vertical-align:top;">${esc(r['Capacity / Specs'] || '—')}</td>
+        <td style="font-weight:700;font-size:.78rem;white-space:nowrap;vertical-align:top;">${esc(owner)}</td>
+        <td style="white-space:nowrap;vertical-align:top;">${badge}</td>
+        <td style="text-align:right;white-space:nowrap;vertical-align:top;">${actionsHtml}</td>
+      </tr>
+    `;
+  }).join('');
+  window._rfqFilteredList = filtered;
+}
+
+function editRfqItem(idx) {
+  const item = (window._rfqFilteredList || [])[idx];
+  if (!item) return;
+  openStaffEditRfqModal(item, {
+    rfqMode: true,
+    onSaved: () => loadRfqs()
+  });
+}
+
+function printRfqItem(idx) {
+  const item = (window._rfqFilteredList || [])[idx];
+  if (!item) return;
+  if (typeof printSavedLeadRfqPdf === 'function') {
+    printSavedLeadRfqPdf(item, true);
+  }
+}
+
+async function moveRfqToTracker(id) {
+  if (!confirm('Merge this RFQ into Lead Sheet (Lead Tracker & Lead Register) as NEW?')) return;
+  const res = await fetch(`${MALGUDI.API}/rfqs/pending/${encodeURIComponent(id)}/accept`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const data = await res.json();
+  if (res.ok && data.success) {
+    if (typeof showRfqStatusPopup === 'function') {
+      showRfqStatusPopup({
+        title: 'Merged to Lead Sheet!',
+        subtitle: `Lead Sr #${data.lead && data.lead.Sr ? data.lead.Sr : ''} created under NEW status in Lead Tracker & Lead Register.`,
+        company: data.lead && data.lead['Company Name'],
+        product: data.lead && data.lead['Product Type'],
+        specs: data.lead && data.lead['Capacity / Specs']
+      });
+    }
+    loadRfqs();
+  } else {
+    alert('Error: ' + (data.error || 'Could not merge RFQ'));
+  }
+}
+
+async function dismissRfqItem(id) {
+  if (!confirm('Dismiss this pending RFQ?')) return;
+  const res = await fetch(`${MALGUDI.API}/rfqs/pending/${encodeURIComponent(id)}/dismiss`, { method: 'POST' });
+  if (res.ok) {
+    if (typeof showToast === 'function') showToast({ type: 'warning', title: 'RFQ Dismissed', message: 'Moved to Dismissed status.' });
+    loadRfqs();
+  }
+}
+
+async function deleteRfqItem(id) {
+  if (!confirm('Permanently delete this RFQ from the RFQ Sheet?')) return;
+  const res = await fetch(`${MALGUDI.API}/rfqs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (res.ok) {
+    if (typeof showToast === 'function') showToast({ type: 'error', title: 'RFQ Deleted', message: 'Permanently removed from RFQ Sheet.' });
+    loadRfqs();
+  } else {
+    if (typeof showToast === 'function') showToast({ type: 'error', title: 'Delete Failed', message: 'Could not delete RFQ.' });
+  }
+}
+
+async function bulkDeleteSelectedRfqs() {
+  const ids = [...selectedIds];
+  if (!ids.length) {
+    if (typeof showToast === 'function') showToast({ type: 'warning', title: 'No Rows Selected', message: 'Select at least one RFQ checkbox first.' });
+    return;
+  }
+  if (!confirm(`Permanently delete ${ids.length} selected RFQ(s)?`)) return;
+  const res = await fetch(`${MALGUDI.API}/rfqs/bulk-delete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids })
+  });
+  const data = await res.json();
+  if (res.ok && data.success) {
+    if (typeof showToast === 'function') showToast({ type: 'error', title: `Deleted ${data.deleted || ids.length} RFQ(s)`, message: 'Selected RFQs removed from RFQ Sheet.' });
+    loadRfqs();
+  } else {
+    if (typeof showToast === 'function') showToast({ type: 'error', title: 'Bulk Delete Failed', message: data.error || 'Server error' });
+  }
+}
+
+async function mergeRfqExcelToLeadSheet() {
+  const btn = document.getElementById('mergeRfqExcelBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Merging...'; }
+  try {
+    const res = await fetch(`${MALGUDI.API}/leads/import-rfq`, { method: 'POST' });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      if (typeof showRfqStatusPopup === 'function') {
+        showRfqStatusPopup({
+          title: 'RFQ.xlsx Merged to Lead Sheet!',
+          subtitle: `Added ${data.added || 0} new RFQ(s), skipped ${data.skipped || 0} existing.`
+        });
+      } else {
+        alert(`Merged RFQ.xlsx: Added ${data.added || 0}, Skipped ${data.skipped || 0}`);
+      }
+      loadRfqs();
+    } else {
+      alert('Merge error: ' + (data.error || 'Server error'));
+    }
+  } catch (e) {
+    alert('Failed to merge RFQ.xlsx: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 Merge RFQ.xlsx'; }
+  }
+}
+
+// Prevent browser password-manager autofill from injecting username into search box
+document.getElementById('fSearch').value = '';
+setTimeout(() => {
+  const s = document.getElementById('fSearch');
+  if (s && s.value === (sessionStorage.getItem('mg_user') || 'admin')) {
+    s.value = '';
+    applyFilters();
+  }
+}, 150);
+
+loadRfqs();
+</script>
+</body>
+</html>

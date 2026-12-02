@@ -22,12 +22,12 @@ const MALGUDI = {
   // ─────────────────────────────────────────────────
 
   USERS: {
-    admin:     { pass: 'admin123',     email: 'admin@malgudicranes.com',     leadOwner: 'SALES',   role: 'Admin (All Access)',     pages: ['home', 'leads', 'lead-register', 'sales', 'projects', 'services', 'design', 'accounts'] },
-    sales:     { pass: 'sales123',     email: 'sales@malgudicranes.com',     leadOwner: 'SALES',   role: 'Sales & Marketing',      pages: ['home', 'leads', 'lead-register', 'sales'] },
-    sales_1:   { pass: 'sales1@123',   email: 'sales1@malgudicranes.com',    leadOwner: 'SALES_1', role: 'Marketing & Sales 1',    pages: ['home', 'lead-register'] },
-    sales_2:   { pass: 'sales2@123',   email: 'sales2@malgudicranes.com',    leadOwner: 'SALES_2', role: 'Marketing & Sales 2',    pages: ['home', 'lead-register'] },
-    marketing: { pass: 'marketing123', email: 'marketing@malgudicranes.com', leadOwner: 'SALES',   role: 'Marketing & Leads',      pages: ['home', 'leads', 'lead-register'] },
-    manager:   { pass: 'manager456',   email: 'manager@malgudicranes.com',   leadOwner: 'SALES',   role: 'Sales Manager',          pages: ['home', 'leads', 'lead-register', 'sales', 'projects'] },
+    admin:     { pass: 'admin123',     email: 'admin@malgudicranes.com',     leadOwner: 'SALES',   role: 'Admin (All Access)',     pages: ['home', 'leads', 'lead-register', 'rfq', 'sales', 'projects', 'services', 'design', 'accounts'] },
+    sales:     { pass: 'sales123',     email: 'sales@malgudicranes.com',     leadOwner: 'SALES',   role: 'Sales & Marketing',      pages: ['home', 'leads', 'lead-register', 'rfq', 'sales'] },
+    sales_1:   { pass: 'sales1@123',   email: 'sales1@malgudicranes.com',    leadOwner: 'SALES_1', role: 'Marketing & Sales 1',    pages: ['home', 'lead-register', 'rfq'] },
+    sales_2:   { pass: 'sales2@123',   email: 'sales2@malgudicranes.com',    leadOwner: 'SALES_2', role: 'Marketing & Sales 2',    pages: ['home', 'lead-register', 'rfq'] },
+    marketing: { pass: 'marketing123', email: 'marketing@malgudicranes.com', leadOwner: 'SALES',   role: 'Marketing & Leads',      pages: ['home', 'leads', 'lead-register', 'rfq'] },
+    manager:   { pass: 'manager456',   email: 'manager@malgudicranes.com',   leadOwner: 'SALES',   role: 'Sales Manager',          pages: ['home', 'leads', 'lead-register', 'rfq', 'sales', 'projects'] },
     projects:  { pass: 'projects123',  role: 'Projects Dept',          pages: ['home', 'projects'] },
     services:  { pass: 'services123',  role: 'Services & AMC',         pages: ['home', 'services'] },
     design:    { pass: 'design123',    role: 'Design Dept',            pages: ['home', 'design'] },
@@ -40,6 +40,7 @@ const MALGUDI = {
     { id:'home',     label:'Home',         icon:'🏠', file:'index.html',    color:'#3b82f6' },
     { id:'leads',         label:'Lead Tracker',  icon:'📊', file:'leads.html',         color:'#6366f1' },
     { id:'lead-register', label:'Lead Register', icon:'📋', file:'lead-register.html', color:'#f59e0b' },
+    { id:'rfq',           label:'RFQ Sheet',     icon:'📝', file:'rfq.html',           color:'#3b82f6' },
     { id:'sales',    label:'Sales',        icon:'💹', file:'sales.html',    color:'#10b981' },
     { id:'projects', label:'Projects',     icon:'🔧', file:'projects.html', color:'#f59e0b' },
     { id:'services', label:'Services',     icon:'⚙️', file:'services.html', color:'#06b6d4' },
@@ -2073,6 +2074,101 @@ function collectTailoredRfqData(prefix) {
   };
 }
 
+let _rfqInFlight = false;
+let _lastSubmittedRfqKey = '';
+
+function getRfqFingerprint(d) {
+  const norm = v => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const phone = String(d.phone || '').replace(/\D/g, '').slice(-10);
+  const dt = norm(d.date || new Date().toISOString().slice(0, 10));
+  return `${norm(d.company)}|${phone}|${norm(d.productType)}|${norm(d.specsSummary)}|${dt}`;
+}
+
+function showToast({ title = 'Saved', message = '', type = 'success', duration = 4200 } = {}) {
+  let stack = document.getElementById('mgToastStack');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.id = 'mgToastStack';
+    stack.className = 'mg-toast-stack';
+    document.body.appendChild(stack);
+  }
+  const icons = { success: '✅', error: '🗑️', warning: '⚠️', info: '🔔' };
+  const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  const toast = document.createElement('div');
+  toast.className = `mg-toast ${type}`;
+  toast.innerHTML = `
+    <div class="mg-toast-ico">${icons[type] || '✅'}</div>
+    <div class="mg-toast-body">
+      <div class="mg-toast-title">${esc(title)}</div>
+      ${message ? `<div class="mg-toast-msg">${esc(message)}</div>` : ''}
+    </div>
+    <button type="button" class="mg-toast-close" aria-label="Close">&times;</button>
+    <div class="mg-toast-bar" style="animation-duration:${duration}ms;"></div>
+  `;
+  const dismiss = () => {
+    if (toast.classList.contains('leaving')) return;
+    toast.classList.add('leaving');
+    setTimeout(() => toast.remove(), 220);
+  };
+  toast.querySelector('.mg-toast-close').addEventListener('click', dismiss);
+  stack.appendChild(toast);
+  while (stack.children.length > 4) stack.firstElementChild.remove();
+  setTimeout(dismiss, duration);
+}
+window.showToast = showToast;
+
+function showRfqStatusPopup({ title, subtitle, company, product, specs, owner, isDuplicate = false } = {}) {
+  const parts = [
+    subtitle,
+    company ? `Company: ${company}` : '',
+    product ? `Equipment: ${product}` : '',
+    owner ? `By: ${owner}` : ''
+  ].filter(Boolean);
+  showToast({
+    type: isDuplicate ? 'warning' : 'success',
+    title: title || (isDuplicate ? 'RFQ Already Submitted' : 'RFQ Submitted Successfully!'),
+    message: parts.join(' • '),
+    duration: isDuplicate ? 5000 : 4200
+  });
+  return;
+  let ov = document.getElementById('mgRfqStatusPopup');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'mgRfqStatusPopup';
+    ov.className = 'auth-modal-overlay';
+    ov.style.zIndex = '10050';
+    ov.innerHTML = `
+      <div class="auth-modal-card" style="max-width:460px;text-align:center;padding:24px 22px;">
+        <div id="mgRfqPopIcon" style="font-size:2.6rem;margin-bottom:8px;">✅</div>
+        <h3 id="mgRfqPopTitle" style="margin:0 0 6px;font-size:1.15rem;color:var(--txt);">RFQ Submitted</h3>
+        <p id="mgRfqPopSub" style="margin:0 0 14px;font-size:0.84rem;color:var(--txt2);line-height:1.5;"></p>
+        <div id="mgRfqPopDetails" style="text-align:left;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;font-size:0.8rem;color:var(--txt);line-height:1.65;margin-bottom:16px;"></div>
+        <button type="button" class="btn-rfq-action" style="padding:9px 26px;font-size:0.86rem;" onclick="document.getElementById('mgRfqStatusPopup').classList.remove('open')">OK, Got It</button>
+      </div>
+    `;
+    ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.remove('open'); });
+    document.body.appendChild(ov);
+  }
+  const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  document.getElementById('mgRfqPopIcon').textContent = isDuplicate ? '⚠️' : '✅';
+  document.getElementById('mgRfqPopTitle').textContent = title || (isDuplicate ? 'RFQ Already Submitted' : 'RFQ Submitted Successfully!');
+  document.getElementById('mgRfqPopSub').textContent = subtitle || '';
+  const detEl = document.getElementById('mgRfqPopDetails');
+  if (company || product || specs || owner) {
+    detEl.style.display = 'block';
+    detEl.innerHTML = [
+      company ? `<div><b>Company:</b> ${esc(company)}</div>` : '',
+      product ? `<div><b>Equipment:</b> ${esc(product)}</div>` : '',
+      specs ? `<div><b>Specs:</b> ${esc(specs)}</div>` : '',
+      owner ? `<div><b>Submitted By:</b> ${esc(owner)}</div>` : ''
+    ].filter(Boolean).join('');
+  } else {
+    detEl.style.display = 'none';
+  }
+  ov.classList.add('open');
+}
+window.showRfqStatusPopup = showRfqStatusPopup;
+
 async function submitEquipmentRfq(prefix) {
   const d = collectTailoredRfqData(prefix);
   const fb = document.getElementById(prefix + '_feedback');
@@ -2085,6 +2181,21 @@ async function submitEquipmentRfq(prefix) {
     return;
   }
 
+  const fp = getRfqFingerprint(d);
+  if (_rfqInFlight) return;
+  if (_lastSubmittedRfqKey === fp) {
+    showRfqStatusPopup({
+      isDuplicate: true,
+      title: 'RFQ Already Submitted',
+      subtitle: 'This RFQ with the same details has already been submitted. Please modify the details before submitting again.',
+      company: d.company,
+      product: d.productType,
+      specs: d.specsSummary
+    });
+    return;
+  }
+
+  _rfqInFlight = true;
   try {
     const payload = {
       'Company Name': d.company,
@@ -2110,6 +2221,20 @@ async function submitEquipmentRfq(prefix) {
       body: JSON.stringify(payload)
     });
     const result = await res.json();
+    if (res.status === 409 || result.duplicate) {
+      _lastSubmittedRfqKey = fp;
+      showRfqStatusPopup({
+        isDuplicate: true,
+        title: 'Duplicate RFQ Blocked',
+        subtitle: result.error || 'An RFQ with these exact details has already been submitted.',
+        company: d.company,
+        product: d.productType,
+        specs: d.specsSummary
+      });
+      return;
+    }
+    if (!res.ok) throw new Error(result.error || 'Server error');
+    _lastSubmittedRfqKey = fp;
     const srLabel = result.rfq && result.rfq['Sr no'] ? ('Sr #' + result.rfq['Sr no']) : 'Registered';
     const waUrl = 'https://wa.me/918956947817?text=' + encodeURIComponent(d.waMessage + '\nContact: ' + d.contact + ' (' + d.phone + ')');
     const mailUrl = 'mailto:sales@malgudicranes.com?subject=' + encodeURIComponent('RFQ: ' + d.productType + ' - ' + d.company) + '&body=' + encodeURIComponent(d.waMessage);
@@ -2132,6 +2257,8 @@ async function submitEquipmentRfq(prefix) {
       fb.innerHTML = '<div class="auth-err-msg" style="display:block;">❌ Error submitting RFQ: ' + e.message + '</div>';
       fb.style.display = 'block';
     }
+  } finally {
+    _rfqInFlight = false;
   }
 }
 
@@ -2147,7 +2274,7 @@ let _staffCompanyMatches = [];
 function ensureStaffAddRfqModalInDOM() {
   if (document.getElementById('staffAddRfqOverlay')) return;
   const html = `
-    <div class="auth-modal-overlay" id="staffAddRfqOverlay" onclick="if(event.target===this)closeStaffAddRfqModal()">
+    <div class="auth-modal-overlay" id="staffAddRfqOverlay">
       <div class="auth-modal-card" style="max-width:960px;">
         <div class="auth-modal-hdr">
           <div class="auth-modal-title">
@@ -2208,10 +2335,11 @@ function ensureStaffAddRfqModalInDOM() {
 
           <div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr);">
             <button type="button" class="btn-sm" onclick="closeStaffAddRfqModal()">Cancel</button>
-            <button type="button" id="staffRfqClearBtn" class="btn-sm" style="background:var(--s2);color:var(--txt);" onclick="resetStaffAddRfqForm()">↺ Clear</button>
+            <button type="button" id="staffRfqRestoreBtn" class="btn-sm" style="display:none;background:rgba(59,130,246,0.12);color:var(--blue);border-color:rgba(59,130,246,0.35);" onclick="restorePreviousStaffRfqDraft()">🕘 Restore Previous</button>
+            <button type="button" id="staffRfqClearBtn" class="btn-sm" style="background:var(--s2);color:var(--txt);" onclick="clearStaffAddRfqWithUndo()">↺ Clear</button>
             <button type="button" class="btn-sm" style="border-color:rgba(59,130,246,0.45);color:var(--blue);font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', false)">📥 Download PDF</button>
             <button type="button" class="btn-sm" style="border-color:rgba(139,92,246,0.45);color:#a78bfa;font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', true)">🖨️ Print RFQ</button>
-            <button type="button" id="staffRfqShareInboxBtn" class="btn-sm" style="border-color:rgba(245,158,11,0.45);color:#fbbf24;font-weight:700;" onclick="shareStaffRfqToInbox()">🔔 Share to Sales Inbox</button>
+            <button type="button" id="staffRfqShareInboxBtn" class="btn-sm" style="border-color:rgba(245,158,11,0.45);color:#fbbf24;font-weight:700;" onclick="shareStaffRfqToInbox()">🔔 Submit RFQ to Sales Inbox</button>
             <button type="button" id="staffRfqWaBtn" class="btn-sm" style="background:#25D366;color:#0b141a;font-weight:700;border:none;" onclick="saveStaffAddRfqLead(true)">💾 Save &amp; WhatsApp</button>
             <button type="button" id="staffRfqSaveBtn" class="btn-rfq-action" style="padding:8px 18px;" onclick="saveStaffAddRfqLead(false)">💾 Save RFQ Lead</button>
           </div>
@@ -2220,6 +2348,12 @@ function ensureStaffAddRfqModalInDOM() {
     </div>
   `;
   document.body.insertAdjacentHTML('beforeend', html);
+  const ovEl = document.getElementById('staffAddRfqOverlay');
+  if (ovEl && !ovEl.dataset.draftBound) {
+    ovEl.dataset.draftBound = '1';
+    ovEl.addEventListener('input', saveStaffRfqDraft);
+    ovEl.addEventListener('change', saveStaffRfqDraft);
+  }
 
   const dz = document.getElementById('staffRfqDropzone');
   if (dz) {
@@ -2613,7 +2747,8 @@ function openStaffAddRfqModal(options = {}) {
   if (isEdit) {
     populateStaffRfqModalFromLead(_staffRfqOpts.lead);
   } else {
-    resetStaffAddRfqForm();
+    resetStaffAddRfqForm(true);
+    restoreStaffRfqDraftFromStorage('mg_staff_rfq_draft');
     const dateEl = document.getElementById('staff_rfq_date');
     if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
     const ownerSel = document.getElementById('staff_rfq_owner');
@@ -2652,7 +2787,77 @@ function switchStaffRfqTab(tab) {
   if (ocrPane) ocrPane.style.display = tab === 'ocr' ? 'block' : 'none';
 }
 
-function resetStaffAddRfqForm() {
+const STAFF_RFQ_DRAFT_FIELDS = [
+  'staff_rfq_company', 'staff_rfq_contact', 'staff_rfq_phone', 'staff_rfq_email',
+  'staff_rfq_location', 'staff_rfq_state', 'staff_rfq_date', 'staff_rfq_status',
+  'staff_rfq_owner', 'staff_rfq_source', 'staff_rfq_remarks', 'staff_rfq_ownerOther',
+  'staff_rfq_eot_subtype', 'staff_rfq_eot_swl', 'staff_rfq_eot_qty', 'staff_rfq_eot_span', 'staff_rfq_eot_travel', 'staff_rfq_eot_hol', 'staff_rfq_eot_ctrl', 'staff_rfq_eot_env',
+  'staff_rfq_jib_swl', 'staff_rfq_jib_qty', 'staff_rfq_jib_span', 'staff_rfq_jib_hol', 'staff_rfq_jib_mount', 'staff_rfq_jib_ship',
+  'staff_rfq_hst_swl', 'staff_rfq_hst_qty', 'staff_rfq_hst_hol', 'staff_rfq_hst_beam_mm',
+  'staff_rfq_mono_swl', 'staff_rfq_mono_qty', 'staff_rfq_mono_hol', 'staff_rfq_mono_bay', 'staff_rfq_mono_cols',
+  'staff_rfq_kbk_swl', 'staff_rfq_kbk_span', 'staff_rfq_kbk_height', 'staff_rfq_kbk_bay', 'staff_rfq_kbk_ct_count', 'staff_rfq_kbk_hoist_count', 'staff_rfq_kbk_qty',
+  'staffRfqRawText'
+];
+
+function saveStaffRfqDraft() {
+  if (_staffRfqOpts && _staffRfqOpts.lead) return;
+  try {
+    const data = {};
+    let hasAny = false;
+    STAFF_RFQ_DRAFT_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value) {
+        data[id] = el.value;
+        if (!['staff_rfq_date','staff_rfq_status','staff_rfq_owner','staff_rfq_source','staff_rfq_eot_subtype','staff_rfq_eot_ctrl','staff_rfq_eot_env','staff_rfq_jib_mount'].includes(id)) {
+          hasAny = true;
+        }
+      }
+    });
+    if (hasAny) {
+      data._equipType = (window._rfqEquipType && window._rfqEquipType['staff_rfq']) || 'eot';
+      localStorage.setItem('mg_staff_rfq_draft', JSON.stringify(data));
+    }
+  } catch {}
+}
+
+function restoreStaffRfqDraftFromStorage(key = 'mg_staff_rfq_draft') {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (data._equipType) switchRfqEquipType('staff_rfq', data._equipType);
+    STAFF_RFQ_DRAFT_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && data[id] !== undefined) el.value = data[id];
+    });
+    const rb = document.getElementById('staffRfqRestoreBtn');
+    if (rb) rb.style.display = localStorage.getItem('mg_staff_rfq_prev') ? 'inline-block' : 'none';
+    return true;
+  } catch { return false; }
+}
+
+function clearStaffAddRfqWithUndo() {
+  try {
+    const cur = localStorage.getItem('mg_staff_rfq_draft');
+    if (cur) localStorage.setItem('mg_staff_rfq_prev', cur);
+    localStorage.removeItem('mg_staff_rfq_draft');
+  } catch {}
+  resetStaffAddRfqForm();
+  const rb = document.getElementById('staffRfqRestoreBtn');
+  if (rb && localStorage.getItem('mg_staff_rfq_prev')) rb.style.display = 'inline-block';
+}
+window.clearStaffAddRfqWithUndo = clearStaffAddRfqWithUndo;
+
+function restorePreviousStaffRfqDraft() {
+  if (restoreStaffRfqDraftFromStorage('mg_staff_rfq_prev')) {
+    saveStaffRfqDraft();
+    if (typeof showToast === 'function') showToast({ type: 'info', title: 'Previous Data Restored', message: 'Your previously filled RFQ details were restored.' });
+  }
+}
+window.restorePreviousStaffRfqDraft = restorePreviousStaffRfqDraft;
+
+function resetStaffAddRfqForm(keepDraft = false) {
+  if (!keepDraft) { try { localStorage.removeItem('mg_staff_rfq_draft'); } catch {} }
   _staffUploadedRfqFile = null;
   const pw = document.getElementById('staffRfqPreviewWrap'); if (pw) pw.style.display = 'none';
   [
@@ -2932,11 +3137,11 @@ function applyExtractedRfqToSheet(fields, rawText = '') {
 
   const sm = (fields && fields.specMap) ? fields.specMap : {};
   const combined = [fields['Product Type'], fields['Capacity / Specs'], rawText].filter(Boolean).join(' ');
-  const swlM = combined.match(/(?:Capacity\s*[:\-\t ]*)?(\d+(?:\.\d+)?\s*(?:MT|Tons|Ton|KGS|KG|T)\b)/i);
-  const qtyM = combined.match(/(?:Qty|Quantity)\s*[:\-\t ]*(\d+(?:\s*(?:Nos?\.?|Units?))?)/i);
-  const spanM = combined.match(/Span(?:\s*\/\s*Width)?\s*[:\-\t ]*(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
-  const travelM = combined.match(/(?:Travel|Bay)\s*(?:Length)?\s*[:\-\t ]*(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
-  const holM = combined.match(/(?:Lifting\s*Height|Lift|HOL|Height\s*of\s*Lift)\s*[:\-\t ]*(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
+  const swlM = combined.match(/(?:Safe\s*Working\s*Load\s*(?:\(SWL\))?\s*[:\-|\t ]+|Capacity\s*[:\-|\t ]+|SWL\s*[:\-|\t ]+)?(\d+(?:\.\d+)?\s*(?:MT|Tons|Ton|KGS|KG|T)\b)/i);
+  const qtyM = combined.match(/(?:Qty|Quantity)\s*[:\-|\t ]+(\d+(?:\s*(?:Nos?\.?|Units?))?)/i);
+  const spanM = combined.match(/Span(?:\s*\/\s*Width)?\s*[:\-|\t ]+(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
+  const travelM = combined.match(/(?:Long\s*Travel\s*(?:\(LT\))?|Travel\s*(?:Length)?|Bay\s*(?:Length)?)\s*[:\-|\t ]+(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
+  const holM = combined.match(/(?:Height\s*of\s*Lift\s*(?:\(HOL\))?|Lifting\s*Height|Lift|HOL)\s*[:\-|\t ]+(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
   const heightM = combined.match(/(?:^|\s|\b)Height\s*[:\-\t ]*(\d+(?:\.\d+)?\s*(?:meters|meter|mtrs|mtr|m)?)/i);
   const ctCountM = combined.match(/Number\s*of\s*CT\s*[:\-\t ]*(\d+(?:\s*Nos?\.?)?)/i);
   const colsM = combined.match(/(?:No\.?\s*of\s*Columns|Columns)\s*[:\-\t ]*(\d+(?:\s*Nos?\.?)?)/i);
@@ -2979,10 +3184,23 @@ function applyExtractedRfqToSheet(fields, rawText = '') {
     if (holM) setVal('hst_hol', holM[1]);
   } else {
     const subSel = document.getElementById('staff_rfq_eot_subtype');
-    if (subSel && fields['Product Type']) {
-      const mOpt = [...subSel.options].find(o => o.value.toLowerCase() === fields['Product Type'].toLowerCase());
-      if (mOpt) subSel.value = mOpt.value;
+    if (subSel) {
+      if (/\bdgeot\b|dg\s*eot|double\s*girder/i.test(combined)) {
+        setStaffSelectVal('staff_rfq_eot_subtype', 'Double Girder EOT Crane');
+      } else if (/\bsgeot\b|sg\s*eot|single\s*girder/i.test(combined)) {
+        setStaffSelectVal('staff_rfq_eot_subtype', 'Single Girder EOT Crane');
+      } else if (fields['Product Type']) {
+        const mOpt = [...subSel.options].find(o => o.value.toLowerCase() === fields['Product Type'].toLowerCase());
+        if (mOpt) subSel.value = mOpt.value;
+      }
     }
+    if (/operation\s*[:\-|]?\s*pendant/i.test(combined) || /\bpendant\b/i.test(combined)) {
+      setStaffSelectVal('staff_rfq_eot_ctrl', 'Pendant');
+    } else if (/rrc|radio\s*remote/i.test(combined)) {
+      setStaffSelectVal('staff_rfq_eot_ctrl', 'RRC');
+    }
+    if (/rail\s*[:\-|]?\s*already\s*present/i.test(combined)) setStaffSelectVal('staff_rfq_sc_rail', 'Customer Scope');
+    if (/gantry\s*[:\-|]?\s*already\s*present/i.test(combined)) setStaffSelectVal('staff_rfq_sc_gantry', 'Customer Scope');
     if (swlM) setVal('eot_swl', swlM[1]);
     if (qtyM) setVal('eot_qty', qtyM[1]);
     if (spanM) setVal('eot_span', spanM[1]);
@@ -3017,6 +3235,7 @@ function applyExtractedRfqToSheet(fields, rawText = '') {
   }
   const extraSpecs = fields.isMalgudiPdf ? (fields['Remarks'] || '') : [fields['Capacity / Specs'], fields['Remarks']].filter(Boolean).join(' | ');
   if (extraSpecs) setVal('remarks', extraSpecs);
+  if (typeof saveStaffRfqDraft === 'function') saveStaffRfqDraft();
 }
 
 async function parseAndApplyStaffRfqText(text) {
@@ -3065,18 +3284,70 @@ async function ensureTesseractLoaded() {
   });
 }
 
+async function preprocessImageForOcr(imageSource) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const scale = img.width < 1400 ? 2 : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/png'));
+      } catch {
+        resolve(imageSource);
+      }
+    };
+    img.onerror = () => resolve(imageSource);
+    img.src = imageSource;
+  });
+}
+
 async function runStaffRfqOcr(imageSource) {
-  setStaffExtractBanner('Loading OCR engine...');
+  const badge = document.getElementById('staffRfqFileBadge');
+  const setBadge = (txt) => {
+    if (badge) { badge.style.display = 'inline-block'; badge.style.marginTop = '8px'; badge.textContent = txt; }
+  };
+  setStaffExtractBanner('⏳ Loading OCR engine...', true);
+  setBadge('⏳ Loading OCR engine...');
   try {
     await ensureTesseractLoaded();
-    setStaffExtractBanner('Reading screenshot with OCR (~3-5s)...');
+    setStaffExtractBanner('⏳ Reading screenshot with OCR (~3-5s)...', true);
+    setBadge('⏳ Enhancing image & reading text with OCR (~3-5s)...');
+    const processedImg = await preprocessImageForOcr(imageSource);
     const worker = await Tesseract.createWorker('eng');
-    const ret = await worker.recognize(imageSource);
+    const ret = await worker.recognize(processedImg);
     await worker.terminate();
-    await parseAndApplyStaffRfqText(ret.data.text || '');
+    const rawText = (ret && ret.data && ret.data.text) ? ret.data.text.trim() : '';
+    if (!rawText) {
+      setBadge('⚠️ OCR could not detect text from this image.');
+      setStaffExtractBanner('⚠️ OCR could not detect readable text. Please check image clarity or enter details below.', false);
+      return;
+    }
+    let rawBox = document.getElementById('staffRfqRawOcrBox');
+    if (!rawBox && badge && badge.parentElement) {
+      rawBox = document.createElement('details');
+      rawBox.id = 'staffRfqRawOcrBox';
+      rawBox.style.cssText = 'margin-top:8px;text-align:left;font-size:0.72rem;color:var(--txt2);';
+      rawBox.innerHTML = '<summary style="cursor:pointer;font-weight:700;">🔍 View Raw OCR Text</summary><pre id="staffRfqRawOcrPre" style="white-space:pre-wrap;background:var(--s1);padding:8px;border-radius:6px;border:1px solid var(--bdr);margin-top:4px;max-height:140px;overflow:auto;"></pre>';
+      badge.parentElement.appendChild(rawBox);
+    }
+    const rawPre = document.getElementById('staffRfqRawOcrPre');
+    if (rawPre) rawPre.textContent = rawText;
+    await parseAndApplyStaffRfqText(rawText);
+    setBadge('✅ Screenshot text extracted & filled below! Verify & Save.');
     setStaffExtractBanner('✅ Screenshot extracted into Technical RFQ Sheet! Verify & Save.', false);
   } catch (err) {
-    setStaffExtractBanner('⚠️ OCR issue: ' + err.message + '. You can type details directly in the RFQ Sheet.', false);
+    const msg = (err && err.message) ? err.message : 'OCR failed to load';
+    setBadge('⚠️ OCR issue: ' + msg);
+    setStaffExtractBanner('⚠️ OCR issue: ' + msg + '. You can type details directly in the RFQ Sheet.', false);
   }
 }
 
@@ -3151,8 +3422,25 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
   }
   const existingLead = _staffRfqOpts.lead || null;
   const isEdit = Boolean(existingLead);
+  const fp = getRfqFingerprint(d);
+  if (_rfqInFlight) return;
+  if (!isEdit && _lastSubmittedRfqKey === fp) {
+    showRfqStatusPopup({
+      isDuplicate: true,
+      title: 'RFQ Already Submitted',
+      subtitle: 'This RFQ with identical details has already been saved/submitted. Change the details or click Clear to add a different RFQ.',
+      company: d.company.toUpperCase(),
+      product: d.productType,
+      specs: d.specsSummary,
+      owner: d.owner
+    });
+    return;
+  }
+  _rfqInFlight = true;
   const btn = document.getElementById('staffRfqSaveBtn');
+  const waBtn = document.getElementById('staffRfqWaBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+  if (waBtn) waBtn.disabled = true;
 
   const fy = _staffRfqOpts.fy || (existingLead && existingLead.FY) || (typeof getCurrentFY === 'function' ? getCurrentFY() : '2026-2027');
   // In Edit mode on legacy non-structured leads (e.g. IndiaMART), keep original Capacity / Specs if no technical inputs were filled
@@ -3183,7 +3471,16 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
   try {
     let savedLead = null;
     let res, result;
-    if (isEdit) {
+    if (isEdit && _staffRfqOpts.rfqMode) {
+      const encodedId = encodeURIComponent(existingLead.id);
+      res = await fetch(`${MALGUDI.API}/rfqs/${encodedId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      result = await res.json();
+      savedLead = result.item || existingLead;
+    } else if (isEdit) {
       const encodedId = encodeURIComponent(existingLead.id || (existingLead.FY + '_' + existingLead.Sr));
       res = await fetch(`${MALGUDI.API}/leads/${encodedId}?year=${encodeURIComponent(fy)}`, {
         method: 'PATCH',
@@ -3202,10 +3499,24 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
       savedLead = result.lead;
     }
 
+    if (res.status === 409 || result.duplicate) {
+      _lastSubmittedRfqKey = fp;
+      showRfqStatusPopup({
+        isDuplicate: true,
+        title: 'Duplicate RFQ Blocked',
+        subtitle: result.error || 'This RFQ with identical details has already been submitted.',
+        company: d.company.toUpperCase(),
+        product: prodToSave,
+        specs: specsToSave,
+        owner: d.owner
+      });
+      return;
+    }
     if (!res.ok || !result.success) {
       alert('Error saving lead: ' + (result.error || 'Server error'));
       return;
     }
+    if (!isEdit) _lastSubmittedRfqKey = fp;
 
     // Upload image / drawing / uploaded RFQ attachment if selected
     const fileInp = document.getElementById('staffRfqAttachFile');
@@ -3228,7 +3539,20 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
     if (!isEdit) {
       const rfqId = savedLead ? (savedLead.Sr ? `Sr #${savedLead.Sr}` : (savedLead['Sr no'] ? `Sr #${savedLead['Sr no']}` : 'New Lead')) : 'New Lead';
       if (result.copyRowText) navigator.clipboard.writeText(result.copyRowText).catch(() => {});
-      alert(`✅ Lead Saved [${rfqId}] directly into Lead Register & Lead Tracker!\n\n• Company: ${d.company.toUpperCase()}\n• Equipment: ${prodToSave}\n• Specs: ${specsToSave}`);
+      showRfqStatusPopup({
+        title: `RFQ Submitted & Saved [${rfqId}]!`,
+        subtitle: 'Saved into Lead Register & RFQ Sheet.',
+        company: d.company.toUpperCase(),
+        product: prodToSave,
+        specs: specsToSave,
+        owner: d.owner
+      });
+    } else {
+      showToast({
+        type: 'success',
+        title: 'Changes Saved!',
+        message: `${d.company.toUpperCase()} • ${prodToSave}`
+      });
     }
 
     closeStaffAddRfqModal();
@@ -3247,44 +3571,93 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
   } catch (err) {
     alert('Failed to connect to server: ' + err.message);
   } finally {
+    _rfqInFlight = false;
     if (btn) {
       btn.disabled = false;
       btn.textContent = isEdit ? '💾 Save Inquiry Updates' : '💾 Save RFQ Lead';
     }
+    if (waBtn) waBtn.disabled = false;
   }
 }
 
 async function shareStaffRfqToInbox() {
   const d = collectTailoredRfqData('staff_rfq');
-  if (!d.company) { alert('Please enter Company Name before sharing.'); return; }
-  const res = await fetch(`${MALGUDI.API}/rfqs/pending`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      'Company Name': d.company.toUpperCase(),
-      'Contact Person': d.contact,
-      Phone: d.phone,
-      Email: d.email,
-      'Product Type': d.productType,
-      'Capacity / Specs': d.specsSummary,
-      Location: d.location,
-      State: d.state,
-      Date: d.date,
-      'Lead Owner': d.owner,
-      sharedBy: d.owner,
-      'Lead Source': d.source,
-      Remarks: d.fullRemarks,
-      rfqDetails: d.rfqDetails
-    })
-  });
-  const data = await res.json();
-  if (res.ok && data.success) {
-    alert(`🔔 RFQ shared to Sales Inbox by ${d.owner}! Sales will see the alert and can move it into Lead Tracker under NEW.`);
-    closeStaffAddRfqModal();
-    resetStaffAddRfqForm();
-    if (typeof _staffRfqOpts.onShareInbox === 'function') _staffRfqOpts.onShareInbox();
-  } else {
-    alert('Error sharing RFQ: ' + (data.error || 'Server error'));
+  if (!d.company) { alert('Please enter Company Name before submitting RFQ.'); return; }
+  const fp = getRfqFingerprint(d);
+  if (_rfqInFlight) return;
+  if (_lastSubmittedRfqKey === fp) {
+    showRfqStatusPopup({
+      isDuplicate: true,
+      title: 'RFQ Already Submitted',
+      subtitle: 'This RFQ with identical details has already been submitted. You cannot submit the same RFQ multiple times.',
+      company: d.company.toUpperCase(),
+      product: d.productType,
+      specs: d.specsSummary,
+      owner: d.owner
+    });
+    return;
+  }
+
+  _rfqInFlight = true;
+  const shareBtn = document.getElementById('staffRfqShareInboxBtn');
+  if (shareBtn) { shareBtn.disabled = true; shareBtn.textContent = 'Submitting...'; }
+
+  try {
+    const res = await fetch(`${MALGUDI.API}/rfqs/pending`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        'Company Name': d.company.toUpperCase(),
+        'Contact Person': d.contact,
+        Phone: d.phone,
+        Email: d.email,
+        'Product Type': d.productType,
+        'Capacity / Specs': d.specsSummary,
+        Location: d.location,
+        State: d.state,
+        Date: d.date,
+        'Lead Owner': d.owner,
+        sharedBy: d.owner,
+        'Lead Source': d.source,
+        Remarks: d.fullRemarks,
+        rfqDetails: d.rfqDetails
+      })
+    });
+    const data = await res.json();
+    if (res.status === 409 || data.duplicate) {
+      _lastSubmittedRfqKey = fp;
+      showRfqStatusPopup({
+        isDuplicate: true,
+        title: 'Duplicate RFQ Blocked',
+        subtitle: data.error || 'An RFQ with these exact details has already been submitted.',
+        company: d.company.toUpperCase(),
+        product: d.productType,
+        specs: d.specsSummary,
+        owner: d.owner
+      });
+      return;
+    }
+    if (res.ok && data.success) {
+      _lastSubmittedRfqKey = fp;
+      closeStaffAddRfqModal();
+      resetStaffAddRfqForm();
+      showRfqStatusPopup({
+        title: 'RFQ Submitted Successfully!',
+        subtitle: `Submitted by ${d.owner}. Sales Team & Admin can view it in the RFQ Sheet module and move it to Lead Tracker.`,
+        company: d.company.toUpperCase(),
+        product: d.productType,
+        specs: d.specsSummary,
+        owner: d.owner
+      });
+      if (typeof _staffRfqOpts.onShareInbox === 'function') _staffRfqOpts.onShareInbox();
+    } else {
+      alert('Error submitting RFQ: ' + (data.error || 'Server error'));
+    }
+  } catch (err) {
+    alert('Failed to connect to server: ' + err.message);
+  } finally {
+    _rfqInFlight = false;
+    if (shareBtn) { shareBtn.disabled = false; shareBtn.textContent = '🔔 Submit RFQ to Sales Inbox'; }
   }
 }
 
@@ -3403,3 +3776,96 @@ function closeContactDirectoryModal() {
 }
 window.openContactDirectoryModal = openContactDirectoryModal;
 window.closeContactDirectoryModal = closeContactDirectoryModal;
+
+
+// ════════════════════════════════════════════════════════════════
+// EXECUTIVE LEAD REPORT GENERATOR (PDF & WORD)
+// ════════════════════════════════════════════════════════════════
+let _reportOpts = {};
+
+function openLeadReportModal(opts = {}) {
+  _reportOpts = opts || {};
+  let ov = document.getElementById('mgReportModalOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'mgReportModalOverlay';
+    ov.className = 'auth-modal-overlay';
+    ov.innerHTML = `
+      <div class="auth-modal-card" style="max-width:480px;">
+        <div class="auth-modal-hdr">
+          <div class="auth-modal-title"><span>📊</span><span>Generate Executive Lead Report</span></div>
+          <button type="button" class="auth-modal-close" onclick="document.getElementById('mgReportModalOverlay').classList.remove('open')">&times;</button>
+        </div>
+        <div class="auth-modal-body" style="padding:18px 22px;">
+          <div id="mgReportScopeInfo" style="background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;font-size:0.82rem;color:var(--txt2);margin-bottom:16px;line-height:1.5;"></div>
+          <div style="font-size:0.78rem;color:var(--txt3);margin-bottom:12px;">Includes Official Letterhead, KPI Summary, Key Insights, Visual Charts (Status, Products, Sources, States, Monthly Trend), and Full Lead Register Table.</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" id="mgRepPdfBtn" class="btn-rfq-action" style="flex:1;padding:10px 14px;" onclick="downloadExecutiveLeadReport('pdf')">📄 Download PDF Report</button>
+            <button type="button" id="mgRepWordBtn" class="btn-sm" style="flex:1;padding:10px 14px;border-color:rgba(59,130,246,0.5);color:var(--blue);font-weight:700;" onclick="downloadExecutiveLeadReport('word')">📝 Download Word (.doc)</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+  }
+  const leads = typeof _reportOpts.getLeads === 'function' ? _reportOpts.getLeads() : (_reportOpts.leads || []);
+  const fy = _reportOpts.fy || '2026-2027';
+  const summary = _reportOpts.filterSummary || 'All Leads';
+  const df = _reportOpts.dateFrom || '';
+  const dt = _reportOpts.dateTo || '';
+  document.getElementById('mgReportScopeInfo').innerHTML = `
+    <div><b>Financial Year:</b> ${fy}</div>
+    ${(df || dt) ? `<div><b>Date Range:</b> ${df || 'Start'} to ${dt || 'Latest'}</div>` : ''}
+    <div><b>Records Included:</b> ${leads.length} lead(s)</div>
+    <div><b>Filter Scope:</b> ${summary}</div>
+  `;
+  ov.classList.add('open');
+}
+window.openLeadReportModal = openLeadReportModal;
+
+async function downloadExecutiveLeadReport(format = 'pdf') {
+  const leads = typeof _reportOpts.getLeads === 'function' ? _reportOpts.getLeads() : (_reportOpts.leads || []);
+  const fy = _reportOpts.fy || '2026-2027';
+  const filterSummary = _reportOpts.filterSummary || 'All Leads';
+  const title = _reportOpts.title || 'Lead Management & Pipeline Report';
+  const dateFrom = _reportOpts.dateFrom || '';
+  const dateTo = _reportOpts.dateTo || '';
+
+  const pdfBtn = document.getElementById('mgRepPdfBtn');
+  const wordBtn = document.getElementById('mgRepWordBtn');
+  if (pdfBtn) pdfBtn.disabled = true;
+  if (wordBtn) wordBtn.disabled = true;
+
+  try {
+    const res = await fetch(`${MALGUDI.API}/reports/leads?format=${encodeURIComponent(format)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leads, fy, filterSummary, title, format, dateFrom, dateTo })
+    });
+    if (!res.ok) throw new Error('Report generation failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Malgudi_Lead_Report_${fy}_${new Date().toISOString().slice(0, 10)}.${format === 'word' ? 'doc' : 'pdf'}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    document.getElementById('mgReportModalOverlay').classList.remove('open');
+    if (typeof showToast === 'function') {
+      showToast({
+        type: 'success',
+        title: `${format === 'word' ? 'Word' : 'PDF'} Report Downloaded!`,
+        message: `${leads.length} lead(s) with KPIs, charts & insights.`
+      });
+    }
+  } catch (err) {
+    if (typeof showToast === 'function') showToast({ type: 'error', title: 'Report Error', message: err.message });
+    else alert('Report error: ' + err.message);
+  } finally {
+    if (pdfBtn) pdfBtn.disabled = false;
+    if (wordBtn) wordBtn.disabled = false;
+  }
+}
+window.downloadExecutiveLeadReport = downloadExecutiveLeadReport;

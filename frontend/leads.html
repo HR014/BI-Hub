@@ -6,7 +6,7 @@
 <link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
 <title>Lead Tracker — Malgudi BI Hub</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/style.css?v=20261130j">
+<link rel="stylesheet" href="shared/style.css?v=20261202h">
 <style>
   .hide-amt .kpi-amt {
     filter: blur(6px);
@@ -316,7 +316,7 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
-<script src="shared/nav.js?v=20261130j"></script>
+<script src="shared/nav.js?v=20261202h"></script>
 <script>initTheme();</script>
 <header class="header">
   <div class="hdr-brand"><div class="hdr-logo">📋</div><div><div class="hdr-name">Lead Tracker</div><div class="hdr-sub">Malgudi Cranes BI Hub</div></div></div>
@@ -345,6 +345,7 @@
     <a href="/api/erp/leads" target="_blank" class="btn-sm" style="border-color:rgba(59,130,246,0.35); color:var(--blue); font-weight:600; text-decoration:none;" title="ERP JSON Feed endpoint for linking">🔗 ERP JSON Feed</a>
   </div>
   <div class="lead-action-right">
+    <button class="btn-sm" onclick="openTrackerReport()" style="border-color:rgba(245,158,11,0.45); color:#fbbf24; font-weight:700;" title="Generate Executive PDF or Word Report with KPIs, Charts & Insights">📊 Generate Report</button>
     <button class="btn-sm" onclick="openHelpGuideModal()" style="border-color:rgba(139,92,246,0.4); color:#a78bfa; font-weight:600;" title="Open Lead Tracker User Guide">❓ Help Guide</button>
   </div>
 </div>
@@ -1686,6 +1687,17 @@ function openRfqModal(defaultTab = 'sheet') {
   });
 }
 
+function openTrackerReport() {
+  const list = (typeof filtered !== 'undefined' && Array.isArray(filtered) && filtered.length)
+    ? filtered
+    : (typeof allLeads !== 'undefined' && Array.isArray(allLeads) ? allLeads : []);
+  openLeadReportModal({
+    fy: typeof activeLeadFY !== 'undefined' ? activeLeadFY : '2026-2027',
+    title: 'Lead Tracker — Executive BI Report',
+    filterSummary: 'Active Lead Tracker Filter Scope',
+    leads: list
+  });
+}
 async function syncExcelNow() {
   try {
     const res = await fetch(`${MALGUDI.API}/leads/sync`, {
@@ -2095,7 +2107,8 @@ function closeHelpGuideModal() {
         <div>
           <label style="display:block; font-size:0.73rem; font-weight:700; color:var(--txt2); margin-bottom:5px;">👤 Default Lead Owner</label>
           <select id="upLeadOwner" onchange="document.getElementById('upLeadOwnerOtherWrap').style.display = this.value==='OTHER' ? 'block' : 'none';" style="width:100%; padding:8px 10px; border-radius:7px; border:1px solid var(--bdr); background:var(--s2); color:var(--txt); font-size:0.82rem;">
-            <option value="SALES" selected>SALES</option>
+            <option value="UNASSIGNED" selected>UNASSIGNED (Assign Later)</option>
+            <option value="SALES">SALES</option>
             <option value="MALLESH">MALLESH</option>
             <option value="RAVI">RAVI</option>
             <option value="SALES_1">SALES_1</option>
@@ -2253,7 +2266,7 @@ async function undoLastExcelImport() {
 }
 
 function openExcelUploadModal() {
-  if (document.getElementById('upLeadOwner') && typeof getLoggedInLeadOwner === 'function') document.getElementById('upLeadOwner').value = getLoggedInLeadOwner();
+  if (document.getElementById('upLeadOwner')) document.getElementById('upLeadOwner').value = 'UNASSIGNED';
   refreshLastImportStatus();
   const m = document.getElementById('excelUploadModal');
   if (m) m.classList.add('open');
