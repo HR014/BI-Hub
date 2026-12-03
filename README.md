@@ -25,8 +25,10 @@
 | Module | Who Uses It | What It Does |
 |--------|------------|--------------|
 | **Public Website** | Customers | Product showcase, RFQ inquiry forms, company info |
-| **Lead Tracker** | Sales / Manager | Analytics dashboard, KPIs, Chart.js graphs, incoming RFQ inbox |
-| **Lead Register** | Sales Team | Full CRUD lead management, quotation upload, status tracking |
+| **Marketing** | Marketing / Sales | Grouped sidebar: RFQ Sheet (`rfq.html`) & Lead Register (`lead-register.html`) |
+| **Sales, PO & Invoices** | Sales / Manager | Sales Overview (live PO & Invoice KPIs), separate **📑 PO** (`OPEN`/`CLOSED`) & **🧾 Invoice** (`PENDING`/`DONE`) tabs, multi-PO drag-drop, bulk invoice import, column hiding, PDF/Word reports |
+| **Lead Tracker** | Sales / Manager | Analytics dashboard, KPIs, Chart.js graphs, PDF/Word executive reports |
+| **Lead Register** | Sales Team | Full CRUD lead management, quotation upload & sync (`Y:\`), status tracking |
 | **Projects** | Project Team | Order-to-project handoff, PO management |
 | **Design** | Design Team | Tech sheet access only (PO & financial data stripped) |
 | **Services / Accounts** | Respective Teams | Service records, financial accounts |
@@ -198,6 +200,18 @@ Staff log in at `/login.html` using **Username + Password** OR the **📧 Free E
 | `DELETE` | `/api/leads/:id` | Delete a single lead |
 | `PATCH` | `/api/leads/bulk-update` | Bulk status update |
 | `POST` | `/api/leads/bulk-delete` | Bulk delete |
+
+### Sales, PO & Invoice Register
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/sales/docs` | List all POs & Invoices (`sales_docs.json`) |
+| `POST` | `/api/sales/docs/parse` | Auto-extract PO/Invoice date, customer, doc no, and amounts from PDF |
+| `POST` | `/api/sales/docs` | Save uploaded PO or Invoice (auto-closes matching Open PO on Invoice) |
+| `POST` | `/api/sales/docs/bulk-import` | Bulk import/update Tally Sales Register CSV/Excel invoices |
+| `PATCH` | `/api/sales/docs/:id` | Edit PO/Invoice details, status (`OPEN`/`CLOSED`, `PENDING`/`DONE`), or PDF |
+| `GET` | `/api/sales/docs/report?format=pdf\|docx` | Generate PO / Invoice Executive Report (PDF or Word) |
+| `DELETE` | `/api/sales/docs/:id` | Delete a PO/Invoice entry |
 | `GET` | `/api/leads/company-lookup?q=...` | Autocomplete company names |
 
 ### File Management

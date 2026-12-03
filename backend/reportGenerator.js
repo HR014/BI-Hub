@@ -38,6 +38,7 @@ function computeReportAnalytics(leads = [], opts = {}) {
 
   let quotedCount = 0, quotedVal = 0, wonCount = 0, orderVal = 0, pendingQuoteCount = 0;
   let openCount = 0, openQuotedVal = 0, lostCount = 0, lostQuotedVal = 0;
+  let revisedLeadsCount = 0, totalRevisionsCount = 0, revisedQuotedVal = 0;
   let minDate = '', maxDate = '';
   let topOpenLead = null;
 
@@ -55,11 +56,25 @@ function computeReportAnalytics(leads = [], opts = {}) {
   const ownerMap = {};
   const stateMap = {};
   const monthMap = {};
+  const seenQuoteKeys = new Set();
+  const seenOrderKeys = new Set();
 
-  for (const l of leads) {
+  const getQuoteKey = (l, idx) => {
+    const rf = String(l['Quotation File'] || l['Quotation File Name'] || '').trim().replace(/^Quote_Sr\d+_\d+_/i, '').toLowerCase();
+    if (rf) return `file:${rf}`;
+    const rn = String(l['Quotation No'] || '').trim().toLowerCase();
+    if (rn) return `qno:${rn}`;
+    return `id:${l.id || (String(l.FY || '') + '_' + String(l.Sr || idx))}`;
+  };
+
+  for (let idx = 0; idx < leads.length; idx++) {
+    const l = leads[idx];
     const st = String(l['Inquiry Status'] || 'NEW').trim().toUpperCase() || 'NEW';
-    const qv = Number(l['Quotation Shared Value']) || 0;
-    const ov = Number(l['Order Value']) || 0;
+    const rawQv = Number(l['Quotation Shared Value']) || 0;
+    const rawOv = Number(l['Order Value']) || 0;
+    const qKey = getQuoteKey(l, idx);
+    const qv = (rawQv > 0 && seenQuoteKeys.has(qKey)) ? 0 : (rawQv > 0 ? (seenQuoteKeys.add(qKey), rawQv) : 0);
+    const ov = (rawOv > 0 && seenOrderKeys.has(qKey)) ? 0 : (rawOv > 0 ? (seenOrderKeys.add(qKey), rawOv) : 0);
     const prod = String(l['Product Type'] || 'Other').trim() || 'Other';
     const src = String(l['Lead Source'] || 'Direct').trim() || 'Direct';
     const owner = String(l['Lead Owner'] || 'SALES').trim() || 'SALES';
@@ -73,6 +88,18 @@ function computeReportAnalytics(leads = [], opts = {}) {
     }
 
     if (isQuoted(st)) { quotedCount++; quotedVal += qv; }
+    // Track Revised Quotations (R1, R2, ... from Quotation Revision, Quotation No, or Quotation History)
+    const revStr = String(l['Quotation Revision'] || '').trim();
+    const qnStr = String(l['Quotation No'] || '').trim();
+    const revFromField = (revStr.match(/^R([1-9]\d*)$/i) || [])[1];
+    const revFromNo = (qnStr.match(/(?:^|[-_\s])R([1-9]\d*)(?:[-_\s]|$)/i) || [])[1];
+    const histLen = Array.isArray(l['Quotation History']) ? l['Quotation History'].length : 0;
+    const revNum = Math.max(Number(revFromField || 0), Number(revFromNo || 0), histLen);
+    if (revNum > 0) {
+      revisedLeadsCount++;
+      totalRevisionsCount += revNum;
+      revisedQuotedVal += qv;
+    }
     if (isWon(st)) {
       wonCount++; orderVal += ov;
       stageSummary['Orders Won (WIN / Project / Dispatched)'].count++;
@@ -148,6 +175,7 @@ function computeReportAnalytics(leads = [], opts = {}) {
     `Report Period: ${effectiveFrom} to ${effectiveTo} covering ${total} total inquiries (${openCount} Open, ${wonCount} Won, ${lostCount} Lost/Regret).`,
     `Won Orders: ${wonCount} deals worth ${fmtInrPlain(orderVal)} (Avg Deal Size: ${fmtInrPlain(avgDealSize)}).`,
     `Open Pipeline: ${openCount} active inquiries with ${fmtInrPlain(openQuotedVal)} in open quoted value (${pendingQuoteCount} awaiting quote dispatch).`,
+    `Revised Quotations: ${revisedLeadsCount} lead(s) with revised quotations (${totalRevisionsCount} total revision(s) shared, value ${fmtInrPlain(revisedQuotedVal)}).`,
     `Conversion Efficiency: ${winRateQuoted}% of quoted leads won (${winRateTotal}% of all inquiries).`,
     `Top Lead Source: ${topSource} | Top Equipment: ${topProduct}.`,
     topOwnerByVal ? `Top Revenue Owner: ${topOwnerByVal[0]} (${topOwnerByVal[1].won} won, ${fmtInrPlain(topOwnerByVal[1].ov)}).` : '',
@@ -158,6 +186,7 @@ function computeReportAnalytics(leads = [], opts = {}) {
   return {
     total, quotedCount, quotedVal, wonCount, orderVal, pendingQuoteCount,
     openCount, openQuotedVal, lostCount, lostQuotedVal, avgDealSize,
+    revisedLeadsCount, totalRevisionsCount, revisedQuotedVal,
     winRateTotal, winRateQuoted, effectiveFrom, effectiveTo,
     stageSummary: Object.entries(stageSummary),
     statusList, prodList, sourceList, ownerList, stateList, monthList, insights
@@ -199,7 +228,7 @@ function renderLeadReportPdfBuffer({ leads = [], fy = '2026-2027', filterSummary
     const kpis = [
       { lbl: 'TOTAL LEADS', val: String(a.total), sub: `${a.pendingQuoteCount} Pending Quote`, col: '#2563eb' },
       { lbl: 'OPEN PIPELINE', val: String(a.openCount), sub: fmtInrPlain(a.openQuotedVal), col: '#0891b2' },
-      { lbl: 'QUOTED VALUE', val: fmtInrPlain(a.quotedVal), sub: `${a.quotedCount} Quotes`, col: '#7c3aed' },
+      { lbl: 'QUOTED VALUE', val: fmtInrPlain(a.quotedVal), sub: `${a.quotedCount} Quotes (${a.revisedLeadsCount} Revised)`, col: '#7c3aed' },
       { lbl: 'ORDERS WON', val: `${a.wonCount} (${fmtInrPlain(a.orderVal)})`, sub: `Avg ${fmtInrPlain(a.avgDealSize)}`, col: '#059669' },
       { lbl: 'WIN RATE', val: `${a.winRateQuoted}%`, sub: `${a.winRateTotal}% of Total`, col: '#d97706' }
     ];
@@ -256,13 +285,22 @@ function renderLeadReportPdfBuffer({ leads = [], fy = '2026-2027', filterSummary
     drawKpiTable(
       '1. PIPELINE STAGE KPI SUMMARY (OPEN, QUOTED, WON & LOST)',
       ['Pipeline Stage', 'Count', '% Share', 'Quoted Value', 'Order Value'],
-      a.stageSummary.map(([name, s]) => [
-        name,
-        s.count,
-        a.total ? `${((s.count / a.total) * 100).toFixed(1)}%` : '0.0%',
-        fmtInrPlain(s.qv),
-        fmtInrPlain(s.ov)
-      ]),
+      [
+        ...a.stageSummary.map(([name, s]) => [
+          name,
+          s.count,
+          a.total ? `${((s.count / a.total) * 100).toFixed(1)}%` : '0.0%',
+          fmtInrPlain(s.qv),
+          fmtInrPlain(s.ov)
+        ]),
+        [
+          `Revised Quotations Shared (${a.totalRevisionsCount} rev.)`,
+          a.revisedLeadsCount,
+          a.quotedCount ? `${((a.revisedLeadsCount / a.quotedCount) * 100).toFixed(1)}% of Q` : '0.0%',
+          fmtInrPlain(a.revisedQuotedVal),
+          '-'
+        ]
+      ],
       [215, 55, 65, 96, 96]
     );
 
@@ -419,7 +457,7 @@ function renderLeadReportWordHtml({ leads = [], fy = '2026-2027', filterSummary 
     <tr>
       <td width="20%" style="background:#eff6ff;border:1px solid #bfdbfe;"><div style="font-size:8pt;color:#475569;">TOTAL LEADS</div><div style="font-size:15pt;font-weight:bold;color:#1e3a8a;">${a.total}</div><div style="font-size:8.5pt;">${a.pendingQuoteCount} Pending Quote</div></td>
       <td width="20%" style="background:#ecfeff;border:1px solid #a5f3fc;"><div style="font-size:8pt;color:#475569;">OPEN PIPELINE</div><div style="font-size:15pt;font-weight:bold;color:#0e7490;">${a.openCount}</div><div style="font-size:8.5pt;">${fmtInr(a.openQuotedVal)}</div></td>
-      <td width="20%" style="background:#f5f3ff;border:1px solid #ddd6fe;"><div style="font-size:8pt;color:#475569;">QUOTED VALUE</div><div style="font-size:15pt;font-weight:bold;color:#6d28d9;">${fmtInr(a.quotedVal)}</div><div style="font-size:8.5pt;">${a.quotedCount} Quotes</div></td>
+      <td width="20%" style="background:#f5f3ff;border:1px solid #ddd6fe;"><div style="font-size:8pt;color:#475569;">QUOTED VALUE</div><div style="font-size:15pt;font-weight:bold;color:#6d28d9;">${fmtInr(a.quotedVal)}</div><div style="font-size:8.5pt;">${a.quotedCount} Quotes (${a.revisedLeadsCount} Revised)</div></td>
       <td width="20%" style="background:#ecfdf5;border:1px solid #a7f3d0;"><div style="font-size:8pt;color:#475569;">ORDERS WON</div><div style="font-size:15pt;font-weight:bold;color:#047857;">${a.wonCount} (${fmtInr(a.orderVal)})</div><div style="font-size:8.5pt;">Avg ${fmtInr(a.avgDealSize)}</div></td>
       <td width="20%" style="background:#fffbeb;border:1px solid #fde68a;"><div style="font-size:8pt;color:#475569;">WIN RATE</div><div style="font-size:15pt;font-weight:bold;color:#b45309;">${a.winRateQuoted}%</div><div style="font-size:8.5pt;">${a.winRateTotal}% of Total</div></td>
     </tr>
@@ -433,7 +471,10 @@ function renderLeadReportWordHtml({ leads = [], fy = '2026-2027', filterSummary 
   </div>
 
   ${kpiTable('1. Pipeline Stage KPI Summary (Open, Quoted, Won & Lost)', ['Pipeline Stage', 'Count', '% Share', 'Quoted Value', 'Order Value'],
-    a.stageSummary.map(([name, s]) => [name, s.count, a.total ? `${((s.count / a.total) * 100).toFixed(1)}%` : '0.0%', fmtInr(s.qv), fmtInr(s.ov)]))}
+    [
+      ...a.stageSummary.map(([name, s]) => [name, s.count, a.total ? `${((s.count / a.total) * 100).toFixed(1)}%` : '0.0%', fmtInr(s.qv), fmtInr(s.ov)]),
+      [`Revised Quotations Shared (${a.totalRevisionsCount} rev.)`, a.revisedLeadsCount, a.quotedCount ? `${((a.revisedLeadsCount / a.quotedCount) * 100).toFixed(1)}% of Q` : '0.0%', fmtInr(a.revisedQuotedVal), '-']
+    ])}
 
   ${kpiTable('2. Sales Owner Performance KPI', ['Lead Owner', 'Total Leads', 'Quoted', 'Won', 'Win %', 'Order Value'],
     a.ownerList.map(([name, o]) => [name, o.count, o.quoted, o.won, o.count ? `${((o.won / o.count) * 100).toFixed(1)}%` : '0.0%', fmtInr(o.ov)]))}

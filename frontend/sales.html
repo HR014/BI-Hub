@@ -6,7 +6,7 @@
   <link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
 <title>MCE Sales Dashboard — Malgudi Hub</title>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="shared/style.css">
+  <link rel="stylesheet" href="shared/style.css?v=20261203b">
   <style>
     .hide-amt .kpi-amt,
     .hide-amt #kpi-revenue,
@@ -23,6 +23,11 @@
     }
     .sales-ent-row{display:flex;gap:5px;}
     .filter-bar .btn-sm.blue[onclick="exportPDF()"]{display:none;}
+    #salesPoInvSection table th, #salesPoInvSection table td { padding: 7px 8px; font-size: .76rem; vertical-align: middle; }
+    #salesPoInvSection .inline-status-sel { padding: 3px 6px; font-size: .72rem; }
+    .sd-col-menu { display:none; position:absolute; right:0; top:110%; z-index:40; background:var(--s1); border:1px solid var(--bdr); border-radius:8px; padding:10px 12px; min-width:175px; box-shadow:0 8px 24px rgba(0,0,0,0.22); }
+    .sd-col-menu.open { display:block; }
+    .sd-col-menu label { display:flex; align-items:center; gap:7px; font-size:.75rem; padding:3px 0; cursor:pointer; color:var(--txt); }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -67,14 +72,32 @@
       <div class="fg"><label>PO Search</label><input type="text" id="filter-po" placeholder="Search PO No..."></div>
       <div class="fg"><label>Customer</label><select id="filter-customer"><option value="">All Customers</option></select></div>
       <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
+      <button type="button" class="btn-sm" onclick="openSalesDocModal('PO')" style="border-color:rgba(245,158,11,0.5);color:#fbbf24;font-weight:700;">📑 Upload PO</button>
+      <button type="button" class="btn-sm" onclick="openSalesDocModal('INVOICE')" style="border-color:rgba(16,185,129,0.5);color:#34d399;font-weight:700;">🧾 Upload Invoice</button>
+      <button type="button" class="btn-sm" onclick="openBulkInvModal()" style="border-color:rgba(56,189,248,0.5);color:#38bdf8;font-weight:700;">📥 Bulk Invoices</button>
       <button class="btn-sm blue" onclick="exportPDF()" style="margin-left:auto">📊 Export PDF</button>
     </div>
 
   <main class="main anim" id="salesReport">
-    <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="tabBtnOverview" class="btn-sm active" onclick="switchSalesTab('overview')" style="padding:7px 14px;font-weight:700;">💹 Sales Overview</button>
+        <button type="button" id="tabBtnPo" class="btn-sm" onclick="switchSalesTab('po')" style="padding:7px 14px;font-weight:700;border-color:rgba(245,158,11,0.45);">📑 PO <span id="tabPoCountBadge" style="background:rgba(245,158,11,0.2);color:#fbbf24;padding:1px 7px;border-radius:10px;font-size:.72rem;margin-left:4px;">...</span></button>
+        <button type="button" id="tabBtnInv" class="btn-sm" onclick="switchSalesTab('invoice')" style="padding:7px 14px;font-weight:700;border-color:rgba(16,185,129,0.45);">🧾 Invoice <span id="tabInvCountBadge" style="background:rgba(16,185,129,0.2);color:#34d399;padding:1px 7px;border-radius:10px;font-size:.72rem;margin-left:4px;">...</span></button>
+      </div>
       <label style="display:flex; align-items:center; gap:8px; font-size:0.75rem; color:var(--txt2); cursor:pointer; background:var(--s1); padding:6px 12px; border-radius:6px; border:1px solid var(--bdr);">
         <input type="checkbox" id="amtToggle" onchange="toggleSalesPrivacy(this.checked)"> Privacy Mode (Hide Amounts)
       </label>
+    </div>
+
+    <div id="salesOverviewTab">
+    <!-- LIVE PO & INVOICE SUMMARY STRIP -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;padding:10px 12px;background:var(--s1);border:1px solid var(--bdr);border-radius:10px;">
+      <div style="cursor:pointer;" onclick="switchSalesTab('po')"><div style="font-size:.68rem;color:var(--txt3);font-weight:700;">📑 TOTAL POs (LIVE)</div><div style="font-size:1.05rem;font-weight:800;" id="ovPoTotal">—</div><div style="font-size:.72rem;color:var(--txt2);" id="ovPoVal">—</div></div>
+      <div style="cursor:pointer;" onclick="switchSalesTab('po')"><div style="font-size:.68rem;color:#fbbf24;font-weight:700;">⏳ PO OPEN</div><div style="font-size:1.05rem;font-weight:800;color:#fbbf24;" id="ovPoOpen">—</div><div style="font-size:.72rem;color:var(--txt2);" id="ovPoOpenVal">—</div></div>
+      <div style="cursor:pointer;" onclick="switchSalesTab('po')"><div style="font-size:.68rem;color:#34d399;font-weight:700;">✅ PO CLOSED</div><div style="font-size:1.05rem;font-weight:800;color:#34d399;" id="ovPoClosed">—</div><div style="font-size:.72rem;color:var(--txt2);" id="ovPoClosedVal">—</div></div>
+      <div style="cursor:pointer;" onclick="switchSalesTab('invoice')"><div style="font-size:.68rem;color:#60a5fa;font-weight:700;">🧾 TOTAL INVOICES</div><div style="font-size:1.05rem;font-weight:800;color:#60a5fa;" id="ovInvTotal">—</div><div style="font-size:.72rem;color:var(--txt2);" id="ovInvVal">—</div></div>
+      <div style="cursor:pointer;" onclick="switchSalesTab('po')"><div style="font-size:.68rem;color:#f87171;font-weight:700;">⚠️ INVOICE PENDING</div><div style="font-size:1.05rem;font-weight:800;color:#f87171;" id="ovInvPend">—</div><div style="font-size:.72rem;color:var(--txt2);" id="ovInvPendVal">—</div></div>
     </div>
 
     <!-- KPI GRID -->
@@ -177,7 +200,7 @@
         <input type="text" id="txn-search" class="tbl-search" placeholder="Search Invoice, PO or Customer...">
         <div class="refresh-bar">Showing <span id="txn-search-count">0</span> / <span id="txn-count">0</span></div>
       </div>
-      <div class="tbl-wrap">
+      <div class="tbl-wrap" style="max-height:640px;overflow-y:auto;">
         <table>
           <thead>
             <tr>
@@ -201,12 +224,856 @@
         <button class="btn-pg" id="next-page">Next →</button>
       </div>
     </div>
+    </div><!-- /#salesOverviewTab -->
+
+    <div id="salesPoTab" style="display:none;">
+    <!-- PO OPEN/CLOSED & INVOICE PENDING/DONE REGISTER -->
+    <div class="tbl-card" style="margin-top:18px;" id="salesPoInvSection">
+      <div class="tbl-top" style="flex-wrap:wrap;gap:10px;">
+        <div>
+          <div id="sdSectionTitle" style="font-weight:800;font-size:.95rem;">📑 PO &amp; Invoice Register (Open / Closed · Pending / Done)</div>
+          <div style="font-size:.74rem;color:var(--txt3);">All POs &amp; Invoices — edit status, values, or upload PDFs directly on the website</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="search" id="sdSearch" name="sd_filter_query" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="🔍 PO, Invoice, Customer..." oninput="renderSalesDocs()" style="padding:5px 9px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;min-width:170px;">
+          <select id="sdType" onchange="renderSalesDocs()" style="padding:5px 8px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;">
+            <option value="">All Types</option>
+            <option value="PO">PO Only</option>
+            <option value="INVOICE">Invoice Only</option>
+          </select>
+          <select id="sdPoSt" onchange="renderSalesDocs()" style="padding:5px 8px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;">
+            <option value="">PO: All</option>
+            <option value="OPEN">PO: OPEN</option>
+            <option value="CLOSED">PO: CLOSED</option>
+          </select>
+          <select id="sdInvSt" onchange="renderSalesDocs()" style="padding:5px 8px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;">
+            <option value="">Invoice: All</option>
+            <option value="PENDING">Invoice: PENDING</option>
+            <option value="DONE">Invoice: DONE</option>
+          </select>
+          <div style="position:relative;">
+            <button type="button" class="btn-sm" id="sdColBtn" onclick="toggleSdColMenu(event)" style="border-color:var(--bdr);">👁️ Columns ▾</button>
+            <div class="sd-col-menu" id="sdColMenu" onclick="event.stopPropagation()"></div>
+          </div>
+          <button type="button" class="btn-sm" onclick="downloadSalesDocsReport('pdf')" style="border-color:rgba(239,68,68,0.45);color:#f87171;">📊 Report PDF</button>
+          <button type="button" class="btn-sm" onclick="downloadSalesDocsReport('docx')" style="border-color:rgba(59,130,246,0.45);color:#60a5fa;">📝 Report Word</button>
+          <button type="button" class="btn-sm green" onclick="exportSalesDocsCsv()">⬇ Export CSV</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px 14px;border-bottom:1px solid var(--bdr);background:rgba(15,23,42,0.18);">
+        <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:var(--txt3);font-weight:700;" id="sdKpiLbl1">TOTAL POs</div><div style="font-size:1.1rem;font-weight:800;" id="sdKpiPoTotal">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoVal">₹0</div></div>
+        <div style="background:var(--s2);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#fbbf24;font-weight:700;" id="sdKpiLbl2">PO OPEN</div><div style="font-size:1.1rem;font-weight:800;color:#fbbf24;" id="sdKpiPoOpen">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoOpenVal">₹0</div></div>
+        <div style="background:var(--s2);border:1px solid rgba(16,185,129,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#34d399;font-weight:700;" id="sdKpiLbl3">PO CLOSED</div><div style="font-size:1.1rem;font-weight:800;color:#34d399;" id="sdKpiPoClosed">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoClosedVal">₹0</div></div>
+        <div style="background:var(--s2);border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#f87171;font-weight:700;" id="sdKpiLbl4">INVOICE PENDING</div><div style="font-size:1.1rem;font-weight:800;color:#f87171;" id="sdKpiInvPend">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiInvPendVal">₹0</div></div>
+        <div style="background:var(--s2);border:1px solid rgba(59,130,246,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#60a5fa;font-weight:700;" id="sdKpiLbl5">INVOICE DONE</div><div style="font-size:1.1rem;font-weight:800;color:#60a5fa;" id="sdKpiInvDone">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiInvDoneVal">₹0</div></div>
+      </div>
+
+      <div class="tbl-wrap" style="max-height:640px;overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th data-col="type">Type</th>
+              <th data-col="entity">Entity</th>
+              <th data-col="date">Date</th>
+              <th data-col="docNo">Doc No</th>
+              <th data-col="poRef">PO Ref</th>
+              <th data-col="customer">Customer</th>
+              <th data-col="product">Product</th>
+              <th data-col="basic" style="text-align:right;">Basic (₹)</th>
+              <th data-col="gross" style="text-align:right;">Gross (₹)</th>
+              <th data-col="poSt">PO Status</th>
+              <th data-col="invSt">Invoice Status</th>
+              <th data-col="actions" style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="salesDocsTbody">
+            <tr><td colspan="12" style="text-align:center;padding:22px;color:var(--txt3);">Loading PO &amp; Invoice Register...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    </div><!-- /#salesPoTab -->
   </main>
 
-  <script src="shared/nav.js"></script>
+  <!-- UPLOAD INVOICE / PO MODAL -->
+  <div class="auth-modal-overlay" id="salesDocOverlay">
+    <div class="auth-modal-card" id="sdModalCard" style="max-width:700px;transition:max-width .2s ease;">
+      <div class="auth-modal-hdr">
+        <div class="auth-modal-title"><span id="sdModalIco">📑</span><span id="sdModalTitle">Upload PO / Invoice</span></div>
+        <button type="button" class="auth-modal-close" onclick="closeSalesDocModal()">&times;</button>
+      </div>
+      <div class="auth-modal-body" style="padding:18px 22px;max-height:84vh;overflow-y:auto;">
+        <div style="margin-bottom:12px;">
+          <label style="display:block;font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin-bottom:6px;">Upload or Drop PO / Invoice PDF(s) — Single or Multiple</label>
+          <div id="sdDropZone"
+               onclick="document.getElementById('sdFileInput').click()"
+               ondragover="event.preventDefault();this.style.borderColor='#3b82f6';this.style.background='rgba(59,130,246,0.08)';"
+               ondragleave="this.style.borderColor='var(--bdr2)';this.style.background='var(--s2)';"
+               ondrop="onSalesDocDrop(event)"
+               style="padding:16px;border-radius:10px;border:2px dashed var(--bdr2);background:var(--s2);text-align:center;cursor:pointer;transition:all .15s ease;">
+            <div style="font-size:1.3rem;margin-bottom:4px;">📂</div>
+            <div style="font-size:0.82rem;font-weight:700;color:var(--txt);">Click to Choose File(s) or Drag &amp; Drop PO / Invoice PDF(s) here</div>
+            <div style="font-size:0.72rem;color:var(--txt3);margin-top:2px;">Drop 1 file for single form or multiple files to extract &amp; review all at once</div>
+            <input type="file" id="sdFileInput" multiple accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" onchange="onSalesDocFiles(this.files)" style="display:none;">
+          </div>
+          <div id="sdParseBanner" style="display:none;margin-top:8px;padding:8px 12px;border-radius:7px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);font-size:0.78rem;color:var(--txt);"></div>
+        </div>
+
+        <!-- SINGLE FILE FORM -->
+        <div id="sdSingleFormWrap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Document Type</label>
+            <select id="sdFormType" class="auth-select" onchange="onSalesDocTypeChange()">
+              <option value="PO">Purchase Order (PO)</option>
+              <option value="INVOICE">Tax Invoice</option>
+            </select>
+          </div>
+          <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Entity</label>
+            <select id="sdFormEntity" class="auth-select">
+              <option value="MCE">MCE (Malgudi Cranes Pvt Ltd)</option>
+              <option value="MA">MA (Malgudi Associates)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">PO / Invoice Date <span id="sdDateBadge" style="font-size:0.68rem;font-weight:700;margin-left:4px;"></span></label>
+            <input type="date" id="sdFormDate" class="auth-input" title="Click to choose date from calendar">
+          </div>
+          <div>
+            <label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Upload / Added Date (Default Today)</label>
+            <input type="date" id="sdFormUploadDate" class="auth-input" title="Click to choose upload date from calendar">
+          </div>
+          <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Doc No (PO / Invoice No) *</label><input type="text" id="sdFormDocNo" class="auth-input" placeholder="e.g. PO-2026-104 / INV-412"></div>
+          <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">PO Reference No (for Invoice)</label><input type="text" id="sdFormPoRef" class="auth-input" placeholder="Auto-closes matching Open PO"></div>
+          <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Customer Name *</label><input type="text" id="sdFormCustomer" class="auth-input" placeholder="e.g. HYVA INDIA PVT LTD"></div>
+          <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Product / Description</label><input type="text" id="sdFormProduct" class="auth-input" placeholder="e.g. 10T Double Girder EOT"></div>
+          <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Qty</label><input type="number" id="sdFormQty" class="auth-input" value="1" min="1"></div>
+          <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Basic Value (Excl. GST ₹)</label><input type="number" id="sdFormBasic" class="auth-input" placeholder="0" oninput="recalcSalesDocGross()"></div>
+          <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">GST Amount (₹)</label><input type="number" id="sdFormGst" class="auth-input" placeholder="0" oninput="recalcSalesDocGross()"></div>
+          <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Gross Total (₹)</label><input type="number" id="sdFormGross" class="auth-input" placeholder="0"></div>
+          <div style="grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">PO Status</label>
+              <select id="sdFormPoSt" class="auth-select">
+                <option value="OPEN">OPEN</option>
+                <option value="CLOSED">CLOSED</option>
+              </select>
+            </div>
+            <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Invoice Status</label>
+              <select id="sdFormInvSt" class="auth-select">
+                <option value="PENDING">PENDING</option>
+                <option value="DONE">DONE</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- MULTI-FILE REVIEW TABLE -->
+        <div id="sdMultiWrap" style="display:none;margin-top:6px;">
+          <div style="font-size:0.76rem;color:var(--txt2);margin-bottom:8px;">Reconfirm extracted <b>PO Date</b>, <b>Doc No</b>, <b>Customer</b> &amp; <b>Values</b> before saving all:</div>
+          <div class="tbl-wrap" style="max-height:360px;overflow:auto;border:1px solid var(--bdr);border-radius:8px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Type</th>
+                  <th>Entity</th>
+                  <th>PO / Doc Date *</th>
+                  <th>Upload Date</th>
+                  <th>Doc No *</th>
+                  <th>Customer *</th>
+                  <th>Product</th>
+                  <th>Basic (₹)</th>
+                  <th>GST (₹)</th>
+                  <th>Gross (₹)</th>
+                  <th>PO St</th>
+                </tr>
+              </thead>
+              <tbody id="sdMultiTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--bdr);">
+          <button type="button" class="btn-sm" onclick="closeSalesDocModal()">Cancel</button>
+          <button type="button" id="sdSaveBtn" class="btn-rfq-action" style="padding:8px 18px;" onclick="saveSalesDoc()">💾 Save &amp; Add to List</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK UPLOAD INVOICES MODAL -->
+  <div class="auth-modal-overlay" id="bulkInvOverlay">
+    <div class="auth-modal-card" style="max-width:680px;">
+      <div class="auth-modal-hdr">
+        <div class="auth-modal-title"><span>📥</span><span>Bulk Upload / Update Invoices (CSV / Excel / Tally Register)</span></div>
+        <button type="button" class="auth-modal-close" onclick="closeBulkInvModal()">&times;</button>
+      </div>
+      <div class="auth-modal-body" style="padding:18px 22px;max-height:82vh;overflow-y:auto;">
+        <div style="font-size:.78rem;color:var(--txt3);margin-bottom:10px;">Upload a Tally Sales Register (<code>.csv</code> / <code>.xlsx</code>) or paste the CSV rows below. Existing invoices update by Voucher No., and matching POs are auto-closed.</div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:0.74rem;color:var(--txt2);font-weight:700;display:block;margin-bottom:4px;">Option 1: Choose CSV / Excel File</label>
+          <input type="file" id="bulkInvFileInput" accept=".csv,.xlsx,.xls" onchange="onBulkInvFilePicked(this)" style="width:100%;padding:8px;border:1px dashed var(--bdr);border-radius:8px;background:var(--s2);color:var(--txt);font-size:0.78rem;">
+          <div id="bulkInvFileStatus" style="display:none;margin-top:6px;font-size:0.75rem;color:#38bdf8;"></div>
+        </div>
+        <div>
+          <label style="font-size:0.74rem;color:var(--txt2);font-weight:700;display:block;margin-bottom:4px;">Option 2: Paste Sales Register CSV Text</label>
+          <textarea id="bulkInvCsvText" rows="8" placeholder="Paste Tally Sales Register CSV here..." style="width:100%;padding:8px;border:1px solid var(--bdr);border-radius:8px;background:var(--s2);color:var(--txt);font-family:var(--mono);font-size:0.73rem;"></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--bdr);">
+          <button type="button" class="btn-sm" onclick="closeBulkInvModal()">Cancel</button>
+          <button type="button" id="bulkInvBtn" class="btn-rfq-action" style="padding:8px 18px;" onclick="submitBulkInvoices()">📥 Bulk Import / Update</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared/nav.js?v=20261203e"></script>
   <script src="sales_mce_ma.js"></script>
   <script>
-    function initSalesHub() { buildNav('sales'); initTheme(); initSalesMceMa(); }
+    function switchSalesTab(tab) {
+      const isPo = (tab === 'po');
+      const isInv = (tab === 'invoice');
+      const showDocs = isPo || isInv;
+      document.getElementById('salesOverviewTab').style.display = showDocs ? 'none' : 'block';
+      document.getElementById('salesPoTab').style.display = showDocs ? 'block' : 'none';
+      document.getElementById('tabBtnOverview').classList.toggle('active', !showDocs);
+      document.getElementById('tabBtnPo').classList.toggle('active', isPo);
+      const invBtn = document.getElementById('tabBtnInv');
+      if (invBtn) invBtn.classList.toggle('active', isInv);
+      const typeSel = document.getElementById('sdType');
+      const titleEl = document.getElementById('sdSectionTitle');
+      if (isPo && typeSel) {
+        typeSel.value = 'PO';
+        if (titleEl) titleEl.textContent = '📑 Purchase Orders (PO) — Open / Closed';
+        if (typeof renderSalesDocs === 'function') renderSalesDocs();
+      } else if (isInv && typeSel) {
+        typeSel.value = 'INVOICE';
+        if (titleEl) titleEl.textContent = '🧾 Tax Invoices — Pending / Done';
+        if (typeof renderSalesDocs === 'function') renderSalesDocs();
+      }
+    }
+
+    function initSalesHub() {
+      buildNav('sales');
+      initTheme();
+      initSalesMceMa();
+      const sdSearchEl = document.getElementById('sdSearch');
+      if (sdSearchEl) sdSearchEl.value = '';
+      initSdColumnMenu();
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (tabParam === 'po' || tabParam === 'invoice') switchSalesTab(tabParam);
+      loadSalesDocs();
+    }
+
+    let _allSalesDocs = [];
+    let _editingSalesDocId = null;
+    let _sdFilePayload = {};
+    const _esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const _fmtInr = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+
+    let _multiSalesDocs = [];
+    function _setSdMode(isMulti) {
+      document.getElementById('sdSingleFormWrap').style.display = isMulti ? 'none' : 'grid';
+      document.getElementById('sdMultiWrap').style.display = isMulti ? 'block' : 'none';
+      document.getElementById('sdModalCard').style.maxWidth = isMulti ? '1060px' : '700px';
+      document.getElementById('sdSaveBtn').textContent = isMulti
+        ? `💾 Save All (${_multiSalesDocs.length})`
+        : (_editingSalesDocId ? '💾 Update Entry' : '💾 Save & Add to List');
+    }
+
+    function openSalesDocModal(type = 'PO') {
+      _editingSalesDocId = null;
+      _sdFilePayload = {};
+      _multiSalesDocs = [];
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('sdFileInput').value = '';
+      document.getElementById('sdParseBanner').style.display = 'none';
+      document.getElementById('sdDateBadge').textContent = '';
+      document.getElementById('sdFormType').value = type;
+      document.getElementById('sdFormDate').value = today;
+      document.getElementById('sdFormUploadDate').value = today;
+      ['sdFormDocNo','sdFormPoRef','sdFormCustomer','sdFormProduct','sdFormBasic','sdFormGst','sdFormGross'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('sdFormQty').value = '1';
+      _setSdMode(false);
+      onSalesDocTypeChange();
+      switchSalesTab(type === 'INVOICE' ? 'invoice' : 'po');
+      document.getElementById('salesDocOverlay').classList.add('open');
+    }
+
+    function editSalesDoc(id) {
+      const item = _allSalesDocs.find(x => x.id === id);
+      if (!item) return;
+      _editingSalesDocId = id;
+      _sdFilePayload = {};
+      _multiSalesDocs = [];
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('sdFileInput').value = '';
+      document.getElementById('sdDateBadge').textContent = '';
+      const banner = document.getElementById('sdParseBanner');
+      if (item.fileName || item.file) {
+        banner.style.display = 'block';
+        banner.textContent = `📎 Current file: ${item.fileName || item.file} (drop/choose a new file only if replacing)`;
+      } else {
+        banner.style.display = 'none';
+      }
+      document.getElementById('sdFormType').value = item.docType || 'PO';
+      document.getElementById('sdFormEntity').value = item.entity || 'MCE';
+      document.getElementById('sdFormDate').value = item.date || today;
+      document.getElementById('sdFormUploadDate').value = item.uploadDate || (item.createdAt ? String(item.createdAt).slice(0, 10) : today);
+      document.getElementById('sdFormDocNo').value = item.docNo || '';
+      document.getElementById('sdFormPoRef').value = item.poRef || '';
+      document.getElementById('sdFormCustomer').value = item.customer || '';
+      document.getElementById('sdFormProduct').value = item.product || '';
+      document.getElementById('sdFormQty').value = item.qty ?? 1;
+      document.getElementById('sdFormBasic').value = item.basicValue ?? '';
+      document.getElementById('sdFormGst').value = item.gstValue ?? '';
+      document.getElementById('sdFormGross').value = item.grossValue ?? '';
+      document.getElementById('sdFormPoSt').value = item.poStatus || 'OPEN';
+      document.getElementById('sdFormInvSt').value = item.invoiceStatus || 'PENDING';
+      _setSdMode(false);
+      document.getElementById('sdModalIco').textContent = '✏️';
+      document.getElementById('sdModalTitle').textContent = `Edit ${item.docType || 'PO'} — ${item.docNo || ''}`;
+      document.getElementById('sdSaveBtn').textContent = '💾 Update Entry';
+      document.getElementById('salesDocOverlay').classList.add('open');
+    }
+
+    function closeSalesDocModal() {
+      document.getElementById('salesDocOverlay').classList.remove('open');
+    }
+
+    function onSalesDocTypeChange() {
+      const t = document.getElementById('sdFormType').value;
+      document.getElementById('sdModalIco').textContent = t === 'PO' ? '📑' : '🧾';
+      document.getElementById('sdModalTitle').textContent = t === 'PO' ? 'Upload Purchase Order (PO)' : 'Upload Tax Invoice';
+      document.getElementById('sdFormPoSt').value = t === 'PO' ? 'OPEN' : 'CLOSED';
+      document.getElementById('sdFormInvSt').value = t === 'INVOICE' ? 'DONE' : 'PENDING';
+    }
+
+    function recalcSalesDocGross() {
+      const b = Number(document.getElementById('sdFormBasic').value) || 0;
+      const g = Number(document.getElementById('sdFormGst').value) || 0;
+      document.getElementById('sdFormGross').value = b + g;
+    }
+
+    function onSalesDocDrop(e) {
+      e.preventDefault();
+      const dz = document.getElementById('sdDropZone');
+      if (dz) { dz.style.borderColor = 'var(--bdr2)'; dz.style.background = 'var(--s2)'; }
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length) onSalesDocFiles(files);
+    }
+
+    function _readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function onSalesDocFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const banner = document.getElementById('sdParseBanner');
+      const today = new Date().toISOString().slice(0, 10);
+      const docTypeHint = document.getElementById('sdFormType').value;
+
+      if (files.length === 1) {
+        _multiSalesDocs = [];
+        _setSdMode(false);
+        const f = files[0];
+        banner.style.display = 'block';
+        banner.textContent = `⏳ Reading & extracting ${f.name}...`;
+        const dataUrl = await _readFileAsDataUrl(f);
+        _sdFilePayload = { fileName: f.name, dataUrl };
+        const res = await fetch(`${MALGUDI.API}/sales/docs/parse`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ..._sdFilePayload, docType: docTypeHint })
+        });
+        const data = await res.json();
+        const badge = document.getElementById('sdDateBadge');
+        if (res.ok && data.success && data.parsed) {
+          const p = data.parsed;
+          document.getElementById('sdFormEntity').value = p.entity || 'MCE';
+          document.getElementById('sdFormDate').value = p.date || today;
+          document.getElementById('sdFormUploadDate').value = today;
+          document.getElementById('sdFormDocNo').value = p.docNo || '';
+          document.getElementById('sdFormPoRef').value = p.poRef || '';
+          document.getElementById('sdFormCustomer').value = p.customer || '';
+          document.getElementById('sdFormProduct').value = p.product || '';
+          document.getElementById('sdFormBasic').value = p.basicValue || '';
+          document.getElementById('sdFormGst').value = p.gstValue || '';
+          document.getElementById('sdFormGross').value = p.grossValue || '';
+          if (badge) {
+            badge.innerHTML = p.dateDetected
+              ? '<span style="color:#34d399;">✅ Detected from PO — Reconfirm</span>'
+              : '<span style="color:#fbbf24;">⚠️ Not detected — Pick PO Date</span>';
+          }
+          banner.textContent = `✅ Extracted ${f.name}. Please reconfirm PO Date & details, then click Save!`;
+        } else {
+          if (badge) badge.innerHTML = '<span style="color:#fbbf24;">⚠️ Pick PO Date</span>';
+          banner.textContent = `📄 Attached ${f.name}. Fill details & click Save.`;
+        }
+        return;
+      }
+
+      // Multiple files dropped/selected -> extract each and show review table
+      _sdFilePayload = {};
+      _multiSalesDocs = [];
+      banner.style.display = 'block';
+      banner.textContent = `⏳ Extracting ${files.length} files...`;
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        banner.textContent = `⏳ Extracting ${i + 1}/${files.length}: ${f.name}...`;
+        const dataUrl = await _readFileAsDataUrl(f);
+        let p = { docType: docTypeHint, entity: 'MCE', date: today, dateDetected: false, docNo: f.name.replace(/\.[^.]+$/, ''), customer: '', product: '', basicValue: 0, gstValue: 0, grossValue: 0 };
+        try {
+          const res = await fetch(`${MALGUDI.API}/sales/docs/parse`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fileName: f.name, dataUrl, docType: docTypeHint })
+          });
+          const d = await res.json();
+          if (res.ok && d.success && d.parsed) p = { ...p, ...d.parsed };
+        } catch {}
+        _multiSalesDocs.push({
+          fileName: f.name,
+          dataUrl,
+          docType: p.docType || docTypeHint,
+          entity: p.entity || 'MCE',
+          date: p.date || today,
+          dateDetected: !!p.dateDetected,
+          uploadDate: today,
+          docNo: p.docNo || '',
+          poRef: p.poRef || '',
+          customer: p.customer || '',
+          product: p.product || '',
+          qty: p.qty || 1,
+          basicValue: p.basicValue || 0,
+          gstValue: p.gstValue || 0,
+          grossValue: p.grossValue || 0,
+          poStatus: (p.docType || docTypeHint) === 'PO' ? 'OPEN' : 'CLOSED',
+          invoiceStatus: (p.docType || docTypeHint) === 'INVOICE' ? 'DONE' : 'PENDING'
+        });
+      }
+
+      renderMultiSalesDocsTable();
+      _setSdMode(true);
+      banner.textContent = `✅ Extracted ${_multiSalesDocs.length} file(s). Reconfirm PO Date & details below, then click Save All!`;
+    }
+
+    function renderMultiSalesDocsTable() {
+      const tb = document.getElementById('sdMultiTbody');
+      tb.innerHTML = _multiSalesDocs.map((r, i) => `
+        <tr>
+          <td style="font-size:.72rem;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(r.fileName)}">${_esc(r.fileName)}</td>
+          <td>
+            <select class="inline-status-sel" onchange="_multiSalesDocs[${i}].docType=this.value;_multiSalesDocs[${i}].poStatus=this.value==='PO'?'OPEN':'CLOSED';_multiSalesDocs[${i}].invoiceStatus=this.value==='INVOICE'?'DONE':'PENDING';">
+              <option value="PO" ${r.docType==='PO'?'selected':''}>PO</option>
+              <option value="INVOICE" ${r.docType==='INVOICE'?'selected':''}>INVOICE</option>
+            </select>
+          </td>
+          <td>
+            <select class="inline-status-sel" onchange="_multiSalesDocs[${i}].entity=this.value">
+              <option value="MCE" ${r.entity==='MCE'?'selected':''}>MCE</option>
+              <option value="MA" ${r.entity==='MA'?'selected':''}>MA</option>
+            </select>
+          </td>
+          <td>
+            <input type="date" value="${_esc(r.date)}" onchange="_multiSalesDocs[${i}].date=this.value" style="padding:3px 5px;border-radius:5px;border:1px solid ${r.dateDetected?'rgba(16,185,129,0.5)':'rgba(245,158,11,0.6)'};background:var(--s2);color:var(--txt);font-size:.74rem;">
+          </td>
+          <td>
+            <input type="date" value="${_esc(r.uploadDate)}" onchange="_multiSalesDocs[${i}].uploadDate=this.value" style="padding:3px 5px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.74rem;">
+          </td>
+          <td><input type="text" value="${_esc(r.docNo)}" oninput="_multiSalesDocs[${i}].docNo=this.value" style="width:110px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></td>
+          <td><input type="text" value="${_esc(r.customer)}" oninput="_multiSalesDocs[${i}].customer=this.value" style="width:150px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></td>
+          <td><input type="text" value="${_esc(r.product)}" oninput="_multiSalesDocs[${i}].product=this.value" style="width:130px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></td>
+          <td><input type="number" value="${r.basicValue}" oninput="_multiSalesDocs[${i}].basicValue=Number(this.value)||0" style="width:80px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></td>
+          <td><input type="number" value="${r.gstValue}" oninput="_multiSalesDocs[${i}].gstValue=Number(this.value)||0" style="width:72px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></td>
+          <td><input type="number" value="${r.grossValue}" oninput="_multiSalesDocs[${i}].grossValue=Number(this.value)||0" style="width:85px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></td>
+          <td>
+            <select class="inline-status-sel" onchange="_multiSalesDocs[${i}].poStatus=this.value">
+              <option value="OPEN" ${r.poStatus==='OPEN'?'selected':''}>OPEN</option>
+              <option value="CLOSED" ${r.poStatus==='CLOSED'?'selected':''}>CLOSED</option>
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function saveSalesDoc() {
+      const btn = document.getElementById('sdSaveBtn');
+      if (_multiSalesDocs.length > 0) {
+        const invalid = _multiSalesDocs.find(x => !String(x.docNo || '').trim() || !String(x.customer || '').trim());
+        if (invalid) {
+          if (typeof showToast === 'function') showToast({ type: 'warning', title: 'Missing Fields', message: `Please fill Doc No and Customer for ${invalid.fileName}.` });
+          return;
+        }
+        btn.disabled = true; btn.textContent = `Saving ${_multiSalesDocs.length}...`;
+        try {
+          let savedCount = 0;
+          for (const item of _multiSalesDocs) {
+            const res = await fetch(`${MALGUDI.API}/sales/docs`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(item)
+            });
+            if (res.ok) savedCount++;
+          }
+          _multiSalesDocs = [];
+          closeSalesDocModal();
+          if (typeof showToast === 'function') showToast({ type: 'success', title: 'Multi-PO Saved!', message: `Saved ${savedCount} document(s) to register.` });
+          await loadSalesDocs();
+        } finally {
+          btn.disabled = false; btn.textContent = '💾 Save & Add to List';
+        }
+        return;
+      }
+
+      const customer = document.getElementById('sdFormCustomer').value.trim();
+      const docNo = document.getElementById('sdFormDocNo').value.trim();
+      if (!customer || !docNo) {
+        if (typeof showToast === 'function') showToast({ type: 'warning', title: 'Missing Fields', message: 'Please enter Doc No and Customer Name.' });
+        return;
+      }
+      const isEdit = Boolean(_editingSalesDocId);
+      btn.disabled = true; btn.textContent = isEdit ? 'Updating...' : 'Saving...';
+      try {
+        const payload = {
+          docType: document.getElementById('sdFormType').value,
+          entity: document.getElementById('sdFormEntity').value,
+          date: document.getElementById('sdFormDate').value,
+          uploadDate: document.getElementById('sdFormUploadDate').value || new Date().toISOString().slice(0, 10),
+          docNo,
+          poRef: document.getElementById('sdFormPoRef').value.trim(),
+          customer,
+          product: document.getElementById('sdFormProduct').value.trim(),
+          qty: Number(document.getElementById('sdFormQty').value) || 1,
+          basicValue: Number(document.getElementById('sdFormBasic').value) || 0,
+          gstValue: Number(document.getElementById('sdFormGst').value) || 0,
+          grossValue: Number(document.getElementById('sdFormGross').value) || 0,
+          poStatus: document.getElementById('sdFormPoSt').value,
+          invoiceStatus: document.getElementById('sdFormInvSt').value
+        };
+        if (_sdFilePayload && _sdFilePayload.dataUrl) {
+          payload.fileName = _sdFilePayload.fileName;
+          payload.dataUrl = _sdFilePayload.dataUrl;
+        }
+        const url = isEdit
+          ? `${MALGUDI.API}/sales/docs/${encodeURIComponent(_editingSalesDocId)}`
+          : `${MALGUDI.API}/sales/docs`;
+        const res = await fetch(url, {
+          method: isEdit ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          if (typeof showToast === 'function') showToast({ type: 'error', title: 'Save Failed', message: data.error || 'Server error' });
+          return;
+        }
+        _editingSalesDocId = null;
+        closeSalesDocModal();
+        if (typeof showToast === 'function') {
+          showToast({ type: 'success', title: `${data.item.docType} ${isEdit ? 'Updated' : 'Saved'}!`, message: `${data.item.docNo} • ${data.item.customer}` });
+        }
+        await loadSalesDocs();
+      } finally {
+        btn.disabled = false; btn.textContent = '💾 Save & Add to List';
+      }
+    }
+
+    async function loadSalesDocs() {
+      try {
+        const res = await fetch(`${MALGUDI.API}/sales/docs`);
+        const data = await res.json();
+        _allSalesDocs = (data && Array.isArray(data.items)) ? data.items : [];
+        renderSalesDocs();
+      } catch (e) {
+        document.getElementById('salesDocsTbody').innerHTML = `<tr><td colspan="12" style="text-align:center;color:#f87171;">Error loading list: ${_esc(e.message)}</td></tr>`;
+      }
+    }
+
+    async function updateSalesDocStatus(id, field, val) {
+      const res = await fetch(`${MALGUDI.API}/sales/docs/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [field]: val })
+      });
+      if (res.ok) {
+        if (typeof showToast === 'function') showToast({ type: 'success', title: 'Status Updated', message: `${field === 'poStatus' ? 'PO' : 'Invoice'} set to ${val}` });
+        await loadSalesDocs();
+      }
+    }
+
+    async function deleteSalesDoc(id) {
+      if (!confirm('Delete this PO / Invoice entry?')) return;
+      const res = await fetch(`${MALGUDI.API}/sales/docs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.ok) {
+        if (typeof showToast === 'function') showToast({ type: 'error', title: 'Entry Deleted', message: 'Removed from PO & Invoice Register.' });
+        await loadSalesDocs();
+      }
+    }
+
+    const _SD_COLS = [
+      { key: 'type', label: 'Type' },
+      { key: 'entity', label: 'Entity' },
+      { key: 'date', label: 'Date' },
+      { key: 'docNo', label: 'Doc No' },
+      { key: 'poRef', label: 'PO Ref' },
+      { key: 'customer', label: 'Customer' },
+      { key: 'product', label: 'Product' },
+      { key: 'basic', label: 'Basic (₹)' },
+      { key: 'gross', label: 'Gross (₹)' },
+      { key: 'poSt', label: 'PO Status' },
+      { key: 'invSt', label: 'Invoice Status' },
+      { key: 'actions', label: 'Actions' }
+    ];
+    let _sdHiddenCols = (() => {
+      try {
+        const saved = localStorage.getItem('mg_sd_hidden_cols');
+        return saved ? JSON.parse(saved) : ['type', 'poRef'];
+      } catch { return ['type', 'poRef']; }
+    })();
+
+    function initSdColumnMenu() {
+      const menu = document.getElementById('sdColMenu');
+      if (!menu) return;
+      menu.innerHTML = `<div style="font-size:.7rem;font-weight:700;color:var(--txt3);margin-bottom:5px;">SHOW / HIDE COLUMNS</div>` +
+        _SD_COLS.map(c => `
+          <label><input type="checkbox" ${!_sdHiddenCols.includes(c.key) ? 'checked' : ''} onchange="toggleSdCol('${c.key}', this.checked)"> ${c.label}</label>
+        `).join('');
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#sdColBtn') && !e.target.closest('#sdColMenu')) menu.classList.remove('open');
+      });
+    }
+    function toggleSdColMenu(e) {
+      e.stopPropagation();
+      const menu = document.getElementById('sdColMenu');
+      if (menu) menu.classList.toggle('open');
+    }
+    function toggleSdCol(key, show) {
+      if (show) _sdHiddenCols = _sdHiddenCols.filter(k => k !== key);
+      else if (!_sdHiddenCols.includes(key)) _sdHiddenCols.push(key);
+      localStorage.setItem('mg_sd_hidden_cols', JSON.stringify(_sdHiddenCols));
+      applySdColumnVisibility();
+    }
+    function applySdColumnVisibility() {
+      const tbl = document.querySelector('#salesPoInvSection table');
+      if (!tbl) return;
+      _SD_COLS.forEach(c => {
+        const hide = _sdHiddenCols.includes(c.key);
+        tbl.querySelectorAll(`[data-col="${c.key}"]`).forEach(el => {
+          el.style.display = hide ? 'none' : '';
+        });
+      });
+    }
+
+    function renderSalesDocs() {
+      const pos = _allSalesDocs.filter(x => x.docType === 'PO');
+      const invs = _allSalesDocs.filter(x => x.docType === 'INVOICE');
+      const poOpen = pos.filter(x => x.poStatus === 'OPEN');
+      const poClosed = pos.filter(x => x.poStatus === 'CLOSED');
+      const invPend = pos.filter(x => x.invoiceStatus === 'PENDING');
+      const invDone = invs;
+      const sumG = arr => arr.reduce((s, x) => s + (Number(x.grossValue) || 0), 0);
+      const sumB = arr => arr.reduce((s, x) => s + (Number(x.basicValue) || 0), 0);
+
+      const fType = document.getElementById('sdType').value;
+      const isInvView = (fType === 'INVOICE');
+      if (isInvView) {
+        document.getElementById('sdKpiLbl1').textContent = 'TOTAL INVOICES';
+        document.getElementById('sdKpiPoTotal').textContent = invs.length;
+        document.getElementById('sdKpiPoVal').textContent = _fmtInr(sumG(invs));
+        document.getElementById('sdKpiLbl2').textContent = 'BASIC VALUE';
+        document.getElementById('sdKpiPoOpen').textContent = invs.length;
+        document.getElementById('sdKpiPoOpenVal').textContent = _fmtInr(sumB(invs));
+        document.getElementById('sdKpiLbl3').textContent = 'INVOICE DONE';
+        document.getElementById('sdKpiPoClosed').textContent = invs.filter(x => x.invoiceStatus === 'DONE').length;
+        document.getElementById('sdKpiPoClosedVal').textContent = _fmtInr(sumG(invs.filter(x => x.invoiceStatus === 'DONE')));
+        document.getElementById('sdKpiLbl4').textContent = 'PO PENDING INV';
+        document.getElementById('sdKpiInvPend').textContent = invPend.length;
+        document.getElementById('sdKpiInvPendVal').textContent = _fmtInr(sumG(invPend));
+        document.getElementById('sdKpiLbl5').textContent = 'GROSS TOTAL';
+        document.getElementById('sdKpiInvDone').textContent = invs.length;
+        document.getElementById('sdKpiInvDoneVal').textContent = _fmtInr(sumG(invs));
+      } else {
+        document.getElementById('sdKpiLbl1').textContent = 'TOTAL POs';
+        document.getElementById('sdKpiPoTotal').textContent = pos.length;
+        document.getElementById('sdKpiPoVal').textContent = _fmtInr(sumG(pos));
+        document.getElementById('sdKpiLbl2').textContent = 'PO OPEN';
+        document.getElementById('sdKpiPoOpen').textContent = poOpen.length;
+        document.getElementById('sdKpiPoOpenVal').textContent = _fmtInr(sumG(poOpen));
+        document.getElementById('sdKpiLbl3').textContent = 'PO CLOSED';
+        document.getElementById('sdKpiPoClosed').textContent = poClosed.length;
+        document.getElementById('sdKpiPoClosedVal').textContent = _fmtInr(sumG(poClosed));
+        document.getElementById('sdKpiLbl4').textContent = 'INVOICE PENDING';
+        document.getElementById('sdKpiInvPend').textContent = invPend.length;
+        document.getElementById('sdKpiInvPendVal').textContent = _fmtInr(sumG(invPend));
+        document.getElementById('sdKpiLbl5').textContent = 'INVOICE DONE';
+        document.getElementById('sdKpiInvDone').textContent = invDone.length;
+        document.getElementById('sdKpiInvDoneVal').textContent = _fmtInr(sumG(invDone));
+      }
+
+      const tabBadge = document.getElementById('tabPoCountBadge');
+      if (tabBadge) tabBadge.textContent = pos.length;
+      const invBadge = document.getElementById('tabInvCountBadge');
+      if (invBadge) invBadge.textContent = invs.length;
+
+      // Sync live PO & Invoice summary strip in Sales Overview tab
+      const setOv = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setOv('ovPoTotal', pos.length);
+      setOv('ovPoVal', _fmtInr(sumG(pos)));
+      setOv('ovPoOpen', poOpen.length);
+      setOv('ovPoOpenVal', _fmtInr(sumG(poOpen)));
+      setOv('ovPoClosed', poClosed.length);
+      setOv('ovPoClosedVal', _fmtInr(sumG(poClosed)));
+      setOv('ovInvTotal', invs.length);
+      setOv('ovInvVal', _fmtInr(sumG(invs)));
+      setOv('ovInvPend', invPend.length);
+      setOv('ovInvPendVal', _fmtInr(sumG(invPend)));
+
+      const q = (document.getElementById('sdSearch').value || '').trim().toLowerCase();
+      const fPo = document.getElementById('sdPoSt').value;
+      const fInv = document.getElementById('sdInvSt').value;
+
+      const list = _allSalesDocs.filter(x => {
+        if (fType && x.docType !== fType) return false;
+        if (fPo && x.poStatus !== fPo) return false;
+        if (fInv && x.invoiceStatus !== fInv) return false;
+        if (q && ![x.docNo, x.poRef, x.customer, x.product, x.entity].join(' ').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      window._filteredSalesDocs = list;
+
+      const tb = document.getElementById('salesDocsTbody');
+      if (!list.length) {
+        tb.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:22px;color:var(--txt3);">No matching records found. Click <b>📑 Upload PO</b> or <b>🧾 Upload Invoice</b> above.</td></tr>';
+        applySdColumnVisibility();
+        return;
+      }
+      tb.innerHTML = list.map(x => `
+        <tr>
+          <td data-col="type"><span class="badge ${x.docType === 'PO' ? 'b-prog' : 'b-done'}">${_esc(x.docType)}</span></td>
+          <td data-col="entity"><b>${_esc(x.entity)}</b></td>
+          <td data-col="date" style="font-family:var(--mono);font-size:.73rem;white-space:nowrap;">${_esc(x.date)}</td>
+          <td data-col="docNo" style="font-family:var(--mono);font-weight:700;max-width:130px;white-space:normal;word-break:break-word;">${_esc(x.docNo)}</td>
+          <td data-col="poRef" style="font-family:var(--mono);font-size:.73rem;color:var(--txt3);max-width:120px;white-space:normal;word-break:break-word;">${_esc(x.poRef || '—')}</td>
+          <td data-col="customer" style="max-width:170px;white-space:normal;"><b>${_esc(x.customer)}</b></td>
+          <td data-col="product" style="max-width:165px;white-space:normal;font-size:.74rem;">${_esc(x.product)}</td>
+          <td data-col="basic" style="text-align:right;font-family:var(--mono);white-space:nowrap;">${_fmtInr(x.basicValue)}</td>
+          <td data-col="gross" style="text-align:right;font-family:var(--mono);font-weight:700;white-space:nowrap;">${_fmtInr(x.grossValue)}</td>
+          <td data-col="poSt">
+            <select class="inline-status-sel" onchange="updateSalesDocStatus('${_esc(x.id)}','poStatus',this.value)" style="${x.poStatus==='OPEN'?'border-color:rgba(245,158,11,0.5);color:#fbbf24;font-weight:700;':'border-color:rgba(16,185,129,0.45);color:#34d399;'}">
+              <option value="OPEN" ${x.poStatus==='OPEN'?'selected':''}>OPEN</option>
+              <option value="CLOSED" ${x.poStatus==='CLOSED'?'selected':''}>CLOSED</option>
+            </select>
+          </td>
+          <td data-col="invSt">
+            <select class="inline-status-sel" onchange="updateSalesDocStatus('${_esc(x.id)}','invoiceStatus',this.value)" style="${x.invoiceStatus==='PENDING'?'border-color:rgba(239,68,68,0.5);color:#f87171;font-weight:700;':'border-color:rgba(59,130,246,0.45);color:#60a5fa;'}">
+              <option value="PENDING" ${x.invoiceStatus==='PENDING'?'selected':''}>PENDING</option>
+              <option value="DONE" ${x.invoiceStatus==='DONE'?'selected':''}>DONE</option>
+            </select>
+          </td>
+          <td data-col="actions" style="text-align:right;white-space:nowrap;">
+            <button type="button" class="btn-sm" style="border-color:rgba(99,102,241,0.45);color:#818cf8;padding:3px 7px;" onclick="editSalesDoc('${_esc(x.id)}')" title="Edit PO / Invoice">✏️</button>
+            ${x.file ? `<a href="/api/sales/docs/${_esc(x.id)}/file" target="_blank" class="btn-sm" style="text-decoration:none;padding:3px 7px;">👁️</a>` : ''}
+            <button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.4);color:#f87171;padding:3px 7px;" onclick="deleteSalesDoc('${_esc(x.id)}')">🗑️</button>
+          </td>
+        </tr>
+      `).join('');
+      applySdColumnVisibility();
+    }
+
+    function downloadSalesDocsReport(format = 'pdf') {
+      const fType = document.getElementById('sdType').value || 'ALL';
+      const fPo = document.getElementById('sdPoSt').value || '';
+      const fInv = document.getElementById('sdInvSt').value || '';
+      const qs = new URLSearchParams({ format, docType: fType, poStatus: fPo, invoiceStatus: fInv });
+      window.open(`${MALGUDI.API}/sales/docs/report?${qs.toString()}`, '_blank');
+      if (typeof showToast === 'function') showToast({ type: 'success', title: 'Generating Report', message: `Downloading ${format.toUpperCase()} report for ${fType}...` });
+    }
+
+    function exportSalesDocsCsv() {
+      const list = window._filteredSalesDocs || [];
+      if (!list.length) return;
+      const cols = ['docType','entity','date','docNo','poRef','customer','product','qty','basicValue','gstValue','grossValue','poStatus','invoiceStatus'];
+      const escCsv = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const csv = '\uFEFF' + [cols.join(','), ...list.map(r => cols.map(c => escCsv(r[c])).join(','))].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Sales_PO_Invoice_Register_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      if (typeof showToast === 'function') showToast({ type: 'success', title: 'CSV Exported', message: `${list.length} PO/Invoice record(s) downloaded.` });
+    }
+    async function syncSalesDocsFromExcel() {
+      try {
+        const res = await fetch(`${MALGUDI.API}/sales/docs/sync-excel`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Sync failed');
+        if (typeof showToast === 'function') {
+          showToast({ type: 'success', title: 'Excel Sync Complete', message: `Added ${data.added} new PO(s) from Excel. Total: ${data.total}` });
+        }
+        await loadSalesDocs();
+      } catch (e) {
+        if (typeof showToast === 'function') showToast({ type: 'error', title: 'Sync Error', message: e.message });
+      }
+    }
+
+    let _bulkInvFileDataUrl = '';
+    let _bulkInvFileName = '';
+    function openBulkInvModal() {
+      _bulkInvFileDataUrl = '';
+      _bulkInvFileName = '';
+      document.getElementById('bulkInvFileInput').value = '';
+      document.getElementById('bulkInvFileStatus').style.display = 'none';
+      document.getElementById('bulkInvCsvText').value = '';
+      switchSalesTab('po');
+      document.getElementById('bulkInvOverlay').classList.add('open');
+    }
+    function closeBulkInvModal() {
+      document.getElementById('bulkInvOverlay').classList.remove('open');
+    }
+    function onBulkInvFilePicked(inp) {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      _bulkInvFileName = f.name;
+      const st = document.getElementById('bulkInvFileStatus');
+      st.style.display = 'block';
+      st.textContent = `📎 Ready: ${f.name}`;
+      const r = new FileReader();
+      r.onload = () => { _bulkInvFileDataUrl = r.result; };
+      r.readAsDataURL(f);
+    }
+    async function submitBulkInvoices() {
+      const csvText = document.getElementById('bulkInvCsvText').value.trim();
+      if (!csvText && !_bulkInvFileDataUrl) {
+        if (typeof showToast === 'function') showToast({ type: 'warning', title: 'No Data', message: 'Choose a CSV/Excel file or paste CSV text.' });
+        return;
+      }
+      const btn = document.getElementById('bulkInvBtn');
+      btn.disabled = true; btn.textContent = 'Importing...';
+      try {
+        const res = await fetch(`${MALGUDI.API}/sales/docs/bulk-import`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ csvText, fileBase64: _bulkInvFileDataUrl, fileName: _bulkInvFileName })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Import failed');
+        closeBulkInvModal();
+        if (typeof showToast === 'function') {
+          showToast({ type: 'success', title: 'Bulk Invoices Updated', message: `Parsed ${data.parsed}: +${data.added} added, ${data.updated} updated, ${data.posClosed} PO(s) auto-closed.` });
+        }
+        await loadSalesDocs();
+      } catch (e) {
+        if (typeof showToast === 'function') showToast({ type: 'error', title: 'Bulk Import Failed', message: e.message });
+      } finally {
+        btn.disabled = false; btn.textContent = '📥 Bulk Import / Update';
+      }
+    }
     function toggleSalesPrivacy(hide) {
       const report = document.getElementById('salesReport');
       if (report) report.classList.toggle('hide-amt', hide);

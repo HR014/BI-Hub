@@ -593,6 +593,39 @@ function attachLeadFile(idOrSr, dataUrl, originalName, fy) {
   return db.leads[idx];
 }
 
+async function bulkAttachQuotation(ids = [], dataUrl, originalName) {
+  const idSet = new Set((Array.isArray(ids) ? ids : []).map(String));
+  if (!idSet.size) return { updated: 0 };
+  const matches = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/);
+  if (!matches) throw new Error('Invalid base64 file payload');
+
+  const buf = Buffer.from(matches[2], 'base64');
+  const saveDir = getQuotSaveDir();
+  const savedName = saveQuotationBufferNoDup(saveDir, originalName || 'quotation.pdf', buf);
+  const meta = await extractQuotationMeta(buf, originalName);
+  const inferredDate = extractDateFromName(originalName) || extractDateFromName(meta.quotationNo) || new Date().toISOString().slice(0, 10);
+
+  const db = loadDb();
+  let updated = 0;
+  for (const lead of db.leads) {
+    const lid = lead.id || `${lead.FY}_${lead.Sr}`;
+    if (!idSet.has(String(lid)) && !idSet.has(String(lead.Sr))) continue;
+    lead['Quotation File'] = savedName;
+    lead['Quotation File Name'] = originalName || savedName;
+    if (meta.quotationNo) lead['Quotation No'] = meta.quotationNo;
+    if (meta.quotationSharedValue > 0) lead['Quotation Shared Value'] = meta.quotationSharedValue;
+    if (inferredDate) lead['Quotation Date'] = inferredDate;
+    const curSt = String(lead['Inquiry Status'] || '').toUpperCase();
+    if (!/win|assigned|dispatched/i.test(curSt)) {
+      lead['Inquiry Status'] = 'QUOTATION SHARED';
+    }
+    lead.updatedAt = new Date().toISOString();
+    updated++;
+  }
+  if (updated > 0) saveDb(db);
+  return { updated, fileName: savedName, quotationNo: meta.quotationNo, quotationSharedValue: meta.quotationSharedValue };
+}
+
 function attachQuotationWord(idOrSr, dataUrl, originalName, fy) {
   const db = loadDb();
   const idx = db.leads.findIndex(l =>
@@ -611,6 +644,39 @@ function attachQuotationWord(idOrSr, dataUrl, originalName, fy) {
   db.leads[idx].updatedAt = new Date().toISOString();
   saveDb(db);
   return db.leads[idx];
+}
+
+async function bulkAttachQuotation(ids = [], dataUrl, originalName) {
+  const idSet = new Set((Array.isArray(ids) ? ids : []).map(String));
+  if (!idSet.size) return { updated: 0 };
+  const matches = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/);
+  if (!matches) throw new Error('Invalid base64 file payload');
+
+  const buf = Buffer.from(matches[2], 'base64');
+  const saveDir = getQuotSaveDir();
+  const savedName = saveQuotationBufferNoDup(saveDir, originalName || 'quotation.pdf', buf);
+  const meta = await extractQuotationMeta(buf, originalName);
+  const inferredDate = extractDateFromName(originalName) || extractDateFromName(meta.quotationNo) || new Date().toISOString().slice(0, 10);
+
+  const db = loadDb();
+  let updated = 0;
+  for (const lead of db.leads) {
+    const lid = lead.id || `${lead.FY}_${lead.Sr}`;
+    if (!idSet.has(String(lid)) && !idSet.has(String(lead.Sr))) continue;
+    lead['Quotation File'] = savedName;
+    lead['Quotation File Name'] = originalName || savedName;
+    if (meta.quotationNo) lead['Quotation No'] = meta.quotationNo;
+    if (meta.quotationSharedValue > 0) lead['Quotation Shared Value'] = meta.quotationSharedValue;
+    if (inferredDate) lead['Quotation Date'] = inferredDate;
+    const curSt = String(lead['Inquiry Status'] || '').toUpperCase();
+    if (!/win|assigned|dispatched/i.test(curSt)) {
+      lead['Inquiry Status'] = 'QUOTATION SHARED';
+    }
+    lead.updatedAt = new Date().toISOString();
+    updated++;
+  }
+  if (updated > 0) saveDb(db);
+  return { updated, fileName: savedName, quotationNo: meta.quotationNo, quotationSharedValue: meta.quotationSharedValue };
 }
 
 function syncQuotationFolderToLeads() {
@@ -1154,6 +1220,7 @@ module.exports = {
   addLead,
   updateLead,
   attachQuotationFile,
+  bulkAttachQuotation,
   parseQuotationDetails,
   createLeadFromQuotation,
   listUnlinkedSharedQuotations,

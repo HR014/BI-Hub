@@ -151,21 +151,57 @@ function buildNav(activePage) {
       sidebar.className = 'left-sidebar';
       document.body.appendChild(sidebar);
     }
+    const tabQ = new URLSearchParams(window.location.search).get('tab');
+    const mkOpen = localStorage.getItem('mg_grp_mkt') !== '0';
+    const slOpen = localStorage.getItem('mg_grp_sales') !== '0';
+    const mkLink = (file, ico, lbl, color, active, isSub = false) => `
+      <a href="${file}" class="ls-link ${active ? 'active' : ''}" style="--link-color:${color};${isSub ? 'padding-left:26px;font-size:.79rem;opacity:.93;' : ''}" title="${lbl}">
+        <span class="dot"></span>
+        <span class="ls-ico">${ico}</span>
+        <span class="ls-lbl">${lbl}</span>
+      </a>`;
+
+    const hasMkt = allowed.includes('rfq') || allowed.includes('lead-register');
+    const hasSalesGrp = allowed.includes('sales') || allowed.includes('leads') || allowed.includes('lead-register') || allowed.includes('rfq');
+    const deptPages = MALGUDI.PAGES.filter(p => ['projects', 'services', 'design', 'accounts'].includes(p.id) && allowed.includes(p.id));
+
     sidebar.innerHTML = `
       <div class="ls-top">
         <span class="ls-title">MODULES</span>
         <button type="button" class="ls-toggle" onclick="toggleLeftSidebar()" title="Collapse / Expand Sidebar">⇄</button>
       </div>
       <nav class="ls-links">
-        ${MALGUDI.PAGES
-          .filter(p => allowed.includes(p.id))
-          .map(p => `
-            <a href="${p.file}" class="ls-link ${activePage === p.id ? 'active' : ''}" style="--link-color:${p.color}" title="${p.label}">
-              <span class="dot"></span>
-              <span class="ls-ico">${p.icon}</span>
-              <span class="ls-lbl">${p.label}</span>
-            </a>
-          `).join('')}
+        ${allowed.includes('home') ? mkLink('index.html', '🏠', 'Home', '#3b82f6', activePage === 'home') : ''}
+
+        ${hasMkt ? `
+          <div class="ls-group">
+            <button type="button" class="ls-link ls-grp-btn" onclick="toggleSidebarGroup('mkt')" style="--link-color:#f59e0b;width:100%;border:none;background:transparent;text-align:left;cursor:pointer;justify-content:space-between;">
+              <span style="display:flex;align-items:center;gap:10px;"><span class="dot"></span><span class="ls-ico">📣</span><span class="ls-lbl" style="font-weight:700;">Marketing</span></span>
+              <span class="ls-lbl" id="grpArrow_mkt" style="font-size:.7rem;opacity:.7;">${mkOpen ? '▾' : '▸'}</span>
+            </button>
+            <div id="grpBody_mkt" style="display:${mkOpen ? 'block' : 'none'};">
+              ${allowed.includes('rfq') ? mkLink('rfq.html', '📝', 'RFQ Sheet', '#3b82f6', activePage === 'rfq', true) : ''}
+              ${allowed.includes('lead-register') ? mkLink('lead-register.html', '📋', 'Lead Register', '#f59e0b', activePage === 'lead-register', true) : ''}
+            </div>
+          </div>` : ''}
+
+        ${hasSalesGrp ? `
+          <div class="ls-group">
+            <button type="button" class="ls-link ls-grp-btn" onclick="toggleSidebarGroup('sales')" style="--link-color:#10b981;width:100%;border:none;background:transparent;text-align:left;cursor:pointer;justify-content:space-between;">
+              <span style="display:flex;align-items:center;gap:10px;"><span class="dot"></span><span class="ls-ico">💹</span><span class="ls-lbl" style="font-weight:700;">Sales</span></span>
+              <span class="ls-lbl" id="grpArrow_sales" style="font-size:.7rem;opacity:.7;">${slOpen ? '▾' : '▸'}</span>
+            </button>
+            <div id="grpBody_sales" style="display:${slOpen ? 'block' : 'none'};">
+              ${allowed.includes('sales') ? mkLink('sales.html', '💹', 'Sales Overview', '#10b981', activePage === 'sales' && tabQ !== 'po' && tabQ !== 'invoice', true) : ''}
+              ${allowed.includes('sales') ? mkLink('sales.html?tab=po', '📑', 'PO', '#f59e0b', activePage === 'sales' && tabQ === 'po', true) : ''}
+              ${allowed.includes('sales') ? mkLink('sales.html?tab=invoice', '🧾', 'Invoice', '#34d399', activePage === 'sales' && tabQ === 'invoice', true) : ''}
+              ${allowed.includes('leads') ? mkLink('leads.html', '📊', 'Lead Tracker', '#6366f1', activePage === 'leads', true) : ''}
+              ${allowed.includes('lead-register') ? mkLink('lead-register.html', '📋', 'Lead Register', '#f59e0b', activePage === 'lead-register', true) : ''}
+              ${allowed.includes('rfq') ? mkLink('rfq.html', '📝', 'RFQ Sheet', '#3b82f6', activePage === 'rfq', true) : ''}
+            </div>
+          </div>` : ''}
+
+        ${deptPages.map(p => mkLink(p.file, p.icon, p.label, p.color, activePage === p.id)).join('')}
       </nav>
     `;
   } else {
@@ -3869,3 +3905,97 @@ async function downloadExecutiveLeadReport(format = 'pdf') {
   }
 }
 window.downloadExecutiveLeadReport = downloadExecutiveLeadReport;
+
+
+// ════════════════════════════════════════════════════════════════
+// SHARED QUOTATION COST DEDUPLICATION (NO DOUBLE-COUNTING)
+// ════════════════════════════════════════════════════════════════
+function getLeadQuoteDedupeKey(l, idx = 0) {
+  if (!l || typeof l !== 'object') return `row_${idx}`;
+  const rawFile = String(l['Quotation File'] || l['Quotation File Name'] || '').trim()
+    .replace(/^Quote_Sr\d+_\d+_/i, '')
+    .toLowerCase();
+  if (rawFile) return `file:${rawFile}`;
+  const rawNo = String(l['Quotation No'] || '').trim().toLowerCase();
+  if (rawNo) return `qno:${rawNo}`;
+  return `id:${l.id || (String(l.FY || '') + '_' + String(l.Sr || idx))}`;
+}
+window.getLeadQuoteDedupeKey = getLeadQuoteDedupeKey;
+
+function sumUniqueLeadMetric(leads, getValFn) {
+  const byKey = new Map();
+  (leads || []).forEach((l, idx) => {
+    const key = getLeadQuoteDedupeKey(l, idx);
+    const val = Number(typeof getValFn === 'function' ? getValFn(l) : 0) || 0;
+    const prev = byKey.get(key) || 0;
+    if (val > prev) byKey.set(key, val);
+  });
+  let total = 0;
+  for (const v of byKey.values()) total += v;
+  return total;
+}
+window.sumUniqueQuoteValue = sumUniqueLeadMetric;
+window.sumUniqueOrderValue = sumUniqueLeadMetric;
+
+
+// ════════════════════════════════════════════════════════════════
+// SYNC SHARED QUOTATION FOLDER (Y:\PC2\2026-27 Malgudi Pvt Ltd)
+// ════════════════════════════════════════════════════════════════
+async function syncSharedQuotationFolder(onDone) {
+  try {
+    const res = await fetch(`${MALGUDI.API}/leads/sync-quotation-folder`, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      if (typeof showToast === 'function') showToast({ type: 'error', title: 'Sync Failed', message: data.error || 'Server error' });
+      return;
+    }
+    if (!data.accessible) {
+      if (typeof showToast === 'function') showToast({ type: 'warning', title: 'Shared Folder Not Accessible', message: 'Y:\\PC2\\2026-27 Malgudi Pvt Ltd is not mounted on this PC.' });
+      return;
+    }
+    if (typeof showToast === 'function') {
+      showToast({
+        type: 'success',
+        title: 'Quotation Folder Synced!',
+        message: `Scanned ${data.scanned || 0} files • Linked ${data.linkedPdf || 0} PDF(s), ${data.linkedWord || 0} Word file(s)`
+      });
+    }
+    if (typeof onDone === 'function') await onDone(data);
+  } catch (err) {
+    if (typeof showToast === 'function') showToast({ type: 'error', title: 'Sync Error', message: err.message });
+  }
+}
+window.syncSharedQuotationFolder = syncSharedQuotationFolder;
+
+function toggleSidebarGroup(key) {
+  const body = document.getElementById(`grpBody_${key}`);
+  const arrow = document.getElementById(`grpArrow_${key}`);
+  if (!body) return;
+  const willOpen = body.style.display === 'none';
+  body.style.display = willOpen ? 'block' : 'none';
+  if (arrow) arrow.textContent = willOpen ? '▾' : '▸';
+  localStorage.setItem(`mg_grp_${key}`, willOpen ? '1' : '0');
+}
+window.toggleSidebarGroup = toggleSidebarGroup;
+
+// ── GLOBAL CALENDAR POPUP FOR ALL <input type="date"> ────
+(function initGlobalDatePickers() {
+  if (window.__mgDatePickerInit) return;
+  window.__mgDatePickerInit = true;
+  document.addEventListener('click', (e) => {
+    const el = e.target;
+    if (el && el.tagName === 'INPUT' && el.type === 'date' && typeof el.showPicker === 'function') {
+      try { el.showPicker(); } catch {}
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    const el = e.target;
+    if (el && el.tagName === 'INPUT' && el.type === 'date') {
+      if (['Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+      e.preventDefault();
+      if (typeof el.showPicker === 'function') {
+        try { el.showPicker(); } catch {}
+      }
+    }
+  });
+})();

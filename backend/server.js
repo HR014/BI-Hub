@@ -19,6 +19,7 @@ const leadDb   = require('./leadDb');
 const notifier = require('./notifier');
 const rfqPdf   = require('./rfqPdf');
 const reportGen = require('./reportGenerator');
+const salesDocs = require('./salesDocs');
 require('dotenv').config();
 
 const app  = express();
@@ -754,6 +755,17 @@ app.patch('/api/leads/:idOrSr', (req, res) => {
   }
 });
 
+app.post('/api/leads/bulk-quotation', async (req, res) => {
+  try {
+    const { ids, dataUrl, fileName, filename } = req.body || {};
+    const result = await leadDb.bulkAttachQuotation(ids, dataUrl, fileName || filename);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('[API] Error bulk attaching quotation:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── API: ATTACH & SERVE QUOTATION FILE FOR ERP & WEB VIEW ──
 app.post('/api/leads/:idOrSr/quotation-file', async (req, res) => {
   try {
@@ -1223,7 +1235,127 @@ app.get('/api/sales', (req, res) => {
   res.json({ total: data ? data.length : 0, data: data || [], source: dataSource });
 });
 
+// ── API: SALES UPLOADED INVOICES & POs ───────────────────
+app.get('/api/sales/docs', (req, res) => {
+  try {
+    salesDocs.ensureExcelPOsSeeded();
+    const items = salesDocs.loadSalesDocs();
+    res.json({ success: true, count: items.length, items });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/sales/docs/sync-excel', (req, res) => {
+  try {
+    const result = salesDocs.syncMasterPOsToSalesDocs(true);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/sales/docs/bulk-import', (req, res) => {
+  try {
+    const result = salesDocs.bulkImportInvoices(req.body || {});
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/sales/docs/parse', async (req, res) => {
+  try {
+    const { dataUrl, fileName, docType } = req.body || {};
+    let buf = null;
+    if (dataUrl && typeof dataUrl === 'string') {
+      const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+      if (m) buf = Buffer.from(m[2], 'base64');
+    }
+    const parsed = await salesDocs.parseSalesDocFile(buf, fileName || 'doc.pdf', docType || '');
+    res.json({ success: true, parsed });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/sales/docs', (req, res) => {
+  try {
+    const item = salesDocs.addSalesDoc(req.body || {});
+    res.json({ success: true, item });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/sales/docs/:id', (req, res) => {
+  try {
+    const updated = salesDocs.updateSalesDoc(req.params.id, req.body || {});
+    if (!updated) return res.status(404).json({ error: 'Document not found' });
+    res.json({ success: true, item: updated });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/sales/docs/report', async (req, res) => {
+  try {
+    const format = String(req.query.format || 'pdf').toLowerCase();
+    const opts = {
+      docType: req.query.docType || 'ALL',
+      poStatus: req.query.poStatus || '',
+      invoiceStatus: req.query.invoiceStatus || '',
+      entity: req.query.entity || ''
+    };
+    const stamp = new Date().toISOString().slice(0, 10);
+    if (format === 'docx' || format === 'word' || format === 'doc') {
+      const html = salesDocs.renderSalesDocsReportWordHtml(opts);
+      res.setHeader('Content-Type', 'application/msword');
+      res.setHeader('Content-Disposition', `attachment; filename="Malgudi_PO_Invoice_Report_${stamp}.doc"`);
+      return res.send(html);
+    }
+    const pdfBuf = await salesDocs.generateSalesDocsReportPdf(opts);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="Malgudi_PO_Invoice_Report_${stamp}.pdf"`);
+    res.send(pdfBuf);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/sales/docs/:id/file', (req, res) => {
+  try {
+    const info = salesDocs.getSalesDocFilePath(req.params.id);
+    if (!info) return res.status(404).send('Document file not found');
+    const ext = path.extname(info.fileName || info.fp).toLowerCase();
+    if (ext === '.pdf') res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${path.basename(info.fileName)}"`);
+    fs.createReadStream(info.fp).pipe(res);
+  } catch (err) {
+    res.status(500).send(err.message);
+  }
+});
+
+app.delete('/api/sales/docs/:id', (req, res) => {
+  try {
+    const ok = salesDocs.deleteSalesDoc(req.params.id);
+    if (!ok) return res.status(404).json({ error: 'Document not found' });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── API: PROJECTS ────────────────────────────────────────
+app.get('/api/sales/master-pos', (req, res) => {
+  try {
+    const data = salesDocs.getLiveMasterPOs();
+    res.json({ success: true, ...data });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/projects', (req, res) => {
   const data = readExcel('Projects.xlsx', 'Projects') || readJSON('projects.json');
   if (!data) return res.json({ total: 0, data: [], source: 'sample' });

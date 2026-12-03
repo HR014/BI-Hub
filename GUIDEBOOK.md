@@ -1275,4 +1275,21 @@ const normalized = digits.startsWith('91') && digits.length === 12
 
 ---
 
-*Happy coding! — Malgudi Hub v2.0 · November 2026*
+## 20. Sales, PO & Invoice Register (`sales.html` + `salesDocs.js`)
+
+The Sales module (`frontend/sales.html` + `backend/salesDocs.js`) combines executive sales analytics with a full website-editable PO & Invoice register:
+
+1. **Grouped Navigation (`frontend/shared/nav.js`):**
+   - **📣 Marketing** group: `RFQ Sheet` (`rfq.html`) and `Lead Register` (`lead-register.html`).
+   - **💹 Sales** group: `Sales Overview` (`sales.html`), `📑 PO` (`sales.html?tab=po`), `🧾 Invoice` (`sales.html?tab=invoice`), `Lead Tracker`, `Lead Register`, and `RFQ Sheet`.
+   - Global `<input type="date">` popup calendar (`initGlobalDatePickers()`) prevents manual date typing errors across the entire app.
+2. **PO & Invoice Storage (`backend/data/sales_docs.json`):**
+   - Seeded once from Excel (`PO_LIST_26-27.xlsx` + `Purchase_Orders_Master_Updated.xlsx`) and bulk Tally Sales Register CSV imports; all subsequent edits, status changes (`OPEN`/`CLOSED`, `PENDING`/`DONE`), single/multi-PO drag-drop uploads, and invoice uploads update directly on the website.
+   - Uploading an Invoice with a matching **PO Reference No** automatically closes the matching Open PO (`poStatus: 'CLOSED'`, `invoiceStatus: 'DONE'`).
+3. **Reports & Overview Integration:**
+   - `sales_mce_ma.js` merges live `INVOICE` records from `/api/sales/docs` into the Sales Overview charts and register.
+   - `GET /api/sales/docs/report?format=pdf|docx` generates PO, Invoice, or Combined Executive Reports using `PDFDocument`.
+
+---
+
+*Happy coding! — Malgudi Hub v2.1 · December 2026*

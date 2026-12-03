@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lead Register (Full Screen) — Malgudi Cranes BI Hub</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/style.css?v=20261202h">
+<link rel="stylesheet" href="shared/style.css?v=20261203b">
 <style>
   .fs-main { padding: 14px 20px; }
   .fs-toolbar {
@@ -221,7 +221,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
-<script src="shared/nav.js?v=20261202h"></script>
+<script src="shared/nav.js?v=20261203b"></script>
 <script>initTheme();</script>
 
 <header class="header">
@@ -314,6 +314,7 @@
       <button type="button" class="btn-rfq-action" onclick="openRegisterAddRfq('sheet')" title="Add new RFQ using Technical RFQ Sheet (EOT / JIB / Hoist)">+ Add RFQ</button>
       <button type="button" class="btn-sm" onclick="openRegisterAddRfq('ocr')" style="border-color:rgba(16,185,129,0.45); color:#34d399; font-weight:700;" title="Upload a filled RFQ PDF, Screenshot, or Text to add or restore a lead">📄 Upload RFQ</button>
       <button type="button" class="btn-sm" onclick="openFromQuotationModal()" style="border-color:rgba(59,130,246,0.45); color:#60a5fa; font-weight:700;" title="Create a new QUOTATION SHARED lead directly from a Shared Quotation PDF">🧾 From Quotation</button>
+      <button type="button" class="btn-sm" onclick="syncSharedQuotationFolder(() => loadData())" style="border-color:rgba(245,158,11,0.45); color:#fbbf24; font-weight:700;" title="Auto-link PDF and Word quotations from Y:\PC2\2026-27 Malgudi Pvt Ltd to matching leads">🔄 Sync Quotes (Y:\)</button>
       <button class="btn-sm" onclick="openExcelUploadModal()" style="border-color:rgba(139,92,246,0.45); color:#a78bfa; font-weight:700;">📤 Upload Excel</button>
       <button class="btn-sm" id="toolbarUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:700;">↩️ Undo Import</button>
       <a href="leads.html" class="btn-sm" style="text-decoration:none; color:var(--blue); border-color:rgba(59,130,246,0.35);">📊 Analytics</a>
@@ -347,6 +348,7 @@
         <option value="IRRELEVANT">IRRELEVANT</option>
       </select>
       <button type="button" class="btn-sm" onclick="runBulkStatusUpdate()" style="background:var(--blue); color:#fff; border:none; font-weight:700; padding:6px 12px;">⚡ Update Status</button>
+      <button type="button" class="btn-sm" onclick="runBulkAttachQuotation()" style="background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.45); font-weight:700; padding:6px 12px;" title="Attach and link the same Quotation PDF to all selected/filtered leads at once">📄 Attach Same Quote</button>
       <button type="button" class="btn-sm" onclick="runBulkDelete()" style="background:rgba(239,68,68,0.16); color:#f87171; border:1px solid rgba(239,68,68,0.45); font-weight:700; padding:6px 12px;" title="Delete selected or filtered leads">🗑️ Delete</button>
     </div>
   </div>
@@ -533,9 +535,13 @@ function renderRegisterKpis() {
   const procCnt = filtered.filter(l => st(l) === 'IN PROCESS' || st(l) === 'SITE VISIT REQ.').length;
   const qReqCnt = filtered.filter(l => st(l) === 'QUOTATION REQ.').length;
   const qShared = filtered.filter(l => st(l) === 'QUOTATION SHARED' || st(l) === 'PO EXPECTED');
-  const qSharedVal = qShared.reduce((s, l) => s + parseVal(l['Quotation Shared Value'] || l['Expected Order Value']), 0);
+  const qSharedVal = typeof sumUniqueQuoteValue === 'function'
+    ? sumUniqueQuoteValue(qShared, l => parseVal(l['Quotation Shared Value'] || l['Expected Order Value']))
+    : qShared.reduce((s, l) => s + parseVal(l['Quotation Shared Value'] || l['Expected Order Value']), 0);
   const won = filtered.filter(l => st(l) === 'WIN' || /\bwon\b/i.test(st(l)));
-  const wonVal = won.reduce((s, l) => s + parseVal(l['Order Value'] || l['Expected Order Value']), 0);
+  const wonVal = typeof sumUniqueOrderValue === 'function'
+    ? sumUniqueOrderValue(won, l => parseVal(l['Order Value'] || l['Expected Order Value']))
+    : won.reduce((s, l) => s + parseVal(l['Order Value'] || l['Expected Order Value']), 0);
 
   setV('rkTotal', filtered.length.toLocaleString('en-IN'));
   setV('rkTotalSub', `${activeFY} (${allLeads.length} total)`);
@@ -861,8 +867,61 @@ async function runBulkStatusUpdate() {
     if (chkAll) chkAll.checked = false;
     await loadData();
   } catch (err) {
-    alert('Bulk update error: ' + err.message);
+    showToast({ type: 'error', title: 'Bulk Update Error', message: err.message });
   }
+}
+
+function runBulkAttachQuotation() {
+  const scope = document.getElementById('bulkScope').value;
+  let ids = [];
+  if (scope === 'selected') {
+    ids = [...document.querySelectorAll('.row-chk:checked')].map(c => c.value);
+    if (!ids.length) {
+      showToast({ type: 'warning', title: 'No Rows Selected', message: 'Check at least 2 leads (or switch scope to All Filtered).' });
+      return;
+    }
+  } else {
+    ids = (filtered || []).map(l => l.id || (l.FY + '_' + l.Sr));
+    if (!ids.length) {
+      showToast({ type: 'warning', title: 'No Leads', message: 'No filtered leads to attach quotation to.' });
+      return;
+    }
+  }
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.pdf,.doc,.docx';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    if (!confirm(`Attach "${f.name}" to ${ids.length} lead(s) and mark them QUOTATION SHARED?`)) return;
+    const r = new FileReader();
+    r.onload = async () => {
+      try {
+        const res = await fetch(`${MALGUDI.API}/leads/bulk-quotation`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids, fileName: f.name, dataUrl: r.result })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showToast({ type: 'error', title: 'Bulk Quote Failed', message: data.error || 'Server error' });
+          return;
+        }
+        showToast({
+          type: 'success',
+          title: `Quotation Linked to ${data.updated} Lead(s)!`,
+          message: `${data.fileName}${data.quotationNo ? ' • Quote #' + data.quotationNo : ''}`
+        });
+        const chkAll = document.getElementById('chkAllRows');
+        if (chkAll) chkAll.checked = false;
+        await loadData();
+      } catch (err) {
+        showToast({ type: 'error', title: 'Error', message: err.message });
+      }
+    };
+    r.readAsDataURL(f);
+  };
+  inp.click();
 }
 
 

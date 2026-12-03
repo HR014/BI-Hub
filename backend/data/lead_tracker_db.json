@@ -1,7 +1,7 @@
 {
   "version": 1,
   "lastImportedAt": "2026-11-29T07:22:50.347Z",
-  "lastUpdatedAt": "2026-12-02T07:31:46.498Z",
+  "lastUpdatedAt": "2026-12-03T11:15:53.879Z",
   "leads": [
     {
       "id": "2026-2027_1",
@@ -10004,7 +10004,7 @@
       "Lead Source": "MAIL",
       "Lead Owner": "RAVI",
       "Quotation No": "96-ELECTROFAB",
-      "Quotation Date": "",
+      "Quotation Date": "2026-05-16",
       "Quotation Shared Value": 185000,
       "Expected Order Value": 185000,
       "Order Value": "",
@@ -88160,8 +88160,8 @@
       "Quotation Status": "Quotation Sent",
       "Order Loss Analysis": "",
       "Remarks": "",
-      "Quotation File": "",
-      "Quotation File Name": "",
+      "Quotation File": "542-JSW-ANCHOR BOLTS-26-Oct-26.pdf",
+      "Quotation File Name": "542-JSW-ANCHOR BOLTS-26-Oct-26.pdf",
       "Workflow Stage": "",
       "PO Type": "",
       "Supply PO No": "",
@@ -88172,7 +88172,9 @@
       "Install PO File": "",
       "Project Owner": "",
       "Technical Sheet": "",
-      "updatedAt": "2026-12-02T06:01:21.789Z"
+      "updatedAt": "2026-12-02T06:01:21.789Z",
+      "Quotation Word File": "542-JSW-ANCHOR BOLTS-26-Oct-26.docx",
+      "Quotation Word File Name": "542-JSW-ANCHOR BOLTS-26-Oct-26.docx"
     },
     {
       "id": "2026-2027_2485",
@@ -123822,22 +123824,22 @@
       "Capacity / Specs": "SWL: 10T | Span: 16Mtr | Travel: 35Mtr | HOL: 9Mtr | Duty: Class II / M5 (Medium Duty) | Hoist Make: Malgudi Make | Control: Pendant + Radio Remote | Supply: Crane",
       "Phone": "98819 34727",
       "Email": "anilborule@shidhigiri.in",
-      "Inquiry Status": "QUOTATION REQ.",
+      "Inquiry Status": "QUOTATION SHARED",
       "Contact Person": "Anil Borule",
       "Lead Source": "REFRENCE",
       "Lead Owner": "SALES",
-      "Quotation No": "",
-      "Quotation Date": "",
-      "Quotation Shared Value": "",
-      "Expected Order Value": "",
+      "Quotation No": "607-SIDHIGIRI ENGINEERING-DGEOT 10T-3-Dec-26",
+      "Quotation Date": "2026-12-03",
+      "Quotation Shared Value": 3230113,
+      "Expected Order Value": 3230113,
       "Order Value": "",
       "PO Date": "",
       "Quotation Status": "",
       "Order Loss Analysis": "",
       "Remarks": "Supply: Crane | Hoist Make: Malgudi Make | Bay Multi: No (Single Crane in Bay), Future: No | Scope -> Crane(Vendor Scope), Hoist(Vendor Scope), Bus bar(Vendor Scope), Rail(Customer Scope), Gantry(Customer Scope), Trans(Vendor Scope), Inst(Vendor Scope), Hydra(Customer Scope)",
-      "Quotation File": "",
-      "Quotation File Name": "",
-      "updatedAt": "2026-11-30T11:03:38.196Z",
+      "Quotation File": "607-SIDHIGIRI ENGINEERING-DGEOT 10T-3-Dec-26.pdf",
+      "Quotation File Name": "607-SIDHIGIRI ENGINEERING-DGEOT 10T-3-Dec-26.pdf",
+      "updatedAt": "2026-12-03T10:17:08.969Z",
       "rfqDetails": {
         "equipType": "eot",
         "eot": {
@@ -123946,7 +123948,9 @@
           }
         },
         "userRemarks": ""
-      }
+      },
+      "Quotation Word File": "607-SIDHIGIRI ENGINEERING-DGEOT 10T-3-Dec-26.docx",
+      "Quotation Word File Name": "607-SIDHIGIRI ENGINEERING-DGEOT 10T-3-Dec-26.docx"
     },
     {
       "id": "L_2026-2027_2891_4556",
@@ -123960,22 +123964,22 @@
       "Capacity / Specs": "SWL: 5 | Span: 16 | Travel: 35 | HOL: 9 | Duty: Class II / M5 (Medium Duty) | Hoist Make: Carl Stahl Craftsman Make | Control: Pendant Control | Supply: Crane, Bus bar",
       "Phone": "98819 34727",
       "Email": "anilborule@shidhigiri.in",
-      "Inquiry Status": "QUOTATION REQ.",
+      "Inquiry Status": "QUOTATION SHARED",
       "Contact Person": "Anil Borule",
       "Lead Source": "REFRENCE",
       "Lead Owner": "SALES",
-      "Quotation No": "",
-      "Quotation Date": "",
-      "Quotation Shared Value": "",
-      "Expected Order Value": "",
+      "Quotation No": "608-SIDHIGIRI ENGINEERING-SGEOT 5T-3-Dec-26",
+      "Quotation Date": "2026-12-03",
+      "Quotation Shared Value": 4157238.93,
+      "Expected Order Value": 4157238.93,
       "Order Value": "",
       "PO Date": "",
       "Quotation Status": "",
       "Order Loss Analysis": "",
       "Remarks": "Supply: Crane, Bus bar | Hoist Make: Carl Stahl Craftsman Make | Bay Multi: No (Single Crane in Bay), Future: No | Scope -> Crane(Vendor Scope), Hoist(Vendor Scope), Bus bar(Vendor Scope), Rail(Customer Scope), Gantry(Customer Scope), Trans(Vendor Scope), Inst(Vendor Scope), Hydra(Customer Scope)",
-      "Quotation File": "",
-      "Quotation File Name": "",
-      "updatedAt": "2026-11-30T11:03:39.526Z",
+      "Quotation File": "608-SIDHIGIRI ENGINEERING-SGEOT 5T-3-Dec-26.pdf",
+      "Quotation File Name": "608-SIDHIGIRI ENGINEERING-SGEOT 5T-3-Dec-26.pdf",
+      "updatedAt": "2026-12-03T10:15:37.168Z",
       "rfqDetails": {
         "equipType": "eot",
         "eot": {
@@ -124084,7 +124088,9 @@
           }
         },
         "userRemarks": ""
-      }
+      },
+      "Quotation Word File": "608-SIDHIGIRI ENGINEERING-SGEOT 5T-3-Dec-26.docx",
+      "Quotation Word File Name": "608-SIDHIGIRI ENGINEERING-SGEOT 5T-3-Dec-26.docx"
     },
     {
       "id": "L_2026-2027_2892_2377",
@@ -124108,10 +124114,10 @@
       "Expected Order Value": 790000,
       "Order Value": "",
       "PO Date": "",
-      "Quotation Status": "",
+      "Quotation Status": "REVISED (R1)",
       "Order Loss Analysis": "",
       "Remarks": "Hoist Make: Malgudi Make | Hoist Scope: Vendor Scope | Scope -> Beam/Track(Vendor Scope), Columns(Vendor Scope), Bus bar(Vendor Scope), Trans(Vendor Scope), Inst(Vendor Scope), Hydra(Customer Scope)",
-      "Quotation File": "Quote_Sr2892_1796190816081_604-RIJ ENGINEERING-3T MONORAIL-2-Dec-26.pdf",
+      "Quotation File": "604-RIJ ENGINEERING-3T MONORAIL-2-Dec-26.pdf",
       "Quotation File Name": "604-RIJ ENGINEERING-3T MONORAIL-2-Dec-26.pdf",
       "rfqDetails": {
         "equipType": "monorail",
@@ -124222,11 +124228,23 @@
         },
         "userRemarks": ""
       },
-      "updatedAt": "2026-12-02T05:54:17.920Z",
+      "updatedAt": "2026-12-03T10:16:11.315Z",
       "Attachment File": "Attach_Sr2892_1796038502562_Malgudi_RFQ_RIJ_ENGINEERING_PVT_LTD_FORG_DIVISION_2026-11-30.pdf",
       "Attachment File Name": "Malgudi_RFQ_RIJ_ENGINEERING_PVT_LTD_FORG_DIVISION_2026-11-30.pdf",
       "Quotation Word File": "QuoteWord_Sr2892_1796190821422_604-RIJ ENGINEERING-3T MONORAIL-2-Dec-26.docx",
-      "Quotation Word File Name": "604-RIJ ENGINEERING-3T MONORAIL-2-Dec-26.docx"
+      "Quotation Word File Name": "604-RIJ ENGINEERING-3T MONORAIL-2-Dec-26.docx",
+      "Quotation History": [
+        {
+          "quotationNo": "604-RIJ ENGINEERING-3T MONORAIL-2-Dec-26",
+          "quotationDate": "2026-12-02",
+          "quotationSharedValue": 790000,
+          "file": "Quote_Sr2892_1796190816081_604-RIJ ENGINEERING-3T MONORAIL-2-Dec-26.pdf",
+          "fileName": "604-RIJ ENGINEERING-3T MONORAIL-2-Dec-26.pdf",
+          "revision": "R0",
+          "archivedAt": "2026-12-03T10:16:11.314Z"
+        }
+      ],
+      "Quotation Revision": "R1"
     },
     {
       "id": "L_2026-2027_2893_8276",
@@ -124240,21 +124258,21 @@
       "Capacity / Specs": "Qty: 1 | SWL: 10 | Span: 16.5m | Travel: 22.1m | HOL: 8.5m | Duty: Class II / M5 (Medium Duty) | Hoist Make: Malgudi Make | Control: Pendant + Radio Remote | Supply: Crane, Bus bar",
       "Phone": "9923312021",
       "Email": "sales@sairamenggpune.com",
-      "Inquiry Status": "WHATSAPP",
+      "Inquiry Status": "QUOTATION SHARED",
       "Contact Person": "Amol Shelke",
       "Lead Source": "EXISTING CUS.",
       "Lead Owner": "SALES_2",
-      "Quotation No": "",
-      "Quotation Date": "",
-      "Quotation Shared Value": "",
-      "Expected Order Value": "",
+      "Quotation No": "605-SAIRAM ENGINEERS-10T SG AND DGEOT-3-Dec-26",
+      "Quotation Date": "2026-12-03",
+      "Quotation Shared Value": 2416767,
+      "Expected Order Value": 2416767,
       "Order Value": "",
       "PO Date": "",
       "Quotation Status": "",
       "Order Loss Analysis": "",
       "Remarks": "Supply: Crane, Bus bar | Hoist Make: Malgudi Make | Bay Multi: No (Single Crane in Bay), Future: No | Scope -> Crane(Vendor Scope), Hoist(Vendor Scope), Bus bar(Vendor Scope), Rail(Customer Scope), Gantry(Customer Scope), Trans(Vendor Scope), Inst(Vendor Scope), Hydra(Customer Scope) | Bracket Hight 8.5m\nColumn Allredy availabile",
-      "Quotation File": "",
-      "Quotation File Name": "",
+      "Quotation File": "605-SAIRAM ENGINEERS-10T SG AND DGEOT-3-DEC-26.pdf",
+      "Quotation File Name": "605-SAIRAM ENGINEERS-10T SG AND DGEOT-3-DEC-26.pdf",
       "rfqDetails": {
         "equipType": "eot",
         "eot": {
@@ -124364,8 +124382,10 @@
         },
         "userRemarks": "Bracket Hight 8.5m\nColumn Allredy availabile"
       },
-      "updatedAt": "2026-12-02T06:37:40.190Z",
-      "whatsappSent": true
+      "updatedAt": "2026-12-03T10:17:27.370Z",
+      "whatsappSent": true,
+      "Quotation Word File": "605-SAIRAM ENGINEERS-10T SG AND DGEOT-3-DEC-26.docx",
+      "Quotation Word File Name": "605-SAIRAM ENGINEERS-10T SG AND DGEOT-3-DEC-26.docx"
     },
     {
       "id": "L_2026-2027_2894_1018",
@@ -124379,21 +124399,21 @@
       "Capacity / Specs": "Qty: 1 | SWL: 10 | Span: 16.5m | Travel: 22.1m | HOL: 8.5m | Duty: Class II / M5 (Medium Duty) | Hoist Make: Malgudi Make | Control: Pendant + Radio Remote | Supply: Crane, Bus bar",
       "Phone": "9923312021",
       "Email": "sales@sairamenggpune.com",
-      "Inquiry Status": "NEW",
+      "Inquiry Status": "QUOTATION SHARED",
       "Contact Person": "Amol Shelke",
       "Lead Source": "EXISTING CUS.",
       "Lead Owner": "SALES_2",
-      "Quotation No": "",
-      "Quotation Date": "",
-      "Quotation Shared Value": "",
-      "Expected Order Value": "",
+      "Quotation No": "605-SAIRAM ENGINEERS-10T SG AND DGEOT-3-Dec-26",
+      "Quotation Date": "2026-12-03",
+      "Quotation Shared Value": 2078514,
+      "Expected Order Value": 2078514,
       "Order Value": "",
       "PO Date": "",
       "Quotation Status": "",
       "Order Loss Analysis": "",
       "Remarks": "Supply: Crane, Bus bar | Hoist Make: Malgudi Make | Bay Multi: No (Single Crane in Bay), Future: No | Scope -> Crane(Vendor Scope), Hoist(Vendor Scope), Bus bar(Vendor Scope), Rail(Customer Scope), Gantry(Customer Scope), Trans(Vendor Scope), Inst(Vendor Scope), Hydra(Customer Scope) | Bracket Hight 8.5m\nColumn Allredy available",
-      "Quotation File": "",
-      "Quotation File Name": "",
+      "Quotation File": "605-SAIRAM ENGINEERS-10T SG AND DGEOT-3-DEC-26.pdf",
+      "Quotation File Name": "605-SAIRAM ENGINEERS-10T SG AND DGEOT-3-DEC-26.pdf",
       "rfqDetails": {
         "equipType": "eot",
         "eot": {
@@ -124503,7 +124523,9 @@
         },
         "userRemarks": "Bracket Hight 8.5m\nColumn Allredy available"
       },
-      "updatedAt": "2026-12-02T06:37:16.985Z"
+      "updatedAt": "2026-12-03T10:17:21.156Z",
+      "Quotation Word File": "605-SAIRAM ENGINEERS-10T SG AND DGEOT-3-DEC-26.docx",
+      "Quotation Word File Name": "605-SAIRAM ENGINEERS-10T SG AND DGEOT-3-DEC-26.docx"
     },
     {
       "id": "L_2026-2027_2896_RFQ",
@@ -124633,22 +124655,24 @@
       "Capacity / Specs": "Qty: 1 | SWL: 1 | Arm Span: 4 | HOL: 4 | Angle: 360° (Manual) | Mount: Wall Mounted Jib Crane | Hoist Make: Malgudi Make | Trolley: Power Trolley | Control: Pendant | Env: Indoor",
       "Phone": "8788238199",
       "Email": "sandip@woodpackingindia.com",
-      "Inquiry Status": "QUOTATION REQ.",
+      "Inquiry Status": "QUOTATION SHARED",
       "Contact Person": "Sandip",
       "Lead Source": "WEBSITE RFQ",
       "Lead Owner": "SALES TEAM",
-      "Quotation No": "",
-      "Quotation Date": "",
-      "Quotation Shared Value": "",
-      "Expected Order Value": "",
+      "Quotation No": "609-SHREE GANESH WOOD-WM-JC-1000KG- 3-Dec-26",
+      "Quotation Date": "2026-12-03",
+      "Quotation Shared Value": 345000,
+      "Expected Order Value": 345000,
       "Order Value": "",
       "PO Date": "",
       "Quotation Status": "",
       "Order Loss Analysis": "",
       "Remarks": "Hoist Make: Malgudi Make | Ship Loc: Ranjangaon | Scope -> Crane(Vendor Scope), Hoist(Vendor Scope), Trans(Vendor Scope), Inst(Vendor Scope), Hydra(Vendor Scope)",
-      "Quotation File": "",
-      "Quotation File Name": "",
-      "updatedAt": "2026-12-02T04:49:29.122Z"
+      "Quotation File": "609-SHREE GANESH WOOD-WM-JC-1000KG- 3-Dec-26.pdf",
+      "Quotation File Name": "609-SHREE GANESH WOOD-WM-JC-1000KG- 3-Dec-26.pdf",
+      "updatedAt": "2026-12-03T11:15:53.879Z",
+      "Quotation Word File": "609-SHREE GANESH WOOD-WM-JC-1000KG- 3-Dec-26.docx",
+      "Quotation Word File Name": "609-SHREE GANESH WOOD-WM-JC-1000KG- 3-Dec-26.docx"
     },
     {
       "id": "L_2026-2027_2915_7392",
@@ -124801,21 +124825,21 @@
       "Capacity / Specs": "Qty: 1 | SWL: 10 | Span: 21.700 m | Travel: 35m | HOL: 9 | Duty: Class II / M5 (Medium Duty) | Hoist Make: Carl Stahl Craftsman Make | Control: Pendant Control | Supply: Crane",
       "Phone": "7875959254",
       "Email": "pdhage@hyva.com",
-      "Inquiry Status": "QUOTATION REQ.",
+      "Inquiry Status": "QUOTATION SHARED",
       "Contact Person": "Pradip dhage",
       "Lead Source": "DIRECT",
       "Lead Owner": "SALES_1",
-      "Quotation No": "",
-      "Quotation Date": "",
-      "Quotation Shared Value": "",
-      "Expected Order Value": "",
+      "Quotation No": "606-HYVA INDIA-DGEOT 10T-3-Dec-26",
+      "Quotation Date": "2026-12-03",
+      "Quotation Shared Value": 3753143,
+      "Expected Order Value": 3753143,
       "Order Value": "",
       "PO Date": "",
       "Quotation Status": "",
       "Order Loss Analysis": "",
       "Remarks": "Supply: Crane | Hoist Make: Carl Stahl Craftsman Make | Bay Multi: Yes (Multiple Cranes in Bay - Anti-collision req.), Future: Yes (Future provision planned - Anti-collision) | Scope -> Crane(Vendor Scope), Hoist(Vendor Scope), Bus bar(Customer Scope), Rail(Customer Scope), Gantry(Customer Scope), Trans(Vendor Scope), Inst(Vendor Scope), Hydra(Customer Scope) | DGEOT",
-      "Quotation File": "",
-      "Quotation File Name": "",
+      "Quotation File": "606-HYVA INDIA-DGEOT 10T-3-Dec-26.pdf",
+      "Quotation File Name": "606-HYVA INDIA-DGEOT 10T-3-Dec-26.pdf",
       "rfqDetails": {
         "equipType": "eot",
         "eot": {
@@ -124925,7 +124949,9 @@
         },
         "userRemarks": "DGEOT"
       },
-      "updatedAt": "2026-12-02T07:07:25.822Z"
+      "updatedAt": "2026-12-03T10:17:41.164Z",
+      "Quotation Word File": "606-HYVA INDIA-DGEOT 10T-3-Dec-26.docx",
+      "Quotation Word File Name": "606-HYVA INDIA-DGEOT 10T-3-Dec-26.docx"
     },
     {
       "id": "L_2026-2027_2917_IMP",

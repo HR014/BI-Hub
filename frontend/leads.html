@@ -6,7 +6,7 @@
 <link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
 <title>Lead Tracker — Malgudi BI Hub</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/style.css?v=20261202h">
+<link rel="stylesheet" href="shared/style.css?v=20261203b">
 <style>
   .hide-amt .kpi-amt {
     filter: blur(6px);
@@ -316,7 +316,7 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
-<script src="shared/nav.js?v=20261202h"></script>
+<script src="shared/nav.js?v=20261203b"></script>
 <script>initTheme();</script>
 <header class="header">
   <div class="hdr-brand"><div class="hdr-logo">📋</div><div><div class="hdr-name">Lead Tracker</div><div class="hdr-sub">Malgudi Cranes BI Hub</div></div></div>
@@ -338,6 +338,7 @@
     <button class="btn-sm" id="incomingRfqBtn" onclick="openIncomingRfqModal(true)" style="border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:700;" title="View incoming RFQs shared by owners or website">🔔 Incoming RFQs (<span id="incomingRfqCount">0</span>)</button>
     <button class="btn-sm" style="background:#25D366;color:#0b141a;font-weight:700;border:none;" onclick="openQuotationReqModal()" title="View, Email & WhatsApp Pending Quotations">📋 Pending Quotes (<span id="quotReqBtnCount">0</span>)</button>
     <button class="btn-sm" onclick="mergeRfqExcel()" style="border-color:rgba(245,158,11,0.45); color:#fbbf24; font-weight:600;" title="Cross-check RFQ.xlsx & merge new website/email RFQs into Lead Tracker">🔄 Merge RFQ.xlsx</button>
+    <button class="btn-sm" onclick="syncSharedQuotationFolder(() => typeof loadData==='function' && loadData(activeLeadFY))" style="border-color:rgba(16,185,129,0.45); color:#34d399; font-weight:600;" title="Auto-link PDF and Word quotations from Y:\PC2\2026-27 Malgudi Pvt Ltd to matching leads">🔄 Sync Quotes (Y:\)</button>
     <button class="btn-sm" onclick="openExcelUploadModal()" style="border-color:rgba(139,92,246,0.45); color:#a78bfa; font-weight:600;" title="Upload Excel/CSV leads from IndiaMART, TradeIndia, etc.">📤 Upload Excel</button>
     <button class="btn-sm" id="toolbarUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:600;" title="Undo the last Excel import batch">↩️ Undo Import</button>
     <button class="btn-sm" style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);font-weight:700;" onclick="openFollowUpModal()" title="Follow-up on Quotations Shared">⏳ Follow-ups (<span id="followUpBtnCount">0</span>)</button>
@@ -1336,13 +1337,18 @@ function renderCharts() {
   const lost = leads.filter(l => isLostStatus(l['Inquiry Status']));
   const quots= leads.filter(l => l['Quotation No']&&String(l['Quotation No']).trim());
   const quotReq = leads.filter(l => isQuotationRequiredStatus(l['Inquiry Status']));
-  const rev  = kpiLeads.reduce((s,l)=>s+orderValue(l),0);
-  const wonRev = won.reduce((s,l)=>s+parseVal(l['Order Value'] || l['Expected Order Value']),0);
+  const rev  = typeof sumUniqueQuoteValue === 'function'
+    ? sumUniqueQuoteValue(kpiLeads, orderValue)
+    : kpiLeads.reduce((s,l)=>s+orderValue(l),0);
+  const wonRev = typeof sumUniqueOrderValue === 'function'
+    ? sumUniqueOrderValue(won, l => parseVal(l['Order Value'] || l['Expected Order Value']))
+    : won.reduce((s,l)=>s+parseVal(l['Order Value'] || l['Expected Order Value']),0);
   const avgOrderVal = won.length ? (wonRev / won.length) : 0;
 
-  const poExpectedVal = leads
-    .filter(l => /po\s*expected/i.test(String(l['Inquiry Status'] || '')))
-    .reduce((s,l)=>s+orderValue(l),0);
+  const poExpectedLeads = leads.filter(l => /po\s*expected/i.test(String(l['Inquiry Status'] || '')));
+  const poExpectedVal = typeof sumUniqueQuoteValue === 'function'
+    ? sumUniqueQuoteValue(poExpectedLeads, orderValue)
+    : poExpectedLeads.reduce((s,l)=>s+orderValue(l),0);
 
   setV('vPOExpected', fmtINR(poExpectedVal));
   setV('vTotal', kpiLeads.length);
@@ -1363,7 +1369,10 @@ function renderCharts() {
   const curMonth = currentMonthKey();
   const wonInMonth = won.filter(l => ymd(l['PO Date']).startsWith(curMonth));
   setV('vWonMonth', wonInMonth.length);
-  setV('vWonMonthRev', fmtINR(wonInMonth.reduce((s, l) => s + parseVal(l['Order Value'] || l['Expected Order Value']), 0)));
+  const wonMonthRev = typeof sumUniqueOrderValue === 'function'
+    ? sumUniqueOrderValue(wonInMonth, l => parseVal(l['Order Value'] || l['Expected Order Value']))
+    : wonInMonth.reduce((s, l) => s + parseVal(l['Order Value'] || l['Expected Order Value']), 0);
+  setV('vWonMonthRev', fmtINR(wonMonthRev));
 
   // 1. Funnel with % conversion tooltip
   setV('statFunnel', `Win Rate: ${convPct}%`);

@@ -304,6 +304,41 @@
         }).filter(Boolean);
 
       ALL_DATA = [...format(mceData, 'mce'), ...format(maData, 'ma')];
+
+      // Merge live Invoices from local sales_docs.json (Oct/Nov & website uploads)
+      try {
+        const sdRes = await fetch('/api/sales/docs');
+        const sdJson = await sdRes.json();
+        if (sdJson && Array.isArray(sdJson.items)) {
+          const seenInv = new Set(ALL_DATA.map(r => String(r.InvoiceNo || '').trim().toUpperCase()));
+          sdJson.items.filter(x => x.docType === 'INVOICE' && x.date).forEach(x => {
+            const invKey = String(x.docNo || '').trim().toUpperCase();
+            if (!invKey || seenInv.has(invKey)) return;
+            const d = new Date(String(x.date).slice(0, 10) + 'T00:00:00Z');
+            if (isNaN(d.getTime())) return;
+            seenInv.add(invKey);
+            const yr = d.getUTCFullYear();
+            const mo = d.getUTCMonth();
+            const fyStr = mo >= 3 ? `${yr}-${yr + 1}` : `${yr - 1}-${yr}`;
+            ALL_DATA.push({
+              Date: d.toISOString().slice(0, 10),
+              Customer: x.customer || 'Customer',
+              Product: x.product || 'Sales Invoice',
+              QTY: Number(x.qty) || 1,
+              VoucherNo: 'Sales',
+              InvoiceNo: x.docNo,
+              PO: x.poRef || '-',
+              Revenue: Number(x.basicValue) || 0,
+              GrossTotal: Number(x.grossValue) || 0,
+              TotalGST: Number(x.gstValue) || 0,
+              FY: fyStr,
+              Month: d.toISOString().slice(0, 7),
+              MonthName: d.toLocaleString('en-IN', { month: 'short', year: 'numeric' }),
+              Entity: String(x.entity || 'mce').toLowerCase()
+            });
+          });
+        }
+      } catch {}
       
       if (ALL_DATA.length === 0) {
         console.warn('⚠️ No data after parsing, using sample data');
