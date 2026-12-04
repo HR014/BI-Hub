@@ -36,7 +36,19 @@ app.use('/api', (req, res, next) => {
   res.set('Expires', '0');
   next();
 });
-app.use(express.static(path.join(__dirname, '../frontend')));  // serve frontend
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  next();
+});
+app.use(express.static(path.join(__dirname, '../frontend'), {
+  setHeaders: (res, filePath) => {
+    if (/\.(html|js|css)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+    }
+  }
+}));  // serve frontend
 
 // ── PATHS ───────────────────────────────────────────────
 const DATA_DIR = path.join(__dirname, 'data');
@@ -388,6 +400,40 @@ app.get('/api/rfq', (req, res) => {
   try {
     const list = leadSync.getRFQList();
     res.json({ success: true, count: list.length, data: list });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/rfq/:sr', (req, res) => {
+  try {
+    const ok = leadSync.deleteRFQRow(req.params.sr);
+    if (!ok) return res.status(404).json({ error: 'RFQ row not found' });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/rfq/bulk-delete', (req, res) => {
+  try {
+    const ids = Array.isArray(req.body && req.body.ids) ? req.body.ids : [];
+    let deleted = 0;
+    ids.forEach(sr => { if (leadSync.deleteRFQRow(sr)) deleted++; });
+    res.json({ success: true, deleted });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/rfqs/bulk-update', (req, res) => {
+  try {
+    const ids = Array.isArray(req.body && req.body.ids) ? req.body.ids : [];
+    const status = String((req.body && req.body.status) || '').trim();
+    if (!ids.length || !status) return res.status(400).json({ error: 'ids and status required' });
+    let updated = 0;
+    ids.forEach(id => { if (leadDb.updateIncomingRfq(id, { status })) updated++; });
+    res.json({ success: true, updated });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -1305,7 +1351,8 @@ app.get('/api/sales/docs/report', async (req, res) => {
       docType: req.query.docType || 'ALL',
       poStatus: req.query.poStatus || '',
       invoiceStatus: req.query.invoiceStatus || '',
-      entity: req.query.entity || ''
+      entity: req.query.entity || '',
+      includeSheet: req.query.includeSheet === '1' || req.query.includeSheet === 'true'
     };
     const stamp = new Date().toISOString().slice(0, 10);
     if (format === 'docx' || format === 'word' || format === 'doc') {
@@ -1315,8 +1362,9 @@ app.get('/api/sales/docs/report', async (req, res) => {
       return res.send(html);
     }
     const pdfBuf = await salesDocs.generateSalesDocsReportPdf(opts);
+    const disp = req.query.inline === '1' ? 'inline' : 'attachment';
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="Malgudi_PO_Invoice_Report_${stamp}.pdf"`);
+    res.setHeader('Content-Disposition', `${disp}; filename="Malgudi_PO_Invoice_Report_${stamp}.pdf"`);
     res.send(pdfBuf);
   } catch (err) {
     res.status(500).json({ error: err.message });

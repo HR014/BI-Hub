@@ -696,6 +696,19 @@ function buildQuotationSharedFollowUps(leads) {
   return categorized;
 }
 
+function deleteRFQRow(srNo) {
+  const existing = getRFQList();
+  const targetSr = String(srNo || '').trim();
+  const next = existing.filter(r => String(r['Sr no'] || '').trim() !== targetSr);
+  if (next.length === existing.length) return false;
+  const ws = XLSX.utils.json_to_sheet(next, { header: RFQ_HEADERS });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'RFQ');
+  XLSX.writeFile(wb, RFQ_STANDARDIZED_FILE);
+  try { XLSX.writeFile(wb, RFQ_FILE); } catch {}
+  return true;
+}
+
 module.exports = {
   isExcelWritable,
   backupExcel,
@@ -709,5 +722,6 @@ module.exports = {
   buildQuotationSharedFollowUps,
   getRFQList,
   addRFQ,
+  deleteRFQRow,
   formatLeadTrackerPasteRow
 };

@@ -2108,7 +2108,7 @@ function closeHelpGuideModal() {
             <option value="WEBSITE RFQ">WEBSITE RFQ</option>
             <option value="MAIL">MAIL / EMAIL</option>
             <option value="EXHIBITION">EXHIBITION</option>
-            <option value="REFRENCE">REFERENCE</option>
+            <option value="REFERENCE">REFERENCE</option>
             <option value="DIRECT">DIRECT</option>
             <option value="CUSTOM">Other (Specify)...</option>
           </select>
@@ -2117,7 +2117,7 @@ function closeHelpGuideModal() {
           <label style="display:block; font-size:0.73rem; font-weight:700; color:var(--txt2); margin-bottom:5px;">👤 Default Lead Owner</label>
           <select id="upLeadOwner" onchange="document.getElementById('upLeadOwnerOtherWrap').style.display = this.value==='OTHER' ? 'block' : 'none';" style="width:100%; padding:8px 10px; border-radius:7px; border:1px solid var(--bdr); background:var(--s2); color:var(--txt); font-size:0.82rem;">
             <option value="UNASSIGNED" selected>UNASSIGNED (Assign Later)</option>
-            <option value="SALES">SALES</option>
+            <option value="SALES TEAM">SALES TEAM</option>
             <option value="MALLESH">MALLESH</option>
             <option value="RAVI">RAVI</option>
             <option value="SALES_1">SALES_1</option>
@@ -2529,7 +2529,7 @@ async function updateWorkflowStage(encodedId, stage) {
     </div>
     <div style="padding:16px 20px; max-height:72vh; overflow-y:auto;">
       <p style="font-size:0.8rem; color:var(--txt2); margin:0 0 12px 0;">
-        New inquiries below were shared by team owners or submitted from the website. Click <b>Move to Lead Tracker (as NEW)</b> to add them to your active Lead Register.
+        New inquiries below were shared by team owners or submitted from the website. Click <b>Move to Lead Tracker</b> to add them to your active Lead Register (preserving their status).
       </p>
       <div id="incomingRfqList"></div>
       <div style="display:flex; justify-content:flex-end; margin-top:12px;">
@@ -2586,9 +2586,9 @@ function renderIncomingRfqList(items) {
         <b>${i['Product Type'] || 'Crane'}</b> · ${i['Capacity / Specs'] || 'Specs pending'}<br>
         📞 ${i.Phone || '-'} · ✉️ ${i.Email || '-'} · 📍 ${i.Location || '-'}, ${i.State || '-'}
       </div>
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <div style="display:flex; gap:8px; justify-content:flex-end; align-items:center;">
         <button class="btn-sm" onclick="dismissIncomingRfq('${i.id}')" style="color:var(--txt3);">Dismiss</button>
-        <button class="btn-sm" onclick="acceptIncomingRfq('${i.id}')" style="background:var(--green); color:#0b141a; font-weight:800; border:none;">✅ Move to Lead Tracker (as NEW)</button>
+        <button class="btn-sm" onclick="acceptIncomingRfq('${i.id}')" style="background:var(--green); color:#0b141a; font-weight:800; border:none;">✅ Move to Lead Tracker (${esc(i['Inquiry Status'] || 'QUOTATION REQ.')})</button>
       </div>
     </div>
   `).join('');

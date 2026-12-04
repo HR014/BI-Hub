@@ -728,8 +728,8 @@ function renderTable() {
         <td>
           <div style="display:flex;align-items:center;gap:4px;">
             <button class="val-edit-btn" style="color:${oVal?'var(--green)':'var(--txt)'}" onclick="editVal('${lid}','Order Value',${oVal})" title="Manually edit Order Received Value">${oVal ? fmtINR(oVal) : '<span style="color:var(--txt3);font-weight:400">+ Set Order</span>'} ✎</button>
-            ${l['Supply PO File']
-              ? `<a href="/api/leads/${lid}/po-file/supply" target="_blank" class="file-chip has-file" style="font-size:0.66rem;padding:2px 6px;" title="View Uploaded PO">📄 PO</a>`
+            ${(l['Supply PO File'] || l.linkedSalesPoId)
+              ? `<a href="${l.linkedSalesPoId ? `/api/sales/docs/${encodeURIComponent(l.linkedSalesPoId)}/file` : `/api/leads/${lid}/po-file/supply`}" target="_blank" class="file-chip has-file" style="font-size:0.66rem;padding:2px 6px;" title="View Uploaded PO${l['PO Number'] ? ' (' + l['PO Number'] + ')' : ''}">📄 PO</a>`
               : `<button type="button" class="file-chip" style="font-size:0.66rem;padding:2px 6px;" onclick="uploadPoQuick('${lid}')" title="Upload PO PDF/File">📎 PO</button>`}
           </div>
         </td>
@@ -745,7 +745,7 @@ function renderTable() {
         <td>
           ${(() => {
             const curOwn = String(l['Lead Owner'] || 'UNASSIGNED').trim() || 'UNASSIGNED';
-            const opts = [...new Set(['UNASSIGNED', 'SALES', 'SALES_1', 'SALES_2', 'MALLESH', 'RAVI', curOwn])];
+            const opts = [...new Set(['UNASSIGNED', 'SALES TEAM', 'SALES_1', 'SALES_2', 'MALLESH', 'RAVI', curOwn])];
             const isUn = curOwn.toUpperCase() === 'UNASSIGNED';
             return `<select class="inline-status-sel" onchange="updateField('${lid}', {'Lead Owner': this.value})" style="${isUn ? 'border-color:rgba(245,158,11,0.55);color:#fbbf24;font-weight:700;' : ''}">${opts.map(o => `<option value="${o}" ${o===curOwn?'selected':''}>${o}</option>`).join('')}</select>`;
           })()}
@@ -1137,7 +1137,7 @@ loadData();
             <option value="WEBSITE RFQ">WEBSITE RFQ</option>
             <option value="MAIL">MAIL / EMAIL</option>
             <option value="EXHIBITION">EXHIBITION</option>
-            <option value="REFRENCE">REFERENCE</option>
+            <option value="REFERENCE">REFERENCE</option>
             <option value="DIRECT">DIRECT</option>
             <option value="CUSTOM">Other (Specify)...</option>
           </select>
@@ -1146,7 +1146,7 @@ loadData();
           <label style="display:block; font-size:0.73rem; font-weight:700; color:var(--txt2); margin-bottom:5px;">👤 Default Lead Owner</label>
           <select id="upLeadOwner" onchange="document.getElementById('upLeadOwnerOtherWrap').style.display = this.value==='OTHER' ? 'block' : 'none';" class="fs-ctrl" style="width:100%;">
             <option value="UNASSIGNED" selected>UNASSIGNED (Assign Later)</option>
-            <option value="SALES">SALES</option>
+            <option value="SALES TEAM">SALES TEAM</option>
             <option value="MALLESH">MALLESH</option>
             <option value="RAVI">RAVI</option>
             <option value="SALES_1">SALES_1</option>
@@ -1367,7 +1367,7 @@ refreshLastImportStatus();
         <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Email</label><input type="email" id="fqEmail" class="auth-input"></div>
         <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Lead Owner</label>
           <select id="fqOwner" class="auth-select">
-            <option value="SALES">SALES</option>
+            <option value="SALES TEAM">SALES TEAM</option>
             <option value="SALES_1">SALES_1</option>
             <option value="SALES_2">SALES_2</option>
           </select>
@@ -1580,7 +1580,16 @@ async function saveLeadFromQuotation() {
     clearFromQuotationForm();
     closeFromQuotationModal();
     try { localStorage.removeItem('mg_from_quot_draft'); } catch {}
-    if (typeof showToast === 'function') {
+    if (typeof showRfqStatusPopup === 'function') {
+      showRfqStatusPopup({
+        title: `Lead Added [Sr #${data.lead.Sr}]!`,
+        subtitle: 'Added to Lead Register under QUOTATION SHARED (PDF attached).',
+        company: data.lead['Company Name'],
+        product: data.lead['Product Type'],
+        specs: data.lead['Capacity / Specs'],
+        owner: data.lead['Lead Owner']
+      });
+    } else if (typeof showToast === 'function') {
       showToast({
         type: 'success',
         title: `Lead Added [Sr #${data.lead.Sr}]`,

@@ -192,9 +192,7 @@ function buildNav(activePage) {
               <span class="ls-lbl" id="grpArrow_sales" style="font-size:.7rem;opacity:.7;">${slOpen ? '▾' : '▸'}</span>
             </button>
             <div id="grpBody_sales" style="display:${slOpen ? 'block' : 'none'};">
-              ${allowed.includes('sales') ? mkLink('sales.html', '💹', 'Sales Overview', '#10b981', activePage === 'sales' && tabQ !== 'po' && tabQ !== 'invoice', true) : ''}
-              ${allowed.includes('sales') ? mkLink('sales.html?tab=po', '📑', 'PO', '#f59e0b', activePage === 'sales' && tabQ === 'po', true) : ''}
-              ${allowed.includes('sales') ? mkLink('sales.html?tab=invoice', '🧾', 'Invoice', '#34d399', activePage === 'sales' && tabQ === 'invoice', true) : ''}
+              ${allowed.includes('sales') ? `<a href="sales.html" onclick="return handleSidebarSalesTab(event,'overview')" data-salestab="overview" class="ls-link ${activePage === 'sales' ? 'active' : ''}" style="--link-color:#10b981;padding-left:26px;font-size:.79rem;opacity:.93;" title="Sales Overview"><span class="dot"></span><span class="ls-ico">💹</span><span class="ls-lbl">Sales Overview</span></a>` : ''}
               ${allowed.includes('leads') ? mkLink('leads.html', '📊', 'Lead Tracker', '#6366f1', activePage === 'leads', true) : ''}
               ${allowed.includes('lead-register') ? mkLink('lead-register.html', '📋', 'Lead Register', '#f59e0b', activePage === 'lead-register', true) : ''}
               ${allowed.includes('rfq') ? mkLink('rfq.html', '📝', 'RFQ Sheet', '#3b82f6', activePage === 'rfq', true) : ''}
@@ -732,16 +730,20 @@ async function submitCustomerRfq() {
     });
     const result = await res.json();
 
-    if (succ) {
-      const srLabel = result.rfq && result.rfq['Sr no'] ? ('Sr #' + result.rfq['Sr no']) : 'Registered';
-      succ.innerHTML = '✅ <strong>Quotation Request Registered [' + srLabel + ']!</strong><br>Thank you, ' + (contact || company) + '. Malgudi engineering team will analyze your requirements and contact you at <strong>' + phone + '</strong> promptly.';
-      succ.style.display = 'block';
-    }
-    if (err) err.style.display = 'none';
-
-    setTimeout(() => {
+    if (res.ok) {
       closeCustomerRfqModal();
-    }, 2800);
+      const srLabel = result.rfq && result.rfq['Sr no'] ? ('Sr #' + result.rfq['Sr no']) : 'Registered';
+      showRfqStatusPopup({
+        title: `Quotation Request Registered [${srLabel}]!`,
+        subtitle: `Thank you, ${contact || company}. Malgudi engineering team will analyze your requirements and contact you at ${phone} promptly.`,
+        company,
+        product: prod,
+        specs: specs || prod
+      });
+    } else if (err) {
+      err.textContent = 'Failed to submit RFQ: ' + (result.error || 'Server error');
+      err.style.display = 'block';
+    }
   } catch(e) {
     if (err) {
       err.textContent = 'Failed to submit RFQ: ' + e.message;
@@ -1266,7 +1268,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
       <div class="auth-form-group" style="margin-bottom:0;">
         <label>Lead Owner</label>
         <select id="${prefix}_owner" class="auth-select" style="padding:8px 10px;font-size:0.8rem;" onchange="var w=document.getElementById('${prefix}_ownerOtherWrap');if(w)w.style.display=this.value==='OTHER'?'block':'none';">
-          <option value="SALES" ${defaultOwner==='SALES'?'selected':''}>SALES</option>
+          <option value="SALES TEAM" ${(defaultOwner==='SALES TEAM'||defaultOwner==='SALES')?'selected':''}>SALES TEAM</option>
           <option value="MALLESH" ${defaultOwner==='MALLESH'?'selected':''}>MALLESH</option>
           <option value="RAVI" ${defaultOwner==='RAVI'?'selected':''}>RAVI</option>
           <option value="SALES_1" ${defaultOwner==='SALES_1'?'selected':''}>SALES_1</option>
@@ -1283,7 +1285,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
           <option value="MAIL" selected>MAIL / Direct Email</option>
           <option value="INDIAMART">INDIAMART</option>
           <option value="TRADEINDIA">TRADEINDIA</option>
-          <option value="REFRENCE">REFERENCE</option>
+          <option value="REFERENCE">REFERENCE</option>
           <option value="EXISTING CUS.">EXISTING CUSTOMER</option>
           <option value="DIRECT">DIRECT</option>
           <option value="WHATSAPP">WHATSAPP</option>
@@ -2166,7 +2168,6 @@ function showRfqStatusPopup({ title, subtitle, company, product, specs, owner, i
     message: parts.join(' • '),
     duration: isDuplicate ? 5000 : 4200
   });
-  return;
   let ov = document.getElementById('mgRfqStatusPopup');
   if (!ov) {
     ov = document.createElement('div');
@@ -3572,6 +3573,8 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
       });
     }
 
+    closeStaffAddRfqModal();
+    resetStaffAddRfqForm();
     if (!isEdit) {
       const rfqId = savedLead ? (savedLead.Sr ? `Sr #${savedLead.Sr}` : (savedLead['Sr no'] ? `Sr #${savedLead['Sr no']}` : 'New Lead')) : 'New Lead';
       if (result.copyRowText) navigator.clipboard.writeText(result.copyRowText).catch(() => {});
@@ -3584,15 +3587,15 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
         owner: d.owner
       });
     } else {
-      showToast({
-        type: 'success',
-        title: 'Changes Saved!',
-        message: `${d.company.toUpperCase()} • ${prodToSave}`
+      showRfqStatusPopup({
+        title: 'RFQ Changes Saved!',
+        subtitle: 'Updated in Lead Register & RFQ Sheet.',
+        company: d.company.toUpperCase(),
+        product: prodToSave,
+        specs: specsToSave,
+        owner: d.owner
       });
     }
-
-    closeStaffAddRfqModal();
-    resetStaffAddRfqForm();
     if (typeof _staffRfqOpts.onSaved === 'function') await _staffRfqOpts.onSaved(savedLead);
 
     if (openWhatsAppAfter) {
@@ -3655,6 +3658,7 @@ async function shareStaffRfqToInbox() {
         'Lead Owner': d.owner,
         sharedBy: d.owner,
         'Lead Source': d.source,
+        'Inquiry Status': d.status || 'QUOTATION REQ.',
         Remarks: d.fullRemarks,
         rfqDetails: d.rfqDetails
       })
@@ -3978,6 +3982,18 @@ function toggleSidebarGroup(key) {
 }
 window.toggleSidebarGroup = toggleSidebarGroup;
 
+function handleSidebarSalesTab(e, tab) {
+  if (typeof window.switchSalesTab === 'function') {
+    if (e) e.preventDefault();
+    window.switchSalesTab(tab);
+    const nextUrl = tab === 'overview' ? 'sales.html' : `sales.html?tab=${tab}`;
+    try { history.replaceState(null, '', nextUrl); } catch {}
+    return false;
+  }
+  return true;
+}
+window.handleSidebarSalesTab = handleSidebarSalesTab;
+
 // ── GLOBAL CALENDAR POPUP FOR ALL <input type="date"> ────
 (function initGlobalDatePickers() {
   if (window.__mgDatePickerInit) return;
@@ -3997,5 +4013,200 @@ window.toggleSidebarGroup = toggleSidebarGroup;
         try { el.showPicker(); } catch {}
       }
     }
+  });
+})();
+
+// ── GLOBAL COLUMN HEADER SORT & FILTER (FOR ALL TABLES) ────
+(function initGlobalTableHeaderTools() {
+  if (window.__mgTableToolsInit) return;
+  window.__mgTableToolsInit = true;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .mg-th-tools { display:inline-flex; align-items:center; gap:4px; margin-left:4px; vertical-align:middle; }
+    .mg-th-sort-btn, .mg-th-flt-btn {
+      background:transparent; border:1px solid var(--bdr, rgba(148,163,184,0.3)); color:var(--txt3, #94a3b8);
+      border-radius:4px; padding:0 4px; font-size:.65rem; line-height:1.35; cursor:pointer;
+    }
+    .mg-th-sort-btn:hover, .mg-th-flt-btn:hover { border-color:var(--blue, #3b82f6); color:var(--blue, #3b82f6); }
+    .mg-th-sort-btn.active, .mg-th-flt-btn.active { background:var(--blue, #3b82f6); border-color:var(--blue, #3b82f6); color:#fff; font-weight:700; }
+    #mgGlobalColPop {
+      display:none; position:fixed; z-index:10060; width:245px; background:var(--s1, #fff);
+      border:1px solid var(--bdr, #cbd5e1); border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,0.28);
+      padding:10px; color:var(--txt, #0f172a);
+    }
+    #mgGlobalColPop.open { display:block; }
+  `;
+  document.head.appendChild(style);
+
+  let activeTable = null;
+  let activeColIdx = -1;
+
+  function ensurePop() {
+    let pop = document.getElementById('mgGlobalColPop');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'mgGlobalColPop';
+      pop.onclick = e => e.stopPropagation();
+      pop.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong id="mgGcfTitle" style="font-size:.76rem;">Filter</strong>
+          <button type="button" class="btn-sm" style="padding:1px 6px;font-size:.68rem;" id="mgGcfClear">Clear</button>
+        </div>
+        <input type="search" id="mgGcfSearch" placeholder="Search values..." style="width:100%;padding:5px 8px;border-radius:6px;border:1px solid var(--bdr,#cbd5e1);background:var(--s2,#f8fafc);color:var(--txt,#0f172a);font-size:.74rem;margin-bottom:6px;">
+        <div style="display:flex;gap:8px;font-size:.7rem;margin-bottom:6px;">
+          <a href="#" id="mgGcfAll" style="color:var(--blue,#3b82f6);">Select All</a>
+          <a href="#" id="mgGcfNone" style="color:var(--txt3,#64748b);">Unselect All</a>
+        </div>
+        <div id="mgGcfList" style="max-height:200px;overflow-y:auto;border:1px solid var(--bdr,#cbd5e1);border-radius:6px;padding:4px 6px;margin-bottom:8px;font-size:.73rem;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:6px;">
+          <button type="button" class="btn-sm" id="mgGcfCancel">Cancel</button>
+          <button type="button" class="btn-sm" style="background:var(--blue,#3b82f6);color:#fff;border:none;font-weight:700;" id="mgGcfApply">Apply</button>
+        </div>
+      `;
+      document.body.appendChild(pop);
+      document.addEventListener('click', () => pop.classList.remove('open'));
+      pop.querySelector('#mgGcfCancel').onclick = () => pop.classList.remove('open');
+      pop.querySelector('#mgGcfSearch').oninput = () => {
+        const q = pop.querySelector('#mgGcfSearch').value.trim().toLowerCase();
+        pop.querySelectorAll('.mg-gcf-item').forEach(el => {
+          el.style.display = !q || el.dataset.val.includes(q) ? 'flex' : 'none';
+        });
+      };
+      pop.querySelector('#mgGcfAll').onclick = e => {
+        e.preventDefault();
+        pop.querySelectorAll('.mg-gcf-item').forEach(el => { if (el.style.display !== 'none') el.querySelector('input').checked = true; });
+      };
+      pop.querySelector('#mgGcfNone').onclick = e => {
+        e.preventDefault();
+        pop.querySelectorAll('.mg-gcf-item').forEach(el => { if (el.style.display !== 'none') el.querySelector('input').checked = false; });
+      };
+      pop.querySelector('#mgGcfApply').onclick = () => {
+        if (!activeTable) return;
+        const cbs = [...pop.querySelectorAll('#mgGcfList input[type="checkbox"]')];
+        const checked = cbs.filter(c => c.checked).map(c => c.value);
+        activeTable._mgColFilters = activeTable._mgColFilters || {};
+        if (checked.length === cbs.length) delete activeTable._mgColFilters[activeColIdx];
+        else activeTable._mgColFilters[activeColIdx] = new Set(checked);
+        applyTableFilters(activeTable);
+        pop.classList.remove('open');
+      };
+      pop.querySelector('#mgGcfClear').onclick = () => {
+        if (!activeTable) return;
+        activeTable._mgColFilters = activeTable._mgColFilters || {};
+        delete activeTable._mgColFilters[activeColIdx];
+        applyTableFilters(activeTable);
+        pop.classList.remove('open');
+      };
+    }
+    return pop;
+  }
+
+  function cellText(tr, idx) {
+    const td = tr.children[idx];
+    return td ? td.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+
+  function applyTableFilters(tbl) {
+    const flts = tbl._mgColFilters || {};
+    const tbody = tbl.tBodies[0];
+    if (!tbody) return;
+    [...tbody.rows].forEach(tr => {
+      if (tr.children.length <= 1) return;
+      let show = true;
+      for (const [ci, set] of Object.entries(flts)) {
+        if (set && !set.has(cellText(tr, Number(ci)) || '—')) { show = false; break; }
+      }
+      tr.style.display = show ? '' : 'none';
+    });
+    tbl.querySelectorAll('.mg-th-flt-btn').forEach(b => {
+      const ci = Number(b.dataset.ci);
+      b.classList.toggle('active', Boolean(flts[ci]));
+    });
+  }
+
+  function sortTableByCol(tbl, idx, btn) {
+    const tbody = tbl.tBodies[0];
+    if (!tbody) return;
+    const rows = [...tbody.rows].filter(r => r.children.length > 1);
+    const dir = (tbl._mgSortCol === idx && tbl._mgSortDir === 'asc') ? 'desc' : 'asc';
+    tbl._mgSortCol = idx;
+    tbl._mgSortDir = dir;
+    const mul = dir === 'asc' ? 1 : -1;
+    rows.sort((a, b) => {
+      const va = cellText(a, idx);
+      const vb = cellText(b, idx);
+      const na = Number(va.replace(/[₹,\s]/g, ''));
+      const nb = Number(vb.replace(/[₹,\s]/g, ''));
+      if (!isNaN(na) && !isNaN(nb) && va !== '' && vb !== '') return (na - nb) * mul;
+      return va.localeCompare(vb) * mul;
+    });
+    rows.forEach(r => tbody.appendChild(r));
+    tbl.querySelectorAll('.mg-th-sort-btn').forEach(b => {
+      b.classList.toggle('active', b === btn);
+      b.textContent = b === btn ? (dir === 'asc' ? '↑' : '↓') : '↕';
+    });
+  }
+
+  function enhanceTable(tbl) {
+    if (tbl.dataset.mgEnhanced) return;
+    if (tbl.querySelector('.sd-th-sort, [data-sort], th[onclick*="sortTable"]')) return;
+    const thead = tbl.tHead;
+    if (!thead || !thead.rows.length) return;
+    tbl.dataset.mgEnhanced = '1';
+    const hdrRow = thead.rows[0];
+    [...hdrRow.cells].forEach((th, idx) => {
+      if (th.querySelector('input[type="checkbox"]')) return;
+      const label = th.textContent.trim().toLowerCase();
+      if (!label || label === 'actions' || label === 'delete') return;
+      const tools = document.createElement('span');
+      tools.className = 'mg-th-tools';
+      const sb = document.createElement('button');
+      sb.type = 'button';
+      sb.className = 'mg-th-sort-btn';
+      sb.textContent = '↕';
+      sb.title = 'Sort column';
+      sb.onclick = e => { e.stopPropagation(); sortTableByCol(tbl, idx, sb); };
+      const fb = document.createElement('button');
+      fb.type = 'button';
+      fb.className = 'mg-th-flt-btn';
+      fb.dataset.ci = idx;
+      fb.textContent = '▾';
+      fb.title = 'Filter column';
+      fb.onclick = e => {
+        e.stopPropagation();
+        activeTable = tbl;
+        activeColIdx = idx;
+        const pop = ensurePop();
+        pop.querySelector('#mgGcfTitle').textContent = 'Filter: ' + th.textContent.replace(/[↕▾↑↓]/g, '').trim();
+        pop.querySelector('#mgGcfSearch').value = '';
+        const tbody = tbl.tBodies[0];
+        const counts = new Map();
+        if (tbody) {
+          [...tbody.rows].forEach(tr => {
+            if (tr.children.length <= 1) return;
+            const v = cellText(tr, idx) || '—';
+            counts.set(v, (counts.get(v) || 0) + 1);
+          });
+        }
+        const activeSet = (tbl._mgColFilters && tbl._mgColFilters[idx]) || null;
+        const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+        pop.querySelector('#mgGcfList').innerHTML = [...counts.keys()].sort().map(v => {
+          const chk = !activeSet || activeSet.has(v) ? 'checked' : '';
+          return `<label class="mg-gcf-item" data-val="${esc(v.toLowerCase())}" style="display:flex;align-items:center;gap:6px;padding:3px 2px;cursor:pointer;"><input type="checkbox" value="${esc(v)}" ${chk}><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(v)}">${esc(v)}</span><span style="color:var(--txt3);font-size:.68rem;">(${counts.get(v)})</span></label>`;
+        }).join('');
+        const rect = fb.getBoundingClientRect();
+        pop.style.top = Math.min(window.innerHeight - 330, rect.bottom + 4) + 'px';
+        pop.style.left = Math.min(window.innerWidth - 260, Math.max(8, rect.left - 180)) + 'px';
+        pop.classList.add('open');
+      };
+      tools.appendChild(sb);
+      tools.appendChild(fb);
+      th.appendChild(tools);
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('table').forEach(enhanceTable);
   });
 })();

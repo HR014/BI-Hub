@@ -1152,10 +1152,13 @@ function acceptIncomingRfq(id, overrides = {}) {
   const idx = items.findIndex(i => i.id === id);
   if (idx === -1) return null;
   const item = items[idx];
+  const preservedStatus = String(
+    overrides['Inquiry Status'] || item['Inquiry Status'] || item.inquiryStatus || 'QUOTATION REQ.'
+  ).trim() || 'QUOTATION REQ.';
   const created = addLead({
     ...item,
     ...overrides,
-    'Inquiry Status': 'NEW'
+    'Inquiry Status': preservedStatus
   });
   items[idx].status = 'MOVED_TO_TRACKER';
   items[idx].movedLeadId = created.id;

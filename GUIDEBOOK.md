@@ -1275,20 +1275,24 @@ const normalized = digits.startsWith('91') && digits.length === 12
 
 ---
 
-## 20. Sales, PO & Invoice Register (`sales.html` + `salesDocs.js`)
+## 20. Sales, PO, Invoice, RFQ & Accounts Updates (`sales.html`, `salesDocs.js`, `accounts.html`)
 
-The Sales module (`frontend/sales.html` + `backend/salesDocs.js`) combines executive sales analytics with a full website-editable PO & Invoice register:
+The Sales & Marketing platform runs **100% on your PC server's JSON datastore** (`backend/data/sales_docs.json`, `lead_tracker_db.json`, `incoming_rfqs.json`) with `Cache-Control: no-store` for instant multi-PC updates:
 
-1. **Grouped Navigation (`frontend/shared/nav.js`):**
+1. **Grouped Navigation & Global Table Tools (`frontend/shared/nav.js`):**
    - **📣 Marketing** group: `RFQ Sheet` (`rfq.html`) and `Lead Register` (`lead-register.html`).
-   - **💹 Sales** group: `Sales Overview` (`sales.html`), `📑 PO` (`sales.html?tab=po`), `🧾 Invoice` (`sales.html?tab=invoice`), `Lead Tracker`, `Lead Register`, and `RFQ Sheet`.
-   - Global `<input type="date">` popup calendar (`initGlobalDatePickers()`) prevents manual date typing errors across the entire app.
-2. **PO & Invoice Storage (`backend/data/sales_docs.json`):**
-   - Seeded once from Excel (`PO_LIST_26-27.xlsx` + `Purchase_Orders_Master_Updated.xlsx`) and bulk Tally Sales Register CSV imports; all subsequent edits, status changes (`OPEN`/`CLOSED`, `PENDING`/`DONE`), single/multi-PO drag-drop uploads, and invoice uploads update directly on the website.
-   - Uploading an Invoice with a matching **PO Reference No** automatically closes the matching Open PO (`poStatus: 'CLOSED'`, `invoiceStatus: 'DONE'`).
-3. **Reports & Overview Integration:**
-   - `sales_mce_ma.js` merges live `INVOICE` records from `/api/sales/docs` into the Sales Overview charts and register.
-   - `GET /api/sales/docs/report?format=pdf|docx` generates PO, Invoice, or Combined Executive Reports using `PDFDocument`.
+   - **💹 Sales** group: `Sales Overview` (`sales.html`, containing `📑 PO` and `🧾 Invoice` tabs inside it), `Lead Tracker`, `Lead Register`, and `RFQ Sheet`.
+   - Global `<input type="date">` popup calendar (`initGlobalDatePickers()`) and global Excel-style **Column Header Sort (`↕`) + Filter (`▾`)** popovers (`initGlobalTableHeaderTools()`).
+2. **PO & Invoice Register (`backend/salesDocs.js` + `backend/data/sales_docs.json`):**
+   - Reconciled FY 2026–27 POs (`OPEN`, `PARTIALLY CLOSED` with pending/billed amounts, `CLOSED`, `STATUS UPDATE`) and Tally Invoices (`MCE` & `MA`).
+   - Tally Tax Invoice + e-Way Bill PDF extraction (`parseSalesDocFile`), bulk CSV/Excel import (`/api/sales/docs/bulk-import`), single/multi-PO drag-drop upload, inline PDF Preview (`#sdPreviewOverlay`) before download, and one-click `📤 PDF` / `🧾 Inv` / `📑 PO` row actions.
+   - **Quotation Reference No (`quoteRef`):** Links uploaded POs directly to matching leads in `lead_tracker_db.json` (`linkedSalesPoId`, `Supply PO File`, `PO Number`, `Inquiry Status = WIN`) so Lead Register can open the uploaded PO PDF directly.
+3. **Executive Target Turnover Bridge & Sales Overview Reports (`sales_mce_ma.js` + `salesDocs.js`):**
+   - **Turnover Bridge (`₹50.00 Cr` Excl. GST / `₹59.00 Cr` Incl. GST):** Separates Actual Billed Turnover (`Invoices`) from Secured Pipeline (`Invoices + Open/Partial POs + Status Update`), tracks MA vs MCE split, and calculates Remaining Months Required Run-Rate.
+   - **Reports (`GET /api/sales/docs/report`):** Generates PDF (with inline preview before download) and Word reports with Turnover Bridge, Smart Insights, separate Month-Wise PO vs Invoice charts, Product Category Mix, and Top 10 Customers (never combining PO & Invoice gross).
+4. **RFQ Sheet & Live Accounts (`rfq.html` + `accounts.html`):**
+   - `rfq.html` supports Edit, Delete (`DELETE /api/rfq/:sr` & `/api/rfqs/:id`), Bulk Status Update, and Bulk Delete across both Inbox and `RFQ.xlsx` views, while preserving submitted `Inquiry Status` (`QUOTATION REQ.`, etc.) on merge (`acceptIncomingRfq`).
+   - `accounts.html` syncs live from `/api/sales/docs` for Billed Basic/Gross, Output GST, Pending PO Ageing, Entity Split, and Top Clients.
 
 ---
 

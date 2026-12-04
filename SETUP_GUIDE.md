@@ -231,8 +231,18 @@ Office WiFi Router
 - [ ] Note your IP from `ipconfig`
 - [ ] Firewall rule added for port 3000
 - [ ] Colleagues can access via `http://YOUR_IP:3000`
-- [ ] PM2 configured for auto-start
-- [ ] Google Sheets URL configured (optional — for live updates)
+- [ ] Use one-click `start.bat` to launch the local server and open the dashboard
+
+---
+
+## 🆕 LATEST UPDATES (FY 2026–27)
+
+- **One-Click Startup (`start.bat`):** Double-click `start.bat` to start the Node.js server (`http://localhost:3000`) and automatically launch the dashboard. All API & static responses include `Cache-Control: no-store` so office PCs always stay synced.
+- **100% Local JSON Storage:** Sales Overview, PO & Invoice Register, RFQ Sheet, Lead Register, and Accounts now run directly from `backend/data/*.json` on your PC server — no Google Sheets sync required.
+- **Sales Overview & ₹50 Cr Turnover Bridge (`sales.html`):** Tracks ₹50.00 Cr Excl. GST (₹59.00 Cr Incl. GST) target, Realized Billed (MA vs MCE), Open/Partially Closed PO Backlog, Total Secured Pipeline, Shortfall, and Required Monthly Run-Rate.
+- **PO & Invoice Tabs + Auto-Reconciliation:** Supports `OPEN`, `PARTIALLY CLOSED` (highlighting unbilled pending balance), `CLOSED`, and `STATUS UPDATE`, Tally Tax Invoice + e-Way Bill PDF extraction, Quotation Reference No auto-linking to Lead Register, and inline **PDF Preview** before downloading any PDF.
+- **RFQ Sheet & Global Table Filters:** Includes `✏️ Edit`, `🗑️ Delete`, Bulk Status Update, Bulk Delete, Lead Status preservation on merge, and Excel-style column header Sort (`↕`) + Filter (`▾`) popovers across tables.
+- **Live Accounts (`accounts.html`):** Displays live FY 2026–27 Billed Basic/Gross, Output GST, Pending PO Ageing, Entity Split, and Top Clients directly from `/api/sales/docs`.
 
 ---
 

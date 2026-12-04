@@ -6,6 +6,12 @@
 <title>RFQ Sheet — Malgudi BI Hub</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared/style.css?v=20261203b">
+<style>
+  .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+  @media (max-width: 550px) { .kpi-grid { grid-template-columns: 1fr !important; } }
+  .tbl-wrap { max-height: calc(100vh - 270px) !important; min-height: 360px; }
+</style>
 </head>
 <body>
 <script src="shared/nav.js?v=20261203b"></script><script>initTheme();</script>
@@ -63,7 +69,14 @@
       </label>
       <span id="rfqSelCount" style="color:var(--txt2);">0 selected</span>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <select id="rfqBulkStatusSel" style="padding:5px 8px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:0.76rem;">
+        <option value="">Set Status...</option>
+        <option value="PENDING">PENDING</option>
+        <option value="MOVED_TO_TRACKER">MOVED TO TRACKER</option>
+        <option value="DISMISSED">DISMISSED</option>
+      </select>
+      <button type="button" class="btn-sm" style="background:var(--blue);color:#fff;border:none;font-weight:700;" onclick="bulkUpdateSelectedRfqs()">⚡ Update Status</button>
       <button type="button" class="btn-sm" style="background:rgba(239,68,68,0.16);border-color:rgba(239,68,68,0.5);color:#f87171;font-weight:700;" onclick="bulkDeleteSelectedRfqs()">🗑️ Delete Selected RFQs</button>
     </div>
   </div>
@@ -120,22 +133,22 @@ function openRfqPageModal(tab = 'sheet') {
 function switchViewMode() {
   viewMode = document.getElementById('fViewMode').value || 'inbox';
   document.getElementById('fgStatus').style.display = viewMode === 'inbox' ? '' : 'none';
-  document.getElementById('thCheck').style.display = viewMode === 'inbox' ? '' : 'none';
-  if (viewMode !== 'inbox') document.getElementById('bulkRfqBar').style.display = 'none';
+  document.getElementById('thCheck').style.display = '';
+  const stSel = document.getElementById('rfqBulkStatusSel');
+  if (stSel) stSel.style.display = viewMode === 'inbox' ? '' : 'none';
   selectedIds.clear();
   populateDropdowns();
   applyFilters();
 }
 
 function toggleBulkBar() {
-  if (viewMode !== 'inbox') return;
   const bar = document.getElementById('bulkRfqBar');
   bar.style.display = bar.style.display === 'none' ? 'flex' : 'none';
 }
 
 function toggleSelectAllRfqs(checked) {
   const list = window._rfqFilteredList || [];
-  if (checked) list.forEach(r => { if (r.id) selectedIds.add(String(r.id)); });
+  if (checked) list.forEach(r => { const k = r.id || r['Sr no']; if (k !== undefined && k !== '') selectedIds.add(String(k)); });
   else selectedIds.clear();
   document.querySelectorAll('.rfq-row-chk').forEach(cb => { cb.checked = checked; });
   const sa = document.getElementById('rfqSelectAll'); if (sa) sa.checked = checked;
@@ -228,9 +241,9 @@ function applyFilters() {
     return;
   }
 
-  const curUser = sessionStorage.getItem('mg_user') || '';
-  const canManage = ['admin', 'sales', 'sales_1', 'sales_2', 'marketing', 'manager'].includes(curUser);
-  const canMergeLead = ['admin', 'sales', 'marketing', 'manager'].includes(curUser);
+  const curUser = String(sessionStorage.getItem('mg_user') || localStorage.getItem('mg_user') || (window.MALGUDI && MALGUDI.USER) || 'admin').toLowerCase().trim();
+  const canManage = ['admin', 'sales', 'sales_1', 'sales_2', 'marketing', 'manager', 'director', ''].includes(curUser) || !curUser;
+  const canMergeLead = ['admin', 'sales', 'marketing', 'manager', 'director', ''].includes(curUser) || !curUser;
 
   tb.innerHTML = filtered.map((r, idx) => {
     const owner = r.sharedBy || r['Lead Owner'] || '—';
@@ -249,13 +262,16 @@ function applyFilters() {
       badge = '<span class="badge b-prog">🔔 PENDING</span>';
     }
 
-    const isChecked = r.id && selectedIds.has(String(r.id)) ? 'checked' : '';
-    const checkTd = viewMode === 'inbox'
-      ? `<td style="vertical-align:top;"><input type="checkbox" class="rfq-row-chk" ${isChecked} onchange="toggleRfqRowCheck('${esc(r.id)}', this.checked)"></td>`
-      : '';
+    const rowKey = String(r.id || r['Sr no'] || '');
+    const isChecked = rowKey && selectedIds.has(rowKey) ? 'checked' : '';
+    const checkTd = `<td style="vertical-align:top;"><input type="checkbox" class="rfq-row-chk" ${isChecked} onchange="toggleRfqRowCheck('${esc(rowKey)}', this.checked)"></td>`;
 
     const actionsHtml = viewMode === 'excel'
-      ? `<button type="button" class="btn-sm" onclick="printRfqItem(${idx})" title="Print RFQ PDF">🖨️ PDF</button>`
+      ? `<div style="display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+           <button type="button" class="btn-sm" onclick="editRfqItem(${idx})" title="Edit RFQ">✏️ Edit</button>
+           <button type="button" class="btn-sm" onclick="printRfqItem(${idx})" title="Print RFQ PDF">🖨️ PDF</button>
+           ${r['Sr no'] ? `<button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.45);color:#f87171;" onclick="deleteExcelRfqItem('${esc(r['Sr no'])}')" title="Delete RFQ">🗑️</button>` : ''}
+         </div>`
       : `
         <div style="display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
           <button type="button" class="btn-sm" onclick="editRfqItem(${idx})" title="Edit RFQ">✏️ Edit</button>
@@ -301,14 +317,15 @@ function printRfqItem(idx) {
 }
 
 async function moveRfqToTracker(id) {
-  if (!confirm('Merge this RFQ into Lead Sheet (Lead Tracker & Lead Register) as NEW?')) return;
+  if (!confirm('Merge this RFQ into Lead Sheet (Lead Tracker & Lead Register) keeping its lead status?')) return;
   const res = await fetch(`${MALGUDI.API}/rfqs/pending/${encodeURIComponent(id)}/accept`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   const data = await res.json();
   if (res.ok && data.success) {
     if (typeof showRfqStatusPopup === 'function') {
+      const st = (data.lead && data.lead['Inquiry Status']) || 'NEW';
       showRfqStatusPopup({
         title: 'Merged to Lead Sheet!',
-        subtitle: `Lead Sr #${data.lead && data.lead.Sr ? data.lead.Sr : ''} created under NEW status in Lead Tracker & Lead Register.`,
+        subtitle: `Lead Sr #${data.lead && data.lead.Sr ? data.lead.Sr : ''} created under ${st} status in Lead Tracker & Lead Register.`,
         company: data.lead && data.lead['Company Name'],
         product: data.lead && data.lead['Product Type'],
         specs: data.lead && data.lead['Capacity / Specs']
@@ -340,6 +357,42 @@ async function deleteRfqItem(id) {
   }
 }
 
+async function deleteExcelRfqItem(srNo) {
+  if (!confirm(`Permanently delete RFQ Sr #${srNo} from RFQ Sheet?`)) return;
+  const res = await fetch(`${MALGUDI.API}/rfq/${encodeURIComponent(srNo)}`, { method: 'DELETE' });
+  if (res.ok) {
+    if (typeof showToast === 'function') showToast({ type: 'info', title: 'RFQ Deleted', message: `Removed Sr #${srNo} from RFQ Sheet.` });
+    loadRfqs();
+  } else {
+    if (typeof showToast === 'function') showToast({ type: 'error', title: 'Delete Failed', message: 'Could not delete RFQ row.' });
+  }
+}
+
+async function bulkUpdateSelectedRfqs() {
+  if (viewMode !== 'inbox') {
+    if (typeof showToast === 'function') showToast({ type: 'warning', title: 'Inbox Only', message: 'Status bulk update applies to Submitted RFQs (Portal & Team).' });
+    return;
+  }
+  const ids = [...selectedIds];
+  const status = document.getElementById('rfqBulkStatusSel')?.value || '';
+  if (!ids.length || !status) {
+    if (typeof showToast === 'function') showToast({ type: 'warning', title: 'Select Rows & Status', message: 'Select RFQ checkboxes and choose a status first.' });
+    return;
+  }
+  const res = await fetch(`${MALGUDI.API}/rfqs/bulk-update`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, status })
+  });
+  const data = await res.json();
+  if (res.ok && data.success) {
+    if (typeof showToast === 'function') showToast({ type: 'success', title: `Updated ${data.updated || ids.length} RFQ(s)`, message: `Status set to ${status}.` });
+    loadRfqs();
+  } else {
+    if (typeof showToast === 'function') showToast({ type: 'error', title: 'Bulk Update Failed', message: data.error || 'Server error' });
+  }
+}
+
 async function bulkDeleteSelectedRfqs() {
   const ids = [...selectedIds];
   if (!ids.length) {
@@ -347,7 +400,8 @@ async function bulkDeleteSelectedRfqs() {
     return;
   }
   if (!confirm(`Permanently delete ${ids.length} selected RFQ(s)?`)) return;
-  const res = await fetch(`${MALGUDI.API}/rfqs/bulk-delete`, {
+  const endpoint = viewMode === 'excel' ? `${MALGUDI.API}/rfq/bulk-delete` : `${MALGUDI.API}/rfqs/bulk-delete`;
+  const res = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ids })

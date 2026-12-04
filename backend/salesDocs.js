@@ -67,12 +67,14 @@ async function parseSalesDocFile(buf, fileName = '', docTypeHint = '') {
   let entity = 'MCE';
   if (/malgudi\s+associates/i.test(text) && !/malgudi\s+cranes/i.test(text)) entity = 'MA';
 
-  const invM = text.match(/(?:Tax\s*Invoice\s*No\.?|Invoice\s*No\.?|Inv\.?\s*No\.?)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\/\-_]{2,35})/i);
-  const poM = text.match(/(?:Purchase\s*Order\s*No\.?|P\.?O\.?\s*No\.?|Order\s*No\.?)\s*[:#\-]?\s*\n?\s*([A-Z0-9][A-Z0-9\/\-_\r\n]{2,40})/i);
-  const cleanPoNo = poM ? poM[1].replace(/[\r\n]+\s*/g, '').trim() : '';
+  const invTallyM = text.match(/(?:Doc\s*No\.?\s*[:\-]?\s*Tax\s*Invoice\s*-\s*|Tax\s*Invoice\s*No\.?|Invoice\s*No\.?(?:\s*e-Way\s*Bill\s*No\.?)?|Inv\.?\s*No\.?)\s*[:#\-]?\s*[\r\n]*\s*([A-Z]{2,5}\d{1,6}\/\d{2}-\d{2}|(?!e-?Way)[A-Z0-9][A-Z0-9\/\-_]{2,35})/i);
+  const invCodeFallback = text.match(/\b((?:MCE|MA|CE)\d{1,6}\/\d{2}-\d{2})\b/i);
+  const poM = text.match(/(?:Buyer[’']?s\s*Order\s*No\.?|Purchase\s*Order\s*No\.?|P\.?O\.?\s*No\.?|Order\s*No\.?|Reference\s*No\.?\s*&\s*Date\.?)\s*[:#\-]?\s*[\r\n]*\s*([A-Z0-9][A-Z0-9\/\-_]{1,35})/i);
+  const cleanPoNo = poM ? poM[1].replace(/(?:Dispatch|Delivery|Dated|dt\.?).*$/i, '').trim() : '';
+  const cleanInvNo = (invCodeFallback ? invCodeFallback[1] : (invTallyM ? invTallyM[1] : '')).trim();
   const docNo = docType === 'PO'
     ? (cleanPoNo || fileName.replace(/\.[^.]+$/, '').slice(0, 35))
-    : (invM ? invM[1].trim() : fileName.replace(/\.[^.]+$/, '').slice(0, 35));
+    : (cleanInvNo || fileName.replace(/\.[^.]+$/, '').slice(0, 35));
   const poRef = cleanPoNo;
 
   const dtM = text.match(/(?:Invoice\s*Date|P\.?\s*O\.?\s*Date|Order\s*Date|Document\s*Date|PO\s*Dt\.?|Dated|Date)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-\.\s](?:\d{1,2}|[A-Za-z]{3,9})[\/\-\.\s,]+\d{2,4})/i);
@@ -109,15 +111,17 @@ async function parseSalesDocFile(buf, fileName = '', docTypeHint = '') {
     return (!isNaN(n) && n > 0) ? Math.round(n) : 0;
   };
 
-  let basicVal = grabMoney(/(?:Total\s*P\.?\s*O\.?\s*Value\s*without\s*Tax(?:\s*in\s*INR)?|Taxable\s*Value|Taxable\s*Amount(?:\s*\(Rs\.?\))?|Sub\s*Total|Basic\s*Value|Total\s*Before\s*Tax)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  let basicVal = grabMoney(/(?:Tot\.?\s*Taxable\s*Amt|Total\s*P\.?\s*O\.?\s*Value\s*without\s*Tax(?:\s*in\s*INR)?|Taxable\s*Value|Taxable\s*Amount(?:\s*\(Rs\.?\))?|Sub\s*Total|Basic\s*Value|Total\s*Before\s*Tax)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if (!basicVal) basicVal = grabMoney(/\bTotal\s+([\d,]+\.\d{2})\s+[\d,]+\.\d{2}\s+[\d,]+\.\d{2}\s+[\d,]+\.\d{2}/i);
   if (!basicVal) basicVal = grabMoney(/\bAMOUNT\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+\.\d{2})/i);
 
-  let grossVal = grabMoney(/(?:Total\s*P\.?\s*O\.?\s*Value\s*with\s*Tax(?:\s*in\s*INR)?|Grand\s*Total|Total\s*Order\s*Value|Invoice\s*Total|Total\s*Amount|Net\s*Payable|Total\s*Value)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  let grossVal = grabMoney(/(?:Total\s*Inv\s*Amt|Total\s*P\.?\s*O\.?\s*Value\s*with\s*Tax(?:\s*in\s*INR)?|Grand\s*Total|Total\s*Order\s*Value|Invoice\s*Total|Total\s*Amount|Net\s*Payable|Total\s*Value)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if (!grossVal) grossVal = grabMoney(/Total\s+\d+(?:\.\d+)?\s+[A-Z'’]+\s+[₹\u012b]?\s*([\d,]+\.\d{2})/i);
 
-  let gstVal = grabMoney(/(?:Total\s*GST|IGST|GST\s*Amount|Tax\s*Amount)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  let gstVal = grabMoney(/(?:Total\s*GST|Total\s*Tax\s*Amount|IGST|GST\s*Amount|Tax\s*Amount)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
   if (!gstVal) {
-    const cgst = grabMoney(/CGST\s*[:\-]?\s*([\d,]+\.\d{2})/i);
-    const sgst = grabMoney(/SGST\s*[:\-]?\s*([\d,]+\.\d{2})/i);
+    const cgst = grabMoney(/CGST(?:\s*Amt)?\s*[:\-]?\s*([\d,]+\.\d{2})/i);
+    const sgst = grabMoney(/SGST(?:\s*Amt)?\s*[:\-]?\s*([\d,]+\.\d{2})/i);
     if (cgst || sgst) gstVal = cgst + sgst;
   }
 
@@ -150,6 +154,42 @@ async function parseSalesDocFile(buf, fileName = '', docTypeHint = '') {
   };
 }
 
+function linkLeadByQuotationNo(quoteRef, salesItem) {
+  const q = String(quoteRef || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!q || !salesItem) return null;
+  const dbPath = path.join(__dirname, 'data', 'lead_tracker_db.json');
+  if (!fs.existsSync(dbPath)) return null;
+  try {
+    const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+    const leads = Array.isArray(db.leads) ? db.leads : [];
+    const lead = leads.find(l => {
+      const lq = String(l['Quotation No'] || '').trim().toUpperCase().replace(/\s+/g, '');
+      return lq && (lq === q || (q.length >= 5 && lq.includes(q)) || (lq.length >= 5 && q.includes(lq)));
+    });
+    if (!lead) return null;
+    salesItem.linkedLeadId = lead.id || `${lead.FY}_${lead.Sr}`;
+    salesItem.linkedLeadSr = lead.Sr;
+    salesItem.linkedLeadFY = lead.FY;
+    if (salesItem.docType === 'PO') {
+      lead['PO Number'] = salesItem.docNo || lead['PO Number'];
+      lead['PO Date'] = salesItem.date || lead['PO Date'];
+      if (salesItem.basicValue) lead['Order Value'] = salesItem.basicValue;
+      lead['Inquiry Status'] = 'WIN';
+      lead.linkedSalesPoId = salesItem.id;
+      if (salesItem.file) {
+        lead['Supply PO File'] = salesItem.file;
+        lead['Supply PO File Name'] = salesItem.fileName || salesItem.file;
+      }
+      lead.updatedAt = new Date().toISOString();
+      db.lastUpdatedAt = new Date().toISOString();
+      fs.writeFileSync(dbPath, JSON.stringify(db, null, 2), 'utf8');
+    }
+    return salesItem.linkedLeadId;
+  } catch {
+    return null;
+  }
+}
+
 function addSalesDoc(payload = {}) {
   const list = loadSalesDocs();
   let savedFileName = '';
@@ -178,6 +218,7 @@ function addSalesDoc(payload = {}) {
     uploadDate: payload.uploadDate || new Date().toISOString().slice(0, 10),
     docNo: String(payload.docNo || '').trim(),
     poRef: String(payload.poRef || '').trim(),
+    quoteRef: String(payload.quoteRef || '').trim(),
     customer: String(payload.customer || '').trim().toUpperCase(),
     product: String(payload.product || 'Crane / Equipment').trim(),
     qty: Number(payload.qty) || 1,
@@ -192,13 +233,35 @@ function addSalesDoc(payload = {}) {
     createdAt: new Date().toISOString()
   };
 
-  // If an INVOICE is uploaded with a PO Ref matching an existing OPEN PO, mark that PO's invoiceStatus = DONE
+  if (item.quoteRef) linkLeadByQuotationNo(item.quoteRef, item);
+
+  // If an INVOICE is uploaded with a PO Ref matching an existing OPEN PO, reconcile full vs partial billing
   if (docType === 'INVOICE' && item.poRef) {
-    const refNorm = item.poRef.toLowerCase();
+    const refNorm = item.poRef.trim().toLowerCase();
+    const allInvs = [...list.filter(x => x.docType === 'INVOICE'), item];
     list.forEach(existing => {
       if (existing.docType === 'PO' && String(existing.docNo || '').trim().toLowerCase() === refNorm) {
-        existing.invoiceStatus = 'DONE';
-        existing.poStatus = 'CLOSED';
+        const matched = allInvs.filter(i => String(i.poRef || '').trim().toLowerCase() === refNorm);
+        const billedB = Math.round(matched.reduce((s, x) => s + (Number(x.basicValue) || 0), 0) * 100) / 100;
+        const billedG = Math.round(matched.reduce((s, x) => s + (Number(x.grossValue) || 0), 0) * 100) / 100;
+        const poB = Number(existing.basicValue) || 0;
+        const poG = Number(existing.grossValue) || 0;
+        const ratio = poB > 0 ? billedB / poB : (poG > 0 ? billedG / poG : 1);
+        existing.billedBasic = billedB;
+        existing.billedGross = billedG;
+        existing.matchedInvCount = matched.length;
+        existing.hasLinkedInvoice = true;
+        if (ratio >= 0.98) {
+          existing.invoiceStatus = 'DONE';
+          existing.poStatus = 'CLOSED';
+          existing.pendingBasic = 0;
+          existing.pendingGross = 0;
+        } else {
+          existing.invoiceStatus = 'PENDING';
+          existing.poStatus = 'PARTIALLY CLOSED';
+          existing.pendingBasic = Math.max(0, Math.round((poB - billedB) * 100) / 100);
+          existing.pendingGross = Math.max(0, Math.round((poG - billedG) * 100) / 100);
+        }
         existing.updatedAt = new Date().toISOString();
       }
     });
@@ -225,7 +288,9 @@ function updateSalesDoc(id, updates = {}) {
     }
   }
   delete clean.dataUrl;
-  list[idx] = { ...list[idx], ...clean, updatedAt: new Date().toISOString() };
+  const updated = { ...list[idx], ...clean, updatedAt: new Date().toISOString() };
+  if (updated.quoteRef) linkLeadByQuotationNo(updated.quoteRef, updated);
+  list[idx] = updated;
   saveSalesDocs(list);
   return list[idx];
 }
@@ -516,9 +581,10 @@ function parseTallySalesRegisterRows(rows) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) continue;
 
     const poRef = (colMap.poRef >= 0 ? r[colMap.poRef] : '') || '';
+    const parseMoneyCell = v => Number(String(v || '0').replace(/,/g, '').replace(/\s*(Dr|Cr)$/i, '').trim()) || 0;
     const qty = Number(String(colMap.qty >= 0 ? r[colMap.qty] : '1').replace(/,/g, '')) || 1;
-    const basicValue = Number(String(colMap.basic >= 0 ? r[colMap.basic] : '0').replace(/,/g, '')) || 0;
-    const grossValue = Number(String(colMap.gross >= 0 ? r[colMap.gross] : '0').replace(/,/g, '')) || 0;
+    const basicValue = colMap.basic >= 0 ? parseMoneyCell(r[colMap.basic]) : 0;
+    const grossValue = colMap.gross >= 0 ? parseMoneyCell(r[colMap.gross]) : 0;
     const gstValue = Math.max(0, Math.round((grossValue - basicValue) * 100) / 100);
 
     const rowEntity = /^MA\d/i.test(docNo) ? 'MA' : (/^MCE\d/i.test(docNo) ? 'MCE' : currentEntity);
@@ -619,8 +685,50 @@ function fmtInrPdf(n) {
   return 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-IN');
 }
 
+function fmtDateLabelPdf(d) {
+  if (!d) return '-';
+  const dt = new Date(String(d).trim());
+  if (isNaN(dt.getTime())) return String(d);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${String(dt.getDate()).padStart(2, '0')}-${months[dt.getMonth()]}-${dt.getFullYear()}`;
+}
+
+function computeTurnoverBridgeMetrics(items = []) {
+  const sumG = arr => arr.reduce((s, x) => s + (Number(x.grossValue) || 0), 0);
+  const sumB = arr => arr.reduce((s, x) => s + (Number(x.basicValue) || 0), 0);
+  const pos = items.filter(x => x.docType === 'PO');
+  const invs = items.filter(x => x.docType === 'INVOICE');
+  const billedB = sumB(invs);
+  const billedG = sumG(invs);
+  const maBilledB = sumB(invs.filter(x => String(x.entity || '').toUpperCase() === 'MA'));
+  const mceBilledB = sumB(invs.filter(x => String(x.entity || '').toUpperCase() === 'MCE'));
+  const openPartialPOs = pos.filter(x => x.poStatus === 'OPEN' || x.poStatus === 'PARTIALLY CLOSED');
+  const statusPOs = pos.filter(x => x.poStatus === 'STATUS UPDATE');
+  const openB = openPartialPOs.reduce((s, x) => s + (x.poStatus === 'PARTIALLY CLOSED' && x.pendingBasic !== undefined ? (Number(x.pendingBasic) || 0) : (Number(x.basicValue) || 0)), 0);
+  const openG = openPartialPOs.reduce((s, x) => s + (x.poStatus === 'PARTIALLY CLOSED' && x.pendingGross !== undefined ? (Number(x.pendingGross) || 0) : (Number(x.grossValue) || 0)), 0);
+  const statusB = sumB(statusPOs);
+  const statusG = sumG(statusPOs);
+  const securedB = billedB + openB + statusB;
+  const securedG = billedG + openG + statusG;
+  const targetB = 500000000;
+  const targetG = 590000000;
+  const sfSecuredB = Math.max(targetB - securedB, 0);
+  const sfBilledB = Math.max(targetB - billedB, 0);
+  const nowDt = new Date();
+  let mosLeft = (2027 - nowDt.getFullYear()) * 12 + (2 - nowDt.getMonth()) + 1;
+  mosLeft = Math.max(1, Math.min(12, mosLeft));
+  return {
+    targetB, targetG, billedB, billedG, maBilledB, mceBilledB,
+    openCount: openPartialPOs.length, openB, openG,
+    statusCount: statusPOs.length, statusB, statusG,
+    securedB, securedG, sfSecuredB, sfBilledB,
+    mosLeft, reqRunRateB: sfBilledB / mosLeft
+  };
+}
+
 function generateSalesDocsReportPdf(opts = {}) {
   const items = filterSalesDocsForReport(opts);
+  const includeSheet = opts.includeSheet === true || opts.includeSheet === '1' || opts.includeSheet === 'true';
   const dt = String(opts.docType || 'ALL').toUpperCase();
   const title = dt === 'PO'
     ? 'Purchase Orders (PO) Executive Report'
@@ -632,6 +740,66 @@ function generateSalesDocsReportPdf(opts = {}) {
   const poClosed = pos.filter(x => x.poStatus === 'CLOSED');
   const sumG = arr => arr.reduce((s, x) => s + (Number(x.grossValue) || 0), 0);
   const sumB = arr => arr.reduce((s, x) => s + (Number(x.basicValue) || 0), 0);
+
+  // Entity, Month & Top Customer insights
+  const byEntity = {};
+  const byCust = {};
+  const byMonth = {};
+  items.forEach(x => {
+    const ent = String(x.entity || 'MCE').toUpperCase();
+    if (!byEntity[ent]) byEntity[ent] = { count: 0, basic: 0, gross: 0, poCount: 0, poGross: 0, invCount: 0, invBasic: 0, invGross: 0 };
+    byEntity[ent].count++;
+    byEntity[ent].basic += Number(x.basicValue) || 0;
+    byEntity[ent].gross += Number(x.grossValue) || 0;
+    if (x.docType === 'PO') { byEntity[ent].poCount++; byEntity[ent].poGross += Number(x.grossValue) || 0; }
+    else { byEntity[ent].invCount++; byEntity[ent].invBasic += Number(x.basicValue) || 0; byEntity[ent].invGross += Number(x.grossValue) || 0; }
+
+    const c = String(x.customer || 'Unknown').trim();
+    if (!byCust[c]) byCust[c] = { count: 0, poCount: 0, poGross: 0, invCount: 0, invGross: 0 };
+    byCust[c].count++;
+    if (x.docType === 'PO') { byCust[c].poCount++; byCust[c].poGross += Number(x.grossValue) || 0; }
+    else { byCust[c].invCount++; byCust[c].invGross += Number(x.grossValue) || 0; }
+
+    const ym = String(x.date || '').slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(ym)) {
+      if (!byMonth[ym]) byMonth[ym] = { count: 0, basic: 0, gross: 0, poCount: 0, poGross: 0, invCount: 0, invBasic: 0, invGross: 0 };
+      byMonth[ym].count++;
+      byMonth[ym].basic += Number(x.basicValue) || 0;
+      byMonth[ym].gross += Number(x.grossValue) || 0;
+      if (x.docType === 'PO') { byMonth[ym].poCount++; byMonth[ym].poGross += Number(x.grossValue) || 0; }
+      else { byMonth[ym].invCount++; byMonth[ym].invBasic += Number(x.basicValue) || 0; byMonth[ym].invGross += Number(x.grossValue) || 0; }
+    }
+  });
+  const byProduct = {};
+  (invs.length ? invs : items).forEach(x => {
+    const p = String(x.product || 'General / Spares').trim().slice(0, 38) || 'General / Spares';
+    if (!byProduct[p]) byProduct[p] = { count: 0, basic: 0, gross: 0 };
+    byProduct[p].count++;
+    byProduct[p].basic += Number(x.basicValue) || 0;
+    byProduct[p].gross += Number(x.grossValue) || 0;
+  });
+  const topProducts = Object.entries(byProduct).sort((a, b) => b[1].gross - a[1].gross).slice(0, 8);
+  const topCusts = Object.entries(byCust)
+    .sort((a, b) => (dt === 'PO' ? (b[1].poGross - a[1].poGross) : (b[1].invGross - a[1].invGross)))
+    .slice(0, 10);
+  const monthRows = Object.entries(byMonth).sort((a, b) => a[0].localeCompare(b[0])).slice(-12);
+  const topOpenPos = pos.filter(x => x.poStatus === 'OPEN' || x.poStatus === 'PARTIALLY CLOSED').sort((a, b) => (Number(b.grossValue) || 0) - (Number(a.grossValue) || 0)).slice(0, 8);
+  const poPartial = pos.filter(x => x.poStatus === 'PARTIALLY CLOSED');
+  const poStatusUpd = pos.filter(x => x.poStatus === 'STATUS UPDATE');
+  const invPendPos = pos.filter(x => x.invoiceStatus === 'PENDING');
+  const invDoneAll = invs;
+  const partialBilledG = poPartial.reduce((s, x) => s + (Number(x.billedGross) || 0), 0);
+  const partialPendG = poPartial.reduce((s, x) => s + (x.pendingGross !== undefined ? Number(x.pendingGross) : Number(x.grossValue) || 0), 0);
+  const peakPoMo = monthRows.slice().sort((a, b) => b[1].poGross - a[1].poGross)[0];
+  const peakInvMo = monthRows.slice().sort((a, b) => b[1].invGross - a[1].invGross)[0];
+  const closureRate = pos.length ? ((poClosed.length / pos.length) * 100).toFixed(1) : '0.0';
+  const avgPoVal = pos.length ? sumG(pos) / pos.length : 0;
+  const avgInvVal = invs.length ? sumB(invs) / invs.length : 0;
+  const fmtMoShort = ym => {
+    const [yr, m] = ym.split('-');
+    const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${names[Number(m) - 1] || m} ${yr.slice(2)}`;
+  };
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 36, bufferPages: true });
@@ -646,7 +814,7 @@ function generateSalesDocsReportPdf(opts = {}) {
 
     doc.roundedRect(left, y, contentW, 54, 6).fill('#0f172a');
     doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(14).text('MALGUDI CRANES & EQUIPMENTS PVT. LTD.', left + 14, y + 10, { lineBreak: false });
-    doc.fillColor('#94a3b8').font('Helvetica').fontSize(9).text(`${title}  •  Generated ${new Date().toISOString().slice(0, 10)}`, left + 14, y + 30, { lineBreak: false });
+    doc.fillColor('#94a3b8').font('Helvetica').fontSize(9).text(`${title} (${includeSheet ? 'Insights + Full Sheet' : 'Insights Summary'})  •  ${new Date().toISOString().slice(0, 10)}`, left + 14, y + 30, { lineBreak: false });
     y += 66;
 
     const cards = dt === 'INVOICE'
@@ -674,42 +842,178 @@ function generateSalesDocsReportPdf(opts = {}) {
     });
     y += 64;
 
-    const colW = [38, 56, 86, 155, 75, 58, 55];
-    const headers = ['Ent', 'Date', 'Doc No', 'Customer', 'Gross (INR)', 'PO St', 'Inv St'];
-    const drawHeader = () => {
+    const br = computeTurnoverBridgeMetrics(items);
+    const fmtCr = n => 'Rs. ' + (n / 1e7).toFixed(2) + ' Cr';
+    doc.roundedRect(left, y, contentW, 56, 5).fillAndStroke('#f1f5f9', '#cbd5e1');
+    doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(8.5)
+      .text(`FY 26-27 TARGET TURNOVER BRIDGE (Target: ${fmtCr(br.targetB)} Excl. GST / ${fmtCr(br.targetG)} Incl. GST)`, left + 10, y + 7, { lineBreak: false });
+    doc.fillColor('#10b981').font('Helvetica-Bold').fontSize(7.5)
+      .text(`Realized Billed: ${fmtCr(br.billedB)} (${((br.billedB/br.targetB)*100).toFixed(1)}%)  |  MA: ${fmtCr(br.maBilledB)}  |  MCE: ${fmtCr(br.mceBilledB)}`, left + 10, y + 21, { lineBreak: false });
+    doc.fillColor('#1d4ed8').font('Helvetica').fontSize(7.5)
+      .text(`Open+Partial Backlog (${br.openCount}): ${fmtCr(br.openB)}  |  Status Update (${br.statusCount}): ${fmtCr(br.statusB)}  |  Total Secured: ${fmtCr(br.securedB)} (${((br.securedB/br.targetB)*100).toFixed(1)}%)`, left + 10, y + 33, { lineBreak: false });
+    doc.fillColor('#dc2626').font('Helvetica-Bold').fontSize(7.5)
+      .text(`Billed Shortfall: ${fmtCr(br.sfBilledB)}  |  Secured Shortfall: ${fmtCr(br.sfSecuredB)}  |  Req. Run-Rate (${br.mosLeft} mos left): ${fmtCr(br.reqRunRateB)}/mo`, left + 10, y + 44, { lineBreak: false });
+    y += 66;
+
+    // Smart PO & Invoice Insights Box
+    doc.roundedRect(left, y, contentW, 40, 5).fillAndStroke('#eff6ff', '#bfdbfe');
+    doc.fillColor('#1e3a8a').font('Helvetica-Bold').fontSize(8)
+      .text(`SMART SALES OVERVIEW INSIGHTS:   PO Closure Rate: ${closureRate}% (${poClosed.length}/${pos.length})   |   Partially Closed POs: ${poPartial.length}`, left + 10, y + 7, { lineBreak: false });
+    doc.fillColor('#334155').font('Helvetica').fontSize(7.4)
+      .text(`Avg PO (Gross): ${fmtInrPdf(avgPoVal)}   |   Avg Invoice (Basic): ${fmtInrPdf(avgInvVal)}   |   Peak PO: ${peakPoMo ? fmtMoShort(peakPoMo[0]) : '-'}   |   Peak Invoice: ${peakInvMo ? fmtMoShort(peakInvMo[0]) : '-'}`, left + 10, y + 22, { lineBreak: false });
+    y += 50;
+
+    const drawSimpleTable = (heading, hdrs, widths, rows) => {
+      if (y + 50 > doc.page.height - 40) { doc.addPage(); y = 36; }
+      doc.fillColor('#1e3a8a').font('Helvetica-Bold').fontSize(9.5).text(heading, left, y, { lineBreak: false });
+      y += 14;
       doc.rect(left, y, contentW, 18).fill('#1e293b');
-      let cx = left + 4;
-      headers.forEach((h, i) => {
-        doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(7.2).text(h, cx, y + 5, { width: colW[i] - 4, lineBreak: false });
-        cx += colW[i];
+      let cx = left + 6;
+      hdrs.forEach((h, i) => {
+        doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(7.5).text(h, cx, y + 5, { width: widths[i] - 6, lineBreak: false });
+        cx += widths[i];
       });
       y += 18;
+      rows.forEach((r, idx) => {
+        if (y + 18 > doc.page.height - 36) { doc.addPage(); y = 36; }
+        if (idx % 2 === 1) doc.rect(left, y, contentW, 16).fill('#f8fafc');
+        let rx = left + 6;
+        r.forEach((v, i) => {
+          doc.fillColor('#0f172a').font('Helvetica').fontSize(7.5).text(String(v), rx, y + 4, { width: widths[i] - 6, lineBreak: false });
+          rx += widths[i];
+        });
+        y += 16;
+      });
+      y += 12;
     };
 
-    drawHeader();
-    items.slice(0, 350).forEach((x, idx) => {
-      if (y + 18 > doc.page.height - 36) {
-        doc.addPage();
-        y = 36;
-        drawHeader();
-      }
-      if (idx % 2 === 1) doc.rect(left, y, contentW, 16).fill('#f8fafc');
-      let cx = left + 4;
-      const row = [
-        x.entity || 'MCE',
-        String(x.date || '').slice(0, 10),
-        String(x.docNo || '').slice(0, 20),
-        String(x.customer || '').slice(0, 34),
-        Math.round(Number(x.grossValue) || 0).toLocaleString('en-IN'),
-        x.poStatus || 'OPEN',
-        x.invoiceStatus || 'PENDING'
-      ];
-      row.forEach((val, i) => {
-        doc.fillColor('#0f172a').font('Helvetica').fontSize(6.8).text(val, cx, y + 4, { width: colW[i] - 4, lineBreak: false });
-        cx += colW[i];
+    drawSimpleTable(
+      '1. ENTITY BREAKDOWN — MCE vs MA (POs & INVOICES)',
+      ['Entity', 'POs', 'PO Gross (INR)', 'Invoices', 'Inv Basic (INR)', 'Inv Gross (INR)'],
+      [65, 45, 105, 55, 125, 128],
+      Object.entries(byEntity).map(([ent, s]) => [ent, s.poCount, fmtInrPdf(s.poGross), s.invCount, fmtInrPdf(s.invBasic), fmtInrPdf(s.invGross)])
+    );
+
+    if (dt !== 'INVOICE') {
+      drawSimpleTable(
+        '2. PO EXECUTION & INVOICE STATUS INSIGHTS',
+        ['Status Category', 'Count', 'Basic Value (INR)', 'Gross / Pending (INR)', 'Remarks'],
+        [115, 45, 115, 125, 123],
+        [
+          ['PO Open', poOpen.length, fmtInrPdf(sumB(poOpen)), fmtInrPdf(sumG(poOpen)), 'Awaiting dispatch / billing'],
+          ['PO Partially Closed', poPartial.length, fmtInrPdf(sumB(poPartial)), fmtInrPdf(partialPendG) + ' Pend', `Billed: ${fmtInrPdf(partialBilledG)}`],
+          ['PO Closed', poClosed.length, fmtInrPdf(sumB(poClosed)), fmtInrPdf(sumG(poClosed)), `${closureRate}% closure rate`],
+          ['PO Status Update', poStatusUpd.length, fmtInrPdf(sumB(poStatusUpd)), fmtInrPdf(sumG(poStatusUpd)), 'In-process / review'],
+          ['Invoice Pending (POs)', invPendPos.length, fmtInrPdf(sumB(invPendPos)), fmtInrPdf(sumG(invPendPos)), 'Open + Partial + Status'],
+          ['Invoice Done (Billed)', invDoneAll.length, fmtInrPdf(sumB(invDoneAll)), fmtInrPdf(sumG(invDoneAll)), 'Realized FY billing']
+        ]
+      );
+    }
+
+    // Separate Month-Wise Bar Charts for PO Received vs Invoices Billed (never combined!)
+    const drawMonthChart = (chartTitle, valFn, barColor) => {
+      if (!monthRows.length) return;
+      if (y + 130 > doc.page.height - 40) { doc.addPage(); y = 36; }
+      doc.fillColor('#1e3a8a').font('Helvetica-Bold').fontSize(9.5).text(chartTitle, left, y, { lineBreak: false });
+      y += 14;
+      const boxH = 104;
+      doc.roundedRect(left, y, contentW, boxH, 5).fillAndStroke('#ffffff', '#cbd5e1');
+      const maxG = Math.max(1, ...monthRows.map(([, m]) => valFn(m)));
+      const chartLeft = left + 12;
+      const baseY = y + boxH - 22;
+      const maxBarH = 58;
+      const slotW = (contentW - 24) / monthRows.length;
+      monthRows.forEach(([ym, m], i) => {
+        const val = valFn(m);
+        const bw = Math.max(12, Math.min(28, slotW * 0.55));
+        const bx = chartLeft + i * slotW + (slotW - bw) / 2;
+        const bh = val > 0 ? Math.max(3, (val / maxG) * maxBarH) : 0;
+        if (bh > 0) doc.rect(bx, baseY - bh, bw, bh).fill(barColor);
+        const lbl = val <= 0 ? '0' : (val >= 1e7 ? `${(val / 1e7).toFixed(1)}Cr` : `${Math.round(val / 1e5)}L`);
+        doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(6.5).text(lbl, chartLeft + i * slotW, baseY - bh - 10, { width: slotW, align: 'center', lineBreak: false });
+        doc.fillColor('#475569').font('Helvetica').fontSize(6.5).text(fmtMoShort(ym), chartLeft + i * slotW, baseY + 4, { width: slotW, align: 'center', lineBreak: false });
       });
-      y += 16;
-    });
+      y += boxH + 12;
+    };
+
+    if (monthRows.length) {
+      if (dt !== 'INVOICE') drawMonthChart('3A. MONTH-WISE POs RECEIVED (PO GROSS INR — SEPARATE)', m => m.poGross, '#f59e0b');
+      if (dt !== 'PO') drawMonthChart('3B. MONTH-WISE INVOICES BILLED (INVOICE GROSS INR — SEPARATE)', m => m.invGross, '#10b981');
+
+      drawSimpleTable(
+        '4. MONTH-WISE PO vs INVOICE BREAKDOWN',
+        ['Month', 'POs', 'PO Gross (INR)', 'Invoices', 'Inv Basic (INR)', 'Inv Gross (INR)'],
+        [65, 45, 105, 55, 125, 128],
+        monthRows.map(([ym, s]) => [fmtMoShort(ym), s.poCount, fmtInrPdf(s.poGross), s.invCount, fmtInrPdf(s.invBasic), fmtInrPdf(s.invGross)])
+      );
+    }
+
+    if (topProducts.length) {
+      drawSimpleTable(
+        '5. PRODUCT CATEGORY MIX (TOP 8 BY VALUE)',
+        ['Product / Category', 'Orders', 'Basic Value (INR)', 'Gross Value (INR)'],
+        [213, 55, 125, 130],
+        topProducts.map(([p, s]) => [p, s.count, fmtInrPdf(s.basic), fmtInrPdf(s.gross)])
+      );
+    }
+
+    drawSimpleTable(
+      '6. TOP 10 CUSTOMERS (PO vs INVOICE — NOT COMBINED)',
+      ['Customer Name', 'POs', 'PO Gross (INR)', 'Invs', 'Invoice Gross (INR)'],
+      [213, 35, 115, 35, 125],
+      topCusts.map(([name, s]) => [name.slice(0, 38), s.poCount, fmtInrPdf(s.poGross), s.invCount, fmtInrPdf(s.invGross)])
+    );
+
+    if (topOpenPos.length && dt !== 'INVOICE') {
+      drawSimpleTable(
+        '7. TOP OPEN / PARTIALLY CLOSED POs (PENDING EXECUTION)',
+        ['PO No', 'Status', 'Customer', 'Pending / Gross (INR)'],
+        [105, 85, 213, 120],
+        topOpenPos.map(x => [String(x.docNo || '').slice(0, 20), x.poStatus || 'OPEN', String(x.customer || '').slice(0, 38), fmtInrPdf(x.poStatus === 'PARTIALLY CLOSED' && x.pendingGross !== undefined ? x.pendingGross : x.grossValue)])
+      );
+    }
+
+    if (includeSheet) {
+      if (y + 60 > doc.page.height - 40) { doc.addPage(); y = 36; }
+      doc.fillColor('#1e3a8a').font('Helvetica-Bold').fontSize(9.5).text('3. DETAILED REGISTER SHEET', left, y, { lineBreak: false });
+      y += 14;
+      const colW = [38, 56, 86, 155, 75, 58, 55];
+      const headers = ['Ent', 'Date', 'Doc No', 'Customer', 'Gross (INR)', 'PO St', 'Inv St'];
+      const drawHeader = () => {
+        doc.rect(left, y, contentW, 18).fill('#1e293b');
+        let cx = left + 4;
+        headers.forEach((h, i) => {
+          doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(7.2).text(h, cx, y + 5, { width: colW[i] - 4, lineBreak: false });
+          cx += colW[i];
+        });
+        y += 18;
+      };
+
+      drawHeader();
+      items.slice(0, 350).forEach((x, idx) => {
+        if (y + 18 > doc.page.height - 36) {
+          doc.addPage();
+          y = 36;
+          drawHeader();
+        }
+        if (idx % 2 === 1) doc.rect(left, y, contentW, 16).fill('#f8fafc');
+        let cx = left + 4;
+        const row = [
+          x.entity || 'MCE',
+          fmtDateLabelPdf(x.date),
+          String(x.docNo || '').slice(0, 20),
+          String(x.customer || '').slice(0, 34),
+          Math.round(Number(x.grossValue) || 0).toLocaleString('en-IN'),
+          x.poStatus || 'OPEN',
+          x.invoiceStatus || 'PENDING'
+        ];
+        row.forEach((val, i) => {
+          doc.fillColor('#0f172a').font('Helvetica').fontSize(6.8).text(val, cx, y + 4, { width: colW[i] - 4, lineBreak: false });
+          cx += colW[i];
+        });
+        y += 16;
+      });
+    }
 
     const range = doc.bufferedPageRange();
     for (let i = range.start; i < range.start + range.count; i++) {
@@ -724,32 +1028,103 @@ function generateSalesDocsReportPdf(opts = {}) {
 
 function renderSalesDocsReportWordHtml(opts = {}) {
   const items = filterSalesDocsForReport(opts);
+  const includeSheet = opts.includeSheet === true || opts.includeSheet === '1' || opts.includeSheet === 'true';
   const dt = String(opts.docType || 'ALL').toUpperCase();
   const title = dt === 'PO'
     ? 'Purchase Orders (PO) Executive Report'
     : (dt === 'INVOICE' ? 'Tax Invoices Executive Report' : 'PO & Invoice Executive Report');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const sumG = arr => arr.reduce((s, x) => s + (Number(x.grossValue) || 0), 0);
+  const sumB = arr => arr.reduce((s, x) => s + (Number(x.basicValue) || 0), 0);
   const pos = items.filter(x => x.docType === 'PO');
   const invs = items.filter(x => x.docType === 'INVOICE');
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title></head>
-  <body style="font-family:Calibri,Arial,sans-serif;color:#0f172a;font-size:10pt;">
-    <h2 style="color:#1e3a8a;margin-bottom:4px;">MALGUDI CRANES &amp; EQUIPMENTS PVT. LTD. — ${esc(title)}</h2>
-    <p style="color:#475569;margin-top:0;">Generated: ${new Date().toISOString().slice(0, 10)} | Records: ${items.length} | POs: ${pos.length} (${fmtInrPdf(sumG(pos))}) | Invoices: ${invs.length} (${fmtInrPdf(sumG(invs))})</p>
+  const byEntity = {};
+  const byCust = {};
+  const byMonth = {};
+  items.forEach(x => {
+    const ent = String(x.entity || 'MCE').toUpperCase();
+    if (!byEntity[ent]) byEntity[ent] = { count: 0, basic: 0, gross: 0 };
+    byEntity[ent].count++;
+    byEntity[ent].basic += Number(x.basicValue) || 0;
+    byEntity[ent].gross += Number(x.grossValue) || 0;
+    const c = String(x.customer || 'Unknown').trim();
+    if (!byCust[c]) byCust[c] = { count: 0, poCount: 0, poGross: 0, invCount: 0, invGross: 0 };
+    byCust[c].count++;
+    if (x.docType === 'PO') { byCust[c].poCount++; byCust[c].poGross += Number(x.grossValue) || 0; }
+    else { byCust[c].invCount++; byCust[c].invGross += Number(x.grossValue) || 0; }
+    const ym = String(x.date || '').slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(ym)) {
+      if (!byMonth[ym]) byMonth[ym] = { count: 0, basic: 0, gross: 0 };
+      byMonth[ym].count++;
+      byMonth[ym].basic += Number(x.basicValue) || 0;
+      byMonth[ym].gross += Number(x.grossValue) || 0;
+    }
+  });
+  const topCusts = Object.entries(byCust).sort((a, b) => b[1].gross - a[1].gross).slice(0, 10);
+  const monthRows = Object.entries(byMonth).sort((a, b) => a[0].localeCompare(b[0])).slice(-10);
+  const maxMoGross = Math.max(1, ...monthRows.map(([, s]) => s.gross));
+  const topOpenPos = pos.filter(x => x.poStatus === 'OPEN').sort((a, b) => (Number(b.grossValue) || 0) - (Number(a.grossValue) || 0)).slice(0, 8);
+  const fmtMoShort = ym => {
+    const [yr, m] = ym.split('-');
+    const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${names[Number(m) - 1] || m} ${yr.slice(2)}`;
+  };
+
+  const sheetHtml = includeSheet ? `
+    <h3 style="color:#1e3a8a;margin-top:18px;">3. Detailed Register Sheet</h3>
     <table border="1" cellspacing="0" cellpadding="4" style="width:100%;border-collapse:collapse;border-color:#cbd5e1;font-size:8.5pt;">
       <tr style="background:#1e293b;color:#ffffff;">
         <th>Type</th><th>Entity</th><th>Date</th><th>Doc No</th><th>Customer</th><th>Product</th><th align="right">Basic</th><th align="right">Gross</th><th>PO Status</th><th>Invoice Status</th>
       </tr>
       ${items.map(x => `
         <tr>
-          <td>${esc(x.docType)}</td><td>${esc(x.entity)}</td><td>${esc(x.date)}</td><td>${esc(x.docNo)}</td>
+          <td>${esc(x.docType)}</td><td>${esc(x.entity)}</td><td>${esc(fmtDateLabelPdf(x.date))}</td><td>${esc(x.docNo)}</td>
           <td>${esc(x.customer)}</td><td>${esc(x.product)}</td>
           <td align="right">${Math.round(Number(x.basicValue) || 0).toLocaleString('en-IN')}</td>
           <td align="right">${Math.round(Number(x.grossValue) || 0).toLocaleString('en-IN')}</td>
           <td>${esc(x.poStatus)}</td><td>${esc(x.invoiceStatus)}</td>
         </tr>`).join('')}
+    </table>` : '';
+
+  const br = computeTurnoverBridgeMetrics(items);
+  const fmtCr = n => 'Rs. ' + (n / 1e7).toFixed(2) + ' Cr';
+
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title></head>
+  <body style="font-family:Calibri,Arial,sans-serif;color:#0f172a;font-size:10pt;">
+    <h2 style="color:#1e3a8a;margin-bottom:4px;">MALGUDI CRANES &amp; EQUIPMENTS PVT. LTD. — ${esc(title)}</h2>
+    <p style="color:#475569;margin-top:0;">Generated: ${new Date().toISOString().slice(0, 10)} | Mode: ${includeSheet ? 'Insights + Full Sheet' : 'Insights Summary Only'} | Records: ${items.length} | POs: ${pos.length} (${fmtInrPdf(sumG(pos))}) | Invoices: ${invs.length} (${fmtInrPdf(sumG(invs))})</p>
+    <h3 style="color:#1e3a8a;">0. FY 26-27 Target Turnover Bridge &amp; Run-Rate (₹50.00 Cr Excl. GST / ₹59.00 Cr Incl. GST)</h3>
+    <table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse;border-color:#cbd5e1;font-size:9pt;margin-bottom:12px;">
+      <tr style="background:#0f172a;color:#ffffff;"><th align="left">Metric</th><th align="right">Basic (Excl. GST)</th><th align="right">Gross (Incl. GST)</th><th align="left">Notes</th></tr>
+      <tr><td><b>Realized Billed Sales</b></td><td align="right">${fmtCr(br.billedB)}</td><td align="right">${fmtCr(br.billedG)}</td><td>${((br.billedB/br.targetB)*100).toFixed(1)}% of ₹50 Cr • MA: ${fmtCr(br.maBilledB)} | MCE: ${fmtCr(br.mceBilledB)}</td></tr>
+      <tr><td><b>Open + Partially Closed PO Backlog</b></td><td align="right">${fmtCr(br.openB)}</td><td align="right">${fmtCr(br.openG)}</td><td>${br.openCount} POs</td></tr>
+      <tr><td><b>Status Update POs</b></td><td align="right">${fmtCr(br.statusB)}</td><td align="right">${fmtCr(br.statusG)}</td><td>${br.statusCount} POs</td></tr>
+      <tr><td><b>Total Secured Pipeline (Billed + Open + Status)</b></td><td align="right">${fmtCr(br.securedB)}</td><td align="right">${fmtCr(br.securedG)}</td><td>${((br.securedB/br.targetB)*100).toFixed(1)}% visible runway</td></tr>
+      <tr><td><b>Shortfall &amp; Required Run-Rate</b></td><td align="right">${fmtCr(br.sfBilledB)} (Billed)</td><td align="right">${fmtCr(br.sfSecuredB)} (Secured)</td><td>${fmtCr(br.reqRunRateB)}/mo across ${br.mosLeft} remaining months</td></tr>
     </table>
+    <h3 style="color:#1e3a8a;">1. Entity Breakdown</h3>
+    <table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;border-color:#cbd5e1;font-size:9pt;">
+      <tr style="background:#1e293b;color:#ffffff;"><th align="left">Entity</th><th align="right">Records</th><th align="right">Basic Value</th><th align="right">Gross Value</th></tr>
+      ${Object.entries(byEntity).map(([ent, s]) => `<tr><td>${esc(ent)}</td><td align="right">${s.count}</td><td align="right">${fmtInrPdf(s.basic)}</td><td align="right">${fmtInrPdf(s.gross)}</td></tr>`).join('')}
+    </table>
+    <h3 style="color:#1e3a8a;margin-top:16px;">2. Month-Wise Value Trend</h3>
+    <table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;border-color:#cbd5e1;font-size:9pt;">
+      <tr style="background:#1e293b;color:#ffffff;"><th align="left">Month</th><th align="right">Docs</th><th align="left" width="40%">Visual Trend</th><th align="right">Basic Value</th><th align="right">Gross Value</th></tr>
+      ${monthRows.map(([ym, s]) => `<tr><td>${esc(fmtMoShort(ym))}</td><td align="right">${s.count}</td><td><div style="background:#e2e8f0;height:10px;width:100%;"><div style="background:#3b82f6;height:10px;width:${Math.round((s.gross / maxMoGross) * 100)}%;"></div></div></td><td align="right">${fmtInrPdf(s.basic)}</td><td align="right">${fmtInrPdf(s.gross)}</td></tr>`).join('')}
+    </table>
+    <h3 style="color:#1e3a8a;margin-top:16px;">3. Top 10 Customers by Value</h3>
+    <table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;border-color:#cbd5e1;font-size:9pt;">
+      <tr style="background:#1e293b;color:#ffffff;"><th align="left">Customer</th><th align="right">Docs</th><th align="right">Gross Value</th></tr>
+      ${topCusts.map(([name, s]) => `<tr><td>${esc(name)}</td><td align="right">${s.count}</td><td align="right">${fmtInrPdf(s.gross)}</td></tr>`).join('')}
+    </table>
+    ${topOpenPos.length && dt !== 'INVOICE' ? `
+    <h3 style="color:#1e3a8a;margin-top:16px;">4. Top Open POs (Pending Execution)</h3>
+    <table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;border-color:#cbd5e1;font-size:9pt;">
+      <tr style="background:#1e293b;color:#ffffff;"><th align="left">PO No</th><th align="left">Date</th><th align="left">Customer</th><th align="right">Gross Value</th></tr>
+      ${topOpenPos.map(x => `<tr><td>${esc(x.docNo)}</td><td>${esc(fmtDateLabelPdf(x.date))}</td><td>${esc(x.customer)}</td><td align="right">${fmtInrPdf(x.grossValue)}</td></tr>`).join('')}
+    </table>` : ''}
+    ${sheetHtml}
   </body></html>`;
 }
 

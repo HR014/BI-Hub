@@ -183,8 +183,8 @@
   const DEFAULT_TARGETS = {
     '2024-2025': { mce: 0, ma: 0, combined: 0 },
     '2025-2026': { mce: 0, ma: 0, combined: 0 },
-    '2026-2027': { mce: 0, ma: 0, combined: 0 },
-    '2027-2028': { mce: 0, ma: 0, combined: 0 }
+    '2026-2027': { mce: 500000000, ma: 500000000, combined: 500000000 },
+    '2027-2028': { mce: 500000000, ma: 500000000, combined: 500000000 }
   };
 
   // State
@@ -192,7 +192,7 @@
   let ACTIVE_DATA = [];
   window.CURRENT_FY = null;
   window.CURRENT_ENTITY = 'combined';
-  window.CURRENT_SALES_ENTITY = 'mce';
+  window.CURRENT_SALES_ENTITY = 'combined';
 
   // Targets data loaded from sheet tab named Targets
   let TARGETS_DATA = {};
@@ -216,6 +216,7 @@
   }
 
   function getTarget(fy, entity) {
+    if (fy === '2026-2027' || fy === '2027-2028') return DEFAULT_TARGETS[fy]?.[entity] || 500000000;
     const v = (TARGETS_DATA[fy] && TARGETS_DATA[fy][entity]) || DEFAULT_TARGETS[fy]?.[entity] || 0;
     return v;
   }
@@ -246,113 +247,52 @@
   }
 
   // ============================================================
-  // LOAD DATA FROM GOOGLE SHEETS (API)
+  // LOAD DATA 100% FROM LOCAL SERVER JSON (/api/sales/docs)
   // ============================================================
   async function loadData(fy = window.CURRENT_FY) {
-    console.log('📥 Loading sales data for FY:', fy);
-    
-    const tabs = SHEET_TAB_MAP[fy];
-    if (!tabs) {
-      console.error(`❌ No sheet tab mapping for FY ${fy}`);
-      return;
-    }
+    console.log('📥 Loading sales data from local server JSON for FY:', fy);
+    ALL_DATA = [];
 
     try {
-      const [mceRes, maRes, targetRes] = await Promise.all([
-        fetch(`https://opensheet.elk.sh/${SHEET_FILE_ID}/${encodeURIComponent(tabs.mce)}`),
-        fetch(`https://opensheet.elk.sh/${SHEET_FILE_ID}/${encodeURIComponent(tabs.ma)}`),
-        fetch(`https://opensheet.elk.sh/${SHEET_FILE_ID}/Targets`).catch(() => null)
-      ]);
-
-      if (!mceRes.ok) throw new Error(`MCE sheet failed: HTTP ${mceRes.status}`);
-      if (!maRes.ok) throw new Error(`MA sheet failed: HTTP ${maRes.status}`);
-
-      const mceData = await mceRes.json();
-      const maData = await maRes.json();
-      const targetData = targetRes ? await targetRes.json() : null;
-
-      if (targetData) loadTargets(targetData);
-
-      const format = (data, entity) =>
-        data.map(row => {
-          const d = parseDate(row.Date);
-          if (!d || isNaN(d)) return null;
-          const year = d.getFullYear();
-          const m = d.getMonth();
-          const fyStr = m >= 3 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
-
-          return {
-            Date: d.toISOString().slice(0,10),
-            Customer: row.Customer,
-            Product: row.Product,
-            QTY: Number(row.QTY) || 0,
-            VoucherNo: row["Voucher Type"] || '-',
-            InvoiceNo: row["Invoice No"],
-            PO: row["Purchase Order No"] || "-",
-            "GSTIN/UIN": row["GSTIN/UIN"],
-
-            Revenue: Number(String(row.Revenue || '').replace(/[^\d.-]/g, '')) || 0,
-            GrossTotal: Number(String(row.GrossTotal || '').replace(/[^\d.-]/g, '')) || 0,
-            TotalGST: (Number(String(row["OUTPUT CGST 9%"] || '').replace(/[^\d.-]/g, '')) || 0) + 
-                     (Number(String(row["OUTPUT SGST 9%"] || '').replace(/[^\d.-]/g, '')) || 0),
-
+      const sdRes = await fetch('/api/sales/docs');
+      const sdJson = await sdRes.json();
+      if (sdJson && Array.isArray(sdJson.items)) {
+        window._allSalesDocs = sdJson.items;
+        const seenInv = new Set();
+        sdJson.items.filter(x => x.docType === 'INVOICE' && x.date).forEach(x => {
+          const invKey = String(x.docNo || '').trim().toUpperCase();
+          if (!invKey || seenInv.has(invKey)) return;
+          const d = new Date(String(x.date).slice(0, 10) + 'T00:00:00Z');
+          if (isNaN(d.getTime())) return;
+          seenInv.add(invKey);
+          const yr = d.getUTCFullYear();
+          const mo = d.getUTCMonth();
+          // Classify Invoice FY by its Invoice Date (running FY), even if against an older PO
+          const fyStr = mo >= 3 ? `${yr}-${yr + 1}` : `${yr - 1}-${yr}`;
+          ALL_DATA.push({
+            Date: d.toISOString().slice(0, 10),
+            Customer: x.customer || 'Customer',
+            Product: x.product || 'Sales Invoice',
+            QTY: Number(x.qty) || 1,
+            VoucherNo: 'Sales',
+            InvoiceNo: x.docNo,
+            PO: x.poRef || '-',
+            Revenue: Number(x.basicValue) || 0,
+            GrossTotal: Number(x.grossValue) || 0,
+            TotalGST: Number(x.gstValue) || 0,
             FY: fyStr,
-            Month: d.toISOString().slice(0,7),
-            MonthName: d.toLocaleString('en-IN',{month:'short',year:'numeric'}),
-            Entity: entity
-          };
-        }).filter(Boolean);
-
-      ALL_DATA = [...format(mceData, 'mce'), ...format(maData, 'ma')];
-
-      // Merge live Invoices from local sales_docs.json (Oct/Nov & website uploads)
-      try {
-        const sdRes = await fetch('/api/sales/docs');
-        const sdJson = await sdRes.json();
-        if (sdJson && Array.isArray(sdJson.items)) {
-          const seenInv = new Set(ALL_DATA.map(r => String(r.InvoiceNo || '').trim().toUpperCase()));
-          sdJson.items.filter(x => x.docType === 'INVOICE' && x.date).forEach(x => {
-            const invKey = String(x.docNo || '').trim().toUpperCase();
-            if (!invKey || seenInv.has(invKey)) return;
-            const d = new Date(String(x.date).slice(0, 10) + 'T00:00:00Z');
-            if (isNaN(d.getTime())) return;
-            seenInv.add(invKey);
-            const yr = d.getUTCFullYear();
-            const mo = d.getUTCMonth();
-            const fyStr = mo >= 3 ? `${yr}-${yr + 1}` : `${yr - 1}-${yr}`;
-            ALL_DATA.push({
-              Date: d.toISOString().slice(0, 10),
-              Customer: x.customer || 'Customer',
-              Product: x.product || 'Sales Invoice',
-              QTY: Number(x.qty) || 1,
-              VoucherNo: 'Sales',
-              InvoiceNo: x.docNo,
-              PO: x.poRef || '-',
-              Revenue: Number(x.basicValue) || 0,
-              GrossTotal: Number(x.grossValue) || 0,
-              TotalGST: Number(x.gstValue) || 0,
-              FY: fyStr,
-              Month: d.toISOString().slice(0, 7),
-              MonthName: d.toLocaleString('en-IN', { month: 'short', year: 'numeric' }),
-              Entity: String(x.entity || 'mce').toLowerCase()
-            });
+            Month: d.toISOString().slice(0, 7),
+            MonthName: d.toLocaleString('en-IN', { month: 'short', year: 'numeric' }),
+            Entity: String(x.entity || 'mce').toLowerCase()
           });
-        }
-      } catch {}
-      
-      if (ALL_DATA.length === 0) {
-        console.warn('⚠️ No data after parsing, using sample data');
-        ALL_DATA = SAMPLE_DATA.map(d => ({...d, TotalGST: d.GrossTotal * 0.12}));
+        });
       }
-
-      console.log(`📈 Final ALL_DATA: ${ALL_DATA.length} records`);
+      console.log(`📈 Final ALL_DATA (Local JSON): ${ALL_DATA.length} records`);
       renderEntityMode();
       rebuildFilterDropdowns();
       updateAll();
-
     } catch (err) {
-      console.error("❌ API ERROR:", err.message);
-      ALL_DATA = SAMPLE_DATA.map(d => ({...d, TotalGST: d.GrossTotal * 0.12}));
+      console.error('❌ Local JSON load error:', err.message);
       renderEntityMode();
       updateAll();
     }
@@ -420,18 +360,55 @@
     setTxt('kpi-avg', avgInvoice ? fmtINR(avgInvoice) : '—');
     setTxt('kpi-avg-exact', fmtINRExact(avgInvoice));
 
+    // Include Open / Status Update PO commitments matching active filters for FY Target & Shortfall (PO + Invoice)
+    const fromF = document.getElementById('filter-from')?.value || '';
+    const toF = document.getElementById('filter-to')?.value || '';
+    const prodF = document.getElementById('filter-product')?.value || '';
+    const custF = document.getElementById('filter-customer')?.value || '';
+    const poF = (document.getElementById('filter-po')?.value || '').toLowerCase().trim();
+    const docsArr = Array.isArray(window._allSalesDocs) ? window._allSalesDocs : [];
+    const fyStartDefault = `${String(window.CURRENT_FY || '2026-2027').split('-')[0]}-04-01`;
+    const isDefaultFyFrom = !fromF || fromF === fyStartDefault;
+    const matchingOpenPOs = docsArr.filter(x => {
+      if (x.docType !== 'PO') return false;
+      if (x.poStatus !== 'OPEN' && x.poStatus !== 'STATUS UPDATE' && x.poStatus !== 'PARTIALLY CLOSED') return false;
+      if (window.CURRENT_ENTITY !== 'combined' && String(x.entity || '').toLowerCase() !== window.CURRENT_ENTITY) return false;
+      const isCarryOverFyPo = x.source === 'PO_LIST_26-27_(4).xlsx' && window.CURRENT_FY === '2026-2027';
+      if (x.date && !isCarryOverFyPo) {
+        const d = new Date(String(x.date).slice(0, 10) + 'T00:00:00Z');
+        if (!isNaN(d.getTime())) {
+          const fyStr = d.getUTCMonth() >= 3 ? `${d.getUTCFullYear()}-${d.getUTCFullYear() + 1}` : `${d.getUTCFullYear() - 1}-${d.getUTCFullYear()}`;
+          if (fyStr !== window.CURRENT_FY) return false;
+        }
+      }
+      if (fromF && x.date && x.date < fromF && !(isDefaultFyFrom && isCarryOverFyPo)) return false;
+      if (toF && x.date && x.date > toF) return false;
+      if (prodF && x.product !== prodF) return false;
+      if (custF && x.customer !== custF) return false;
+      if (poF && !String(x.docNo || '').toLowerCase().includes(poF)) return false;
+      return true;
+    });
+    const openPoBasic = matchingOpenPOs.reduce((s, x) => s + (x.poStatus === 'PARTIALLY CLOSED' && x.pendingBasic !== undefined ? (Number(x.pendingBasic) || 0) : (Number(x.basicValue) || 0)), 0);
+    const openPoGross = matchingOpenPOs.reduce((s, x) => s + (x.poStatus === 'PARTIALLY CLOSED' && x.pendingGross !== undefined ? (Number(x.pendingGross) || 0) : (Number(x.grossValue) || 0)), 0);
+
+    const securedBasic = totalRev + openPoBasic;
+    const securedGross = totalGross + openPoGross;
+
     const combinedRevenue = ALL_DATA.filter(d => d.FY === window.CURRENT_FY).reduce((a,d)=>a + (d.Revenue||0), 0);
-    setTxt('kpi-combined', combinedRevenue ? fmtINR(combinedRevenue) : '—');
-    setTxt('kpi-combined-exact', fmtINRExact(combinedRevenue));
+    setTxt('kpi-combined', securedBasic ? fmtINR(securedBasic) : (combinedRevenue ? fmtINR(combinedRevenue) : '—'));
+    setTxt('kpi-combined-exact', openPoBasic ? `Inv: ${fmtINR(totalRev)} + Open PO: ${fmtINR(openPoBasic)}` : fmtINRExact(combinedRevenue));
 
-    const target = pickTargetForUI();
+    const target = pickTargetForUI() || 500000000;
+    const targetInclGst = Math.round(target * 1.18);
     setTxt('kpi-target', target ? fmtINR(target) : '—');
-    setTxt('kpi-target-exact', target ? `₹ ${target.toLocaleString('en-IN')}` : 'Update Targets tab');
+    setTxt('kpi-target-exact', target ? `Excl. GST • Incl. GST: ${fmtINR(targetInclGst)}` : 'Update Targets tab');
 
+    // Actual Billed Turnover Rate excludes pending-invoice Open POs (Turnover = Billed Invoices / FY Target)
     const gap = target ? Math.max(target - totalRev, 0) : 0;
-    const pct = target ? Math.round((totalRev/target)*100) : 0;
-    setTxt('kpi-gap', target ? fmtINR(gap) : '—');
-    setTxt('kpi-gap-exact', target ? `${pct}% of target` : 'No target');
+    const pct = target ? ((totalRev / target) * 100).toFixed(1) : '0.0';
+    const pctGross = targetInclGst ? ((totalGross / targetInclGst) * 100).toFixed(1) : '0.0';
+    setTxt('kpi-gap', target ? `${pct}%` : '—');
+    setTxt('kpi-gap-exact', target ? `Billed: ${fmtINR(totalRev)} • Shortfall: ${fmtINR(gap)} • Incl. GST: ${pctGross}%` : 'No target');
 
     // pending monthly: only show for combined
     const isCombined = window.CURRENT_ENTITY === 'combined';
@@ -448,6 +425,80 @@
       setTxt('kpi-monthly-pending-value', fmtINR(pending));
       setTxt('kpi-monthly-pending-sub', `${now.toLocaleString('en-IN',{month:'short'})} ${fmtINR(curRev)} / ${fmtINR(monthlyTarget)}`);
     }
+
+    // Populate Executive Target Turnover Bridge & Run-Rate Cards
+    const maBilledBasic = data.filter(d => d.Entity === 'ma').reduce((a, d) => a + (d.Revenue || 0), 0);
+    const mceBilledBasic = data.filter(d => d.Entity === 'mce').reduce((a, d) => a + (d.Revenue || 0), 0);
+    const openOnlyPOs = matchingOpenPOs.filter(x => x.poStatus !== 'STATUS UPDATE');
+    const statusPOs = matchingOpenPOs.filter(x => x.poStatus === 'STATUS UPDATE');
+    const openOnlyB = openOnlyPOs.reduce((s, x) => s + (x.poStatus === 'PARTIALLY CLOSED' && x.pendingBasic !== undefined ? (Number(x.pendingBasic) || 0) : (Number(x.basicValue) || 0)), 0);
+    const openOnlyG = openOnlyPOs.reduce((s, x) => s + (x.poStatus === 'PARTIALLY CLOSED' && x.pendingGross !== undefined ? (Number(x.pendingGross) || 0) : (Number(x.grossValue) || 0)), 0);
+    const statusB = statusPOs.reduce((s, x) => s + (Number(x.basicValue) || 0), 0);
+    const statusG = statusPOs.reduce((s, x) => s + (Number(x.grossValue) || 0), 0);
+
+    const sfSecuredB = Math.max(target - securedBasic, 0);
+    const sfSecuredG = Math.max(targetInclGst - securedGross, 0);
+    const sfExclStatusB = Math.max(target - (totalRev + openOnlyB), 0);
+    const sfBilledB = Math.max(target - totalRev, 0);
+    const sfBilledG = Math.max(targetInclGst - totalGross, 0);
+
+    const fyEndYr = Number(String(window.CURRENT_FY || '2026-2027').split('-')[1]) || 2027;
+    const nowDt = new Date();
+    const curYr = nowDt.getFullYear();
+    const curMo = nowDt.getMonth(); // 0-11 (Mar=2)
+    let mosLeft = (fyEndYr - curYr) * 12 + (2 - curMo) + 1;
+    mosLeft = Math.max(1, Math.min(12, mosLeft));
+    const mosDone = 12 - mosLeft;
+    const reqRunRate = sfBilledB / mosLeft;
+    const reqOrdersMo = avgInvoice > 0 ? (reqRunRate / (avgInvoice / 1.18)) : 0;
+
+    setTxt('brTopBilled', `${fmtINR(totalRev)} Basic / ${fmtINR(totalGross)} Gross`);
+    setTxt('brTopOpenLbl', `OPEN + PARTIAL BACKLOG (${openOnlyPOs.length} POs)`);
+    setTxt('brTopOpen', `${fmtINR(openOnlyB)} Basic / ${fmtINR(openOnlyG)} Gross`);
+    setTxt('brTopSecured', `${fmtINR(securedBasic)} Basic / ${fmtINR(securedGross)} Gross`);
+    setTxt('brTopShortfall', sfSecuredB > 0 ? `${fmtINR(sfSecuredB)} Basic / ${fmtINR(sfSecuredG)} Gross` : 'Target Met (₹0 Gap)');
+
+    setTxt('brCardTarget', fmtINR(target));
+    setTxt('brCardTargetSub', `Excl. GST • Incl. GST: ${fmtINR(targetInclGst)}`);
+    setTxt('brCardMonths', `Elapsed: ${mosDone} Mos • Left: ${mosLeft} Mos`);
+    setTxt('brCardBilled', fmtINR(totalRev));
+    setTxt('brCardBilledPct', `${((totalRev / target) * 100).toFixed(1)}% of ${fmtINR(target)} Target`);
+    setTxt('brCardEntitySplit', `MA: ${fmtINR(maBilledBasic)} | MCE: ${fmtINR(mceBilledBasic)}`);
+    setTxt('brCardSecured', fmtINR(securedBasic));
+    setTxt('brCardSecuredPct', `${((securedBasic / target) * 100).toFixed(1)}% visible runway`);
+    setTxt('brCardSecuredSub', `Open: ${fmtINR(openOnlyB)} | Status: ${fmtINR(statusB)}`);
+    setTxt('brCardShortfall', fmtINR(sfSecuredB));
+    setTxt('brCardShortfallSub', `Basic Gap to ${fmtINR(target)} (w/ Status)`);
+    setTxt('brCardShortfallExcl', `Billed Gap: ${fmtINR(sfBilledB)} | Excl. Status: ${fmtINR(sfExclStatusB)}`);
+    setTxt('brCardRunRate', `${fmtINR(reqRunRate)}/mo`);
+    setTxt('brCardRunRateSub', `Across ${mosLeft} remaining months (Billed Gap)`);
+    setTxt('brCardReqOrders', avgInvoice > 0 ? `Avg Inv: ${fmtINR(avgInvoice)} • ~${reqOrdersMo.toFixed(1)}/mo` : '—');
+
+    setTxt('brBridgeTitle', `${fmtINR(target)} Annual Target Turnover Bridge`);
+    setTxt('brBenchmarkVal', `₹${Math.round(target).toLocaleString('en-IN')} (100.0%)`);
+
+    const pB = Math.min(100, (totalRev / target) * 100);
+    const pO = Math.min(Math.max(0, 100 - pB), (openOnlyB / target) * 100);
+    const pS = Math.min(Math.max(0, 100 - pB - pO), (statusB / target) * 100);
+    const pG = Math.max(0, 100 - pB - pO - pS);
+    const setSeg = (id, w, lbl) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.width = w.toFixed(1) + '%';
+      el.style.display = w > 0.5 ? 'flex' : 'none';
+      el.textContent = w >= 7 ? lbl : '';
+    };
+    setSeg('brSegBilled', pB, `${pB.toFixed(1)}% Billed`);
+    setSeg('brSegOpen', pO, `${pO.toFixed(1)}% Open POs`);
+    setSeg('brSegStatus', pS, `${pS.toFixed(1)}% Status`);
+    setSeg('brSegGap', pG, pG > 0.5 ? `Shortfall: ${pG.toFixed(1)}% (${fmtINR(sfSecuredB)})` : '');
+
+    setTxt('brLegBilled', `${fmtINR(totalRev)} Basic / ${fmtINR(totalGross)} Gross`);
+    setTxt('brLegOpenLbl', `2. Open + Partial POs (${openOnlyPOs.length} POs)`);
+    setTxt('brLegOpen', `${fmtINR(openOnlyB)} Basic / ${fmtINR(openOnlyG)} Gross`);
+    setTxt('brLegStatusLbl', `3. Status Updates (${statusPOs.length} POs)`);
+    setTxt('brLegStatus', `${fmtINR(statusB)} Basic / ${fmtINR(statusG)} Gross`);
+    setTxt('brLegGap', `${fmtINR(sfBilledB)} Basic / ${fmtINR(sfBilledG)} Gross`);
   }
 
   function updateMonthly(data) {
@@ -650,10 +701,12 @@
     const activeEntity = window.CURRENT_ENTITY;
     const showCombined = activeEntity === 'combined';
 
-    // Toggle visibility of combined-specific KPI cards
-    ['kpi-combined-card', 'kpi-target-card', 'kpi-gap-card'].forEach(id => {
+    // Toggle visibility of combined-specific KPI card; keep Target & Turnover Rate visible always
+    const combCard = document.getElementById('kpi-combined-card');
+    if (combCard) combCard.style.display = showCombined ? 'block' : 'none';
+    ['kpi-target-card', 'kpi-gap-card'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.style.display = showCombined ? 'block' : 'none';
+      if (el) el.style.display = 'block';
     });
 
     const sect = document.getElementById('combined-dashboard-section');
@@ -728,6 +781,7 @@
     updateGSTPie(ACTIVE_DATA);
     updateTxnTable(ACTIVE_DATA);
     renderEntityMode();
+    if (typeof window.renderSalesDocs === 'function') window.renderSalesDocs();
   }
   window.updateAll = updateAll; // Expose for nav.js
 
@@ -758,6 +812,7 @@
     if (cSel) cSel.value = '';
     const po = document.getElementById('filter-po');
     if (po) po.value = '';
+    ['sdSearch', 'sdPoSt', 'sdInvSt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     updateAll();
   };
 
@@ -777,10 +832,12 @@
     if (toEl) toEl.value = r.to;
 
     // default entity
-    window.CURRENT_ENTITY = window.CURRENT_SALES_ENTITY === 'combined' ? 'combined' : window.CURRENT_SALES_ENTITY;
+    window.CURRENT_ENTITY = window.CURRENT_SALES_ENTITY || 'combined';
 
-    // Update Hub Sync Status
-    if (typeof updateSyncStatus === 'function') updateSyncStatus('gsheets');
+    // Update Hub Sync Status (100% Local Server JSON)
+    if (typeof updateSyncStatus === 'function') updateSyncStatus('local');
+    const syncLbl = document.getElementById('sync-label') || document.querySelector('.sync-badge-txt');
+    if (syncLbl) syncLbl.textContent = 'Local Server JSON';
 
     updateAll();
 

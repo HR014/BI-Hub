@@ -22,16 +22,59 @@
       transition: filter 0.3s ease;
     }
     .sales-ent-row{display:flex;gap:5px;}
+    .sales-ent-btn.active { background: var(--blue) !important; color: #fff !important; border-color: var(--blue) !important; font-weight: 800; box-shadow: 0 2px 8px rgba(59,130,246,0.35); }
+    #sdQuickPills .sd-pill.active { background: var(--blue) !important; color: #fff !important; border-color: var(--blue) !important; font-weight: 700; }
     .filter-bar .btn-sm.blue[onclick="exportPDF()"]{display:none;}
-    #salesPoInvSection table th, #salesPoInvSection table td { padding: 7px 8px; font-size: .76rem; vertical-align: middle; }
-    #salesPoInvSection .inline-status-sel { padding: 3px 6px; font-size: .72rem; }
+    #salesPoInvSection table { width: 100%; table-layout: auto; border-collapse: collapse; }
+    #salesPoInvSection table th, #salesPoInvSection table td { padding: 6px 7px; font-size: .75rem; vertical-align: middle; }
+    #salesPoInvSection th[data-col="type"], #salesPoInvSection td[data-col="type"],
+    #salesPoInvSection th[data-col="entity"], #salesPoInvSection td[data-col="entity"],
+    #salesPoInvSection th[data-col="date"], #salesPoInvSection td[data-col="date"],
+    #salesPoInvSection th[data-col="basic"], #salesPoInvSection td[data-col="basic"],
+    #salesPoInvSection th[data-col="gross"], #salesPoInvSection td[data-col="gross"],
+    #salesPoInvSection th[data-col="poSt"], #salesPoInvSection td[data-col="poSt"],
+    #salesPoInvSection th[data-col="invSt"], #salesPoInvSection td[data-col="invSt"] { width: 122px !important; max-width: 132px !important; white-space: normal !important; }
+    #salesPoInvSection th[data-col="actions"], #salesPoInvSection td[data-col="actions"] { width: 1% !important; white-space: nowrap !important; }
+    #salesPoInvSection th[data-col="docNo"], #salesPoInvSection td[data-col="docNo"] { width: 14%; min-width: 125px; max-width: 175px; }
+    #salesPoInvSection th[data-col="customer"], #salesPoInvSection td[data-col="customer"] { width: 20%; min-width: 165px; }
+    #salesPoInvSection th[data-col="product"], #salesPoInvSection td[data-col="product"] { width: 32%; min-width: 220px; }
+    #salesPoInvSection .inline-status-sel { width: auto !important; min-width: 90px; max-width: 122px; padding: 3px 6px; font-size: .71rem; }
     .sd-col-menu { display:none; position:absolute; right:0; top:110%; z-index:40; background:var(--s1); border:1px solid var(--bdr); border-radius:8px; padding:10px 12px; min-width:175px; box-shadow:0 8px 24px rgba(0,0,0,0.22); }
     .sd-col-menu.open { display:block; }
     .sd-col-menu label { display:flex; align-items:center; gap:7px; font-size:.75rem; padding:3px 0; cursor:pointer; color:var(--txt); }
+    .sd-th-wrap { display:inline-flex; align-items:center; gap:4px; }
+    .sd-th-sort { cursor:pointer; user-select:none; display:inline-flex; align-items:center; gap:3px; }
+    .sd-th-sort:hover { color:var(--blue); }
+    .sd-th-filter-btn { background:transparent; border:1px solid var(--bdr); color:var(--txt3); border-radius:4px; padding:0 4px; font-size:.66rem; line-height:1.35; cursor:pointer; }
+    .sd-th-filter-btn:hover { border-color:var(--blue); color:var(--blue); }
+    .sd-th-filter-btn.active { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:700; }
+    .sd-col-filter-pop { display:none; position:fixed; z-index:9990; width:245px; background:var(--s1); border:1px solid var(--bdr); border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,0.28); padding:10px; color:var(--txt); }
+    .sd-col-filter-pop.open { display:block; }
+    #salesOverviewTab .kpi-grid { display:grid !important; grid-template-columns:repeat(4, minmax(0, 1fr)) !important; gap:12px !important; }
+    #salesOverviewTab .kpi-card { min-width:0; border-radius:12px; box-shadow:0 2px 8px rgba(15,23,42,0.05); }
+    .ov-live-strip { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; margin-bottom:16px; }
+    .ov-live-card { cursor:pointer; background:var(--s1); border:1px solid var(--bdr); border-top:3px solid var(--lc, var(--bdr)); border-radius:10px; padding:11px 14px; transition:transform .15s ease, box-shadow .15s ease; }
+    .ov-live-card:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(15,23,42,0.12); }
+    @media (max-width: 1100px) {
+      #salesOverviewTab .kpi-grid { grid-template-columns:repeat(2, minmax(0, 1fr)) !important; }
+      .ov-live-strip { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      #salesOverviewTab .kpi-grid { grid-template-columns:1fr !important; }
+      .ov-live-strip { grid-template-columns:1fr; }
+    }
+    @media print {
+      .sidebar, .mg-sidebar, #mgSidebar, .header, .filter-bar, #sdDropZone, #sdQuickPills, .btn-sm, .btn-rst, button, #amtToggle, label[for="amtToggle"] { display:none !important; }
+      body, html { background:#fff !important; color:#0f172a !important; margin:0 !important; padding:0 !important; }
+      .main, #salesReport { margin:0 !important; padding:8px !important; width:100% !important; max-width:100% !important; }
+      .kpi-card, .ov-live-card, .card, .tbl-card { break-inside:avoid; box-shadow:none !important; border:1px solid #cbd5e1 !important; background:#fff !important; color:#0f172a !important; }
+      .tbl-wrap { max-height:none !important; overflow:visible !important; }
+    }
   </style>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('mg_theme') || 'dark');</script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body onload="initSalesHub()">
   <header class="header">
@@ -60,21 +103,18 @@
       <div class="fg">
         <label>Entity</label>
         <div class="sales-ent-row">
-          <button class="btn-sm active sales-ent-btn" data-ent="mce" onclick="switchSalesEntity('mce')">MCE</button>
+          <button class="btn-sm sales-ent-btn" data-ent="mce" onclick="switchSalesEntity('mce')">MCE</button>
           <button class="btn-sm sales-ent-btn" data-ent="ma" onclick="switchSalesEntity('ma')">MA</button>
-          <button class="btn-sm sales-ent-btn" data-ent="combined" onclick="switchSalesEntity('combined')">Combined</button>
+          <button class="btn-sm active sales-ent-btn" data-ent="combined" onclick="switchSalesEntity('combined')">Combined</button>
         </div>
       </div>
       <div class="fg"><label>From</label><input type="date" id="filter-from"></div>
       <div class="fg"><label>To</label><input type="date" id="filter-to"></div>
       <div class="fg"><label>FY</label><select id="filter-fy" onchange="switchFY(this.value)"></select></div>
       <div class="fg"><label>Product</label><select id="filter-product"><option value="">All Products</option></select></div>
-      <div class="fg"><label>PO Search</label><input type="text" id="filter-po" placeholder="Search PO No..."></div>
+      <div class="fg"><label>PO Search</label><input type="search" id="filter-po" name="sales_po_search" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" placeholder="Search PO No..."></div>
       <div class="fg"><label>Customer</label><select id="filter-customer"><option value="">All Customers</option></select></div>
       <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
-      <button type="button" class="btn-sm" onclick="openSalesDocModal('PO')" style="border-color:rgba(245,158,11,0.5);color:#fbbf24;font-weight:700;">📑 Upload PO</button>
-      <button type="button" class="btn-sm" onclick="openSalesDocModal('INVOICE')" style="border-color:rgba(16,185,129,0.5);color:#34d399;font-weight:700;">🧾 Upload Invoice</button>
-      <button type="button" class="btn-sm" onclick="openBulkInvModal()" style="border-color:rgba(56,189,248,0.5);color:#38bdf8;font-weight:700;">📥 Bulk Invoices</button>
       <button class="btn-sm blue" onclick="exportPDF()" style="margin-left:auto">📊 Export PDF</button>
     </div>
 
@@ -85,23 +125,29 @@
         <button type="button" id="tabBtnPo" class="btn-sm" onclick="switchSalesTab('po')" style="padding:7px 14px;font-weight:700;border-color:rgba(245,158,11,0.45);">📑 PO <span id="tabPoCountBadge" style="background:rgba(245,158,11,0.2);color:#fbbf24;padding:1px 7px;border-radius:10px;font-size:.72rem;margin-left:4px;">...</span></button>
         <button type="button" id="tabBtnInv" class="btn-sm" onclick="switchSalesTab('invoice')" style="padding:7px 14px;font-weight:700;border-color:rgba(16,185,129,0.45);">🧾 Invoice <span id="tabInvCountBadge" style="background:rgba(16,185,129,0.2);color:#34d399;padding:1px 7px;border-radius:10px;font-size:.72rem;margin-left:4px;">...</span></button>
       </div>
-      <label style="display:flex; align-items:center; gap:8px; font-size:0.75rem; color:var(--txt2); cursor:pointer; background:var(--s1); padding:6px 12px; border-radius:6px; border:1px solid var(--bdr);">
-        <input type="checkbox" id="amtToggle" onchange="toggleSalesPrivacy(this.checked)"> Privacy Mode (Hide Amounts)
-      </label>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="btn-sm" onclick="openSalesDocModal('PO')" style="border-color:rgba(245,158,11,0.5);color:#fbbf24;font-weight:700;">📑 Upload PO</button>
+        <button type="button" class="btn-sm" onclick="openSalesDocModal('INVOICE')" style="border-color:rgba(16,185,129,0.5);color:#34d399;font-weight:700;">🧾 Upload Invoice</button>
+        <button type="button" class="btn-sm" onclick="openBulkInvModal()" style="border-color:rgba(56,189,248,0.5);color:#38bdf8;font-weight:700;">📥 Bulk Invoices</button>
+        <button type="button" class="btn-sm" onclick="openSdReportModal()" style="border-color:rgba(99,102,241,0.5);color:#818cf8;font-weight:700;">📊 Generate Report</button>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.75rem; color:var(--txt2); cursor:pointer; background:var(--s1); padding:6px 12px; border-radius:6px; border:1px solid var(--bdr);">
+          <input type="checkbox" id="amtToggle" onchange="toggleSalesPrivacy(this.checked)"> Privacy Mode (Hide Amounts)
+        </label>
+      </div>
     </div>
 
     <div id="salesOverviewTab">
     <!-- LIVE PO & INVOICE SUMMARY STRIP -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;padding:10px 12px;background:var(--s1);border:1px solid var(--bdr);border-radius:10px;">
-      <div style="cursor:pointer;" onclick="switchSalesTab('po')"><div style="font-size:.68rem;color:var(--txt3);font-weight:700;">📑 TOTAL POs (LIVE)</div><div style="font-size:1.05rem;font-weight:800;" id="ovPoTotal">—</div><div style="font-size:.72rem;color:var(--txt2);" id="ovPoVal">—</div></div>
-      <div style="cursor:pointer;" onclick="switchSalesTab('po')"><div style="font-size:.68rem;color:#fbbf24;font-weight:700;">⏳ PO OPEN</div><div style="font-size:1.05rem;font-weight:800;color:#fbbf24;" id="ovPoOpen">—</div><div style="font-size:.72rem;color:var(--txt2);" id="ovPoOpenVal">—</div></div>
-      <div style="cursor:pointer;" onclick="switchSalesTab('po')"><div style="font-size:.68rem;color:#34d399;font-weight:700;">✅ PO CLOSED</div><div style="font-size:1.05rem;font-weight:800;color:#34d399;" id="ovPoClosed">—</div><div style="font-size:.72rem;color:var(--txt2);" id="ovPoClosedVal">—</div></div>
-      <div style="cursor:pointer;" onclick="switchSalesTab('invoice')"><div style="font-size:.68rem;color:#60a5fa;font-weight:700;">🧾 TOTAL INVOICES</div><div style="font-size:1.05rem;font-weight:800;color:#60a5fa;" id="ovInvTotal">—</div><div style="font-size:.72rem;color:var(--txt2);" id="ovInvVal">—</div></div>
-      <div style="cursor:pointer;" onclick="switchSalesTab('po')"><div style="font-size:.68rem;color:#f87171;font-weight:700;">⚠️ INVOICE PENDING</div><div style="font-size:1.05rem;font-weight:800;color:#f87171;" id="ovInvPend">—</div><div style="font-size:.72rem;color:var(--txt2);" id="ovInvPendVal">—</div></div>
+    <div class="ov-live-strip">
+      <div class="ov-live-card" style="--lc:#64748b;" onclick="switchSalesTab('po')" title="View all POs"><div style="font-size:.69rem;color:var(--txt3);font-weight:700;letter-spacing:.3px;">📑 TOTAL POs (LIVE)</div><div style="font-size:1.2rem;font-weight:800;margin:2px 0;" id="ovPoTotal">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovPoVal">—</div></div>
+      <div class="ov-live-card" style="--lc:#f59e0b;" onclick="switchSalesTab('po');if(typeof applySdQuickPill==='function')applySdQuickPill('open');" title="Filter Open POs"><div style="font-size:.69rem;color:#fbbf24;font-weight:700;letter-spacing:.3px;">⏳ PO OPEN</div><div style="font-size:1.2rem;font-weight:800;color:#fbbf24;margin:2px 0;" id="ovPoOpen">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovPoOpenVal">—</div></div>
+      <div class="ov-live-card" style="--lc:#10b981;" onclick="switchSalesTab('po');if(typeof applySdQuickPill==='function')applySdQuickPill('closed');" title="Filter Closed POs"><div style="font-size:.69rem;color:#34d399;font-weight:700;letter-spacing:.3px;">✅ PO CLOSED</div><div style="font-size:1.2rem;font-weight:800;color:#34d399;margin:2px 0;" id="ovPoClosed">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovPoClosedVal">—</div></div>
+      <div class="ov-live-card" style="--lc:#3b82f6;" onclick="switchSalesTab('invoice')" title="View all Invoices"><div style="font-size:.69rem;color:#60a5fa;font-weight:700;letter-spacing:.3px;">🧾 TOTAL INVOICES</div><div style="font-size:1.2rem;font-weight:800;color:#60a5fa;margin:2px 0;" id="ovInvTotal">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovInvVal">—</div></div>
+      <div class="ov-live-card" style="--lc:#ef4444;" onclick="switchSalesTab('po');if(typeof applySdQuickPill==='function')applySdQuickPill('inv_pend');" title="Filter Invoice Pending POs"><div style="font-size:.69rem;color:#f87171;font-weight:700;letter-spacing:.3px;">⚠️ INVOICE PENDING</div><div style="font-size:1.2rem;font-weight:800;color:#f87171;margin:2px 0;" id="ovInvPend">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovInvPendVal">—</div></div>
     </div>
 
-    <!-- KPI GRID -->
-    <div class="kpi-grid">
+    <!-- KPI GRID (hidden in favor of Executive Turnover Bridge below to avoid duplicates) -->
+    <div class="kpi-grid" style="display:none !important;">
       <div class="kpi-card" style="--kc:var(--blue)">
         <div class="kpi-ico">💰</div>
         <div class="kpi-meta"><span class="kpi-lbl">Basic Value (Excl. GST)</span></div>
@@ -132,17 +178,17 @@
         <div class="kpi-val" id="kpi-combined">—</div>
         <div class="kpi-sub" id="kpi-combined-exact">MCE + MA this FY</div>
       </div>
-      <div class="kpi-card span2" id="kpi-target-card" style="--kc:var(--amber); display:none;">
+      <div class="kpi-card" id="kpi-target-card" style="--kc:var(--amber); display:none;">
         <div class="kpi-ico">🎯</div>
         <div class="kpi-meta"><span class="kpi-lbl">FY Target</span></div>
         <div class="kpi-val" id="kpi-target">—</div>
         <div class="kpi-sub" id="kpi-target-exact">Set target in Excel</div>
       </div>
       <div class="kpi-card" id="kpi-gap-card" style="--kc:var(--red)">
-        <div class="kpi-ico">⚠️</div>
-        <div class="kpi-meta"><span class="kpi-lbl">Shortfall</span></div>
+        <div class="kpi-ico">📈</div>
+        <div class="kpi-meta"><span class="kpi-lbl">Turnover Rate</span></div>
         <div class="kpi-val" id="kpi-gap">—</div>
-        <div class="kpi-sub" id="kpi-gap-exact">Gap vs target</div>
+        <div class="kpi-sub" id="kpi-gap-exact">vs ₹50 Cr target</div>
       </div>
       <div class="kpi-card" id="kpi-monthly-pending" style="--kc:var(--rose); display:none">
         <div class="kpi-ico">⏳</div>
@@ -152,7 +198,113 @@
       </div>
     </div>
 
+    <!-- EXECUTIVE TARGET TURNOVER BRIDGE & RUN-RATE INSIGHTS -->
+    <div class="card" id="execTurnoverBridgeCard" style="margin-bottom:16px;padding:14px 16px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px;">
+        <div style="background:var(--s2);border:1px solid var(--bdr);border-left:3px solid #10b981;border-radius:8px;padding:8px 12px;">
+          <div style="font-size:.66rem;font-weight:700;color:var(--txt3);">TOTAL REALIZED BILLED</div>
+          <div style="font-size:.82rem;font-weight:800;color:#10b981;margin-top:2px;" id="brTopBilled">—</div>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);border-left:3px solid #3b82f6;border-radius:8px;padding:8px 12px;">
+          <div style="font-size:.66rem;font-weight:700;color:var(--txt3);" id="brTopOpenLbl">OPEN ORDERS BACKLOG</div>
+          <div style="font-size:.82rem;font-weight:800;color:#60a5fa;margin-top:2px;" id="brTopOpen">—</div>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);border-left:3px solid #8b5cf6;border-radius:8px;padding:8px 12px;">
+          <div style="font-size:.66rem;font-weight:700;color:var(--txt3);">TOTAL SECURED PIPELINE</div>
+          <div style="font-size:.82rem;font-weight:800;color:#a78bfa;margin-top:2px;" id="brTopSecured">—</div>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);border-left:3px solid #ef4444;border-radius:8px;padding:8px 12px;">
+          <div style="font-size:.66rem;font-weight:700;color:var(--txt3);">TARGET SHORTFALL (W/ STATUS)</div>
+          <div style="font-size:.82rem;font-weight:800;color:#f87171;margin-top:2px;" id="brTopShortfall">—</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px;">
+        <div style="background:var(--s2);border:1px solid var(--bdr);border-top:3px solid #6366f1;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:.68rem;font-weight:700;color:var(--txt3);">🎯 FY TARGET</div>
+          <div style="font-size:1.25rem;font-weight:800;margin:3px 0;" id="brCardTarget">₹50.00 Cr</div>
+          <div style="font-size:.7rem;color:var(--txt2);" id="brCardTargetSub">Turnover Target (Excl. GST)</div>
+          <div style="font-size:.69rem;color:var(--txt3);margin-top:4px;" id="brCardMonths">—</div>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);border-top:3px solid #10b981;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:.68rem;font-weight:700;color:var(--txt3);">✅ REALIZED BILLED</div>
+          <div style="font-size:1.25rem;font-weight:800;color:#10b981;margin:3px 0;" id="brCardBilled">—</div>
+          <div style="font-size:.7rem;color:#34d399;font-weight:700;" id="brCardBilledPct">—</div>
+          <div style="font-size:.69rem;color:var(--txt3);margin-top:4px;" id="brCardEntitySplit">—</div>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);border-top:3px solid #3b82f6;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:.68rem;font-weight:700;color:var(--txt3);">📦 SECURED PIPELINE</div>
+          <div style="font-size:1.25rem;font-weight:800;color:#60a5fa;margin:3px 0;" id="brCardSecured">—</div>
+          <div style="font-size:.7rem;color:#60a5fa;font-weight:700;" id="brCardSecuredPct">—</div>
+          <div style="font-size:.69rem;color:var(--txt3);margin-top:4px;" id="brCardSecuredSub">—</div>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);border-top:3px solid #ef4444;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:.68rem;font-weight:700;color:var(--txt3);">⚠️ TARGET SHORTFALL</div>
+          <div style="font-size:1.25rem;font-weight:800;color:#f87171;margin:3px 0;" id="brCardShortfall">—</div>
+          <div style="font-size:.7rem;color:#f87171;font-weight:700;" id="brCardShortfallSub">—</div>
+          <div style="font-size:.69rem;color:var(--txt3);margin-top:4px;" id="brCardShortfallExcl">—</div>
+        </div>
+        <div style="background:var(--s2);border:1px solid var(--bdr);border-top:3px solid #f59e0b;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:.68rem;font-weight:700;color:var(--txt3);">📈 REQ. RUN-RATE (REM. MOS)</div>
+          <div style="font-size:1.25rem;font-weight:800;color:#fbbf24;margin:3px 0;" id="brCardRunRate">—</div>
+          <div style="font-size:.7rem;color:#fbbf24;font-weight:700;" id="brCardRunRateSub">—</div>
+          <div style="font-size:.69rem;color:var(--txt3);margin-top:4px;" id="brCardReqOrders">—</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <div>
+          <span style="font-size:.9rem;font-weight:800;" id="brBridgeTitle">₹50.00 Crore Annual Target Turnover Bridge</span>
+          <span style="font-size:.7rem;font-weight:700;background:rgba(99,102,241,0.16);color:#818cf8;padding:2px 8px;border-radius:99px;margin-left:6px;">FY Progress Runway</span>
+          <div style="font-size:.72rem;color:var(--txt3);margin-top:2px;">Decomposition of Realized Sales, Active Open/Partial PO Pipeline, Status Update Orders, and Shortfall against FY Target.</div>
+        </div>
+        <div style="font-size:.74rem;color:var(--txt2);background:var(--s2);border:1px solid var(--bdr);padding:4px 10px;border-radius:8px;">Target Benchmark: <strong id="brBenchmarkVal">₹50,00,00,000 (100.0%)</strong></div>
+      </div>
+
+      <div style="display:flex;height:24px;border-radius:8px;overflow:hidden;background:var(--s2);border:1px solid var(--bdr);margin-bottom:10px;font-size:.68rem;font-weight:800;color:#fff;">
+        <div id="brSegBilled" style="background:#10b981;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;padding:0 6px;transition:width .3s;"></div>
+        <div id="brSegOpen" style="background:#0284c7;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;padding:0 6px;transition:width .3s;"></div>
+        <div id="brSegStatus" style="background:#f59e0b;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;padding:0 6px;transition:width .3s;"></div>
+        <div id="brSegGap" style="background:rgba(239,68,68,0.16);color:#ef4444;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;padding:0 6px;flex:1;"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;font-size:.73rem;">
+        <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);border-radius:8px;padding:7px 10px;">
+          <div style="font-weight:700;color:#10b981;">1. Total Billed Sales</div>
+          <div style="font-weight:800;margin-top:2px;" id="brLegBilled">—</div>
+        </div>
+        <div style="background:rgba(2,132,199,0.08);border:1px solid rgba(2,132,199,0.28);border-radius:8px;padding:7px 10px;">
+          <div style="font-weight:700;color:#38bdf8;" id="brLegOpenLbl">2. Open + Partial PO Pipeline</div>
+          <div style="font-weight:800;margin-top:2px;" id="brLegOpen">—</div>
+        </div>
+        <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.28);border-radius:8px;padding:7px 10px;">
+          <div style="font-weight:700;color:#fbbf24;" id="brLegStatusLbl">3. Status Updates</div>
+          <div style="font-weight:800;margin-top:2px;" id="brLegStatus">—</div>
+        </div>
+        <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.28);border-radius:8px;padding:7px 10px;">
+          <div style="font-weight:700;color:#f87171;">4. Target Gap (Billed vs Target)</div>
+          <div style="font-weight:800;margin-top:2px;" id="brLegGap">—</div>
+        </div>
+      </div>
+    </div>
+
     <!-- CHARTS -->
+    <div class="sec-title">Live PO &amp; Invoice Monthly Insights</div>
+    <div class="row row-3" style="margin-bottom:14px;">
+      <div class="card" style="grid-column: span 1;">
+        <div class="card-hdr"><div class="card-title">📅 Month-Wise PO vs Invoice (₹)</div></div>
+        <div class="chart-box h220"><canvas id="chartPoInvMonthly"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">🎯 PO Execution Status Split</div></div>
+        <div class="chart-box h220"><canvas id="chartPoExecSplit"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">🧠 Smart PO &amp; Invoice Insights</div></div>
+        <div id="poInvInsightsBody" style="padding:12px 15px; font-size:0.8rem; display:flex; flex-direction:column; gap:7px; max-height:225px; overflow-y:auto;">Loading insights...</div>
+      </div>
+    </div>
+
     <div id="combined-dashboard-section" style="display:none">
       <div class="sec-title">Entity Comparison</div>
       <div class="row row-3">
@@ -197,7 +349,7 @@
     <div class="sec-title">Sales Register</div>
     <div class="tbl-card">
       <div class="tbl-top">
-        <input type="text" id="txn-search" class="tbl-search" placeholder="Search Invoice, PO or Customer...">
+        <input type="search" id="txn-search" name="sales_register_search" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" class="tbl-search" placeholder="Search Invoice, PO or Customer...">
         <div class="refresh-bar">Showing <span id="txn-search-count">0</span> / <span id="txn-count">0</span></div>
       </div>
       <div class="tbl-wrap" style="max-height:640px;overflow-y:auto;">
@@ -244,46 +396,61 @@
           <select id="sdPoSt" onchange="renderSalesDocs()" style="padding:5px 8px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;">
             <option value="">PO: All</option>
             <option value="OPEN">PO: OPEN</option>
+            <option value="PARTIALLY CLOSED">PO: PARTIALLY CLOSED</option>
             <option value="CLOSED">PO: CLOSED</option>
+            <option value="STATUS UPDATE">PO: STATUS UPDATE</option>
           </select>
           <select id="sdInvSt" onchange="renderSalesDocs()" style="padding:5px 8px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;">
             <option value="">Invoice: All</option>
             <option value="PENDING">Invoice: PENDING</option>
             <option value="DONE">Invoice: DONE</option>
           </select>
+          <button type="button" class="btn-sm" onclick="renderSalesDocs()" style="border-color:rgba(59,130,246,0.5);color:var(--blue);font-weight:700;" title="Apply Filters">🔍 Filter</button>
+          <button type="button" class="btn-sm" onclick="resetSalesDocsFilters()" title="Reset PO &amp; Invoice Filters">↺ Reset</button>
           <div style="position:relative;">
             <button type="button" class="btn-sm" id="sdColBtn" onclick="toggleSdColMenu(event)" style="border-color:var(--bdr);">👁️ Columns ▾</button>
             <div class="sd-col-menu" id="sdColMenu" onclick="event.stopPropagation()"></div>
           </div>
-          <button type="button" class="btn-sm" onclick="downloadSalesDocsReport('pdf')" style="border-color:rgba(239,68,68,0.45);color:#f87171;">📊 Report PDF</button>
-          <button type="button" class="btn-sm" onclick="downloadSalesDocsReport('docx')" style="border-color:rgba(59,130,246,0.45);color:#60a5fa;">📝 Report Word</button>
+          <button type="button" class="btn-sm" onclick="openSdReportModal()" style="border-color:rgba(99,102,241,0.5);color:#818cf8;font-weight:700;">📊 Generate Report</button>
           <button type="button" class="btn-sm green" onclick="exportSalesDocsCsv()">⬇ Export CSV</button>
         </div>
       </div>
 
+      <div id="sdQuickPills" style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0;align-items:center;">
+        <span style="font-size:.72rem;font-weight:700;color:var(--txt3);margin-right:4px;">QUICK FILTER:</span>
+        <button type="button" class="btn-sm active sd-pill" data-pill="all" onclick="applySdQuickPill('all')">All</button>
+        <button type="button" class="btn-sm sd-pill" data-pill="open" onclick="applySdQuickPill('open')" style="border-color:rgba(245,158,11,0.4);color:#fbbf24;">⏳ PO Open</button>
+        <button type="button" class="btn-sm sd-pill" data-pill="partial" onclick="applySdQuickPill('partial')" style="border-color:rgba(249,115,22,0.45);color:#fb923c;">🟠 Partially Closed</button>
+        <button type="button" class="btn-sm sd-pill" data-pill="closed" onclick="applySdQuickPill('closed')" style="border-color:rgba(16,185,129,0.4);color:#34d399;">✅ PO Closed</button>
+        <button type="button" class="btn-sm sd-pill" data-pill="status_update" onclick="applySdQuickPill('status_update')" style="border-color:rgba(139,92,246,0.4);color:#a78bfa;">🔄 Status Update</button>
+        <button type="button" class="btn-sm sd-pill" data-pill="missing" onclick="applySdQuickPill('missing')" style="border-color:rgba(239,68,68,0.5);color:#f87171;">⚠️ Invoice Missing</button>
+        <button type="button" class="btn-sm sd-pill" data-pill="inv_pend" onclick="applySdQuickPill('inv_pend')" style="border-color:rgba(245,158,11,0.4);">🕒 Invoice Pending</button>
+        <button type="button" class="btn-sm sd-pill" data-pill="inv_done" onclick="applySdQuickPill('inv_done')" style="border-color:rgba(59,130,246,0.4);color:#60a5fa;">🧾 Invoice Done</button>
+      </div>
+
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px 14px;border-bottom:1px solid var(--bdr);background:rgba(15,23,42,0.18);">
-        <div style="background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:var(--txt3);font-weight:700;" id="sdKpiLbl1">TOTAL POs</div><div style="font-size:1.1rem;font-weight:800;" id="sdKpiPoTotal">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoVal">₹0</div></div>
-        <div style="background:var(--s2);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#fbbf24;font-weight:700;" id="sdKpiLbl2">PO OPEN</div><div style="font-size:1.1rem;font-weight:800;color:#fbbf24;" id="sdKpiPoOpen">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoOpenVal">₹0</div></div>
-        <div style="background:var(--s2);border:1px solid rgba(16,185,129,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#34d399;font-weight:700;" id="sdKpiLbl3">PO CLOSED</div><div style="font-size:1.1rem;font-weight:800;color:#34d399;" id="sdKpiPoClosed">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoClosedVal">₹0</div></div>
-        <div style="background:var(--s2);border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#f87171;font-weight:700;" id="sdKpiLbl4">INVOICE PENDING</div><div style="font-size:1.1rem;font-weight:800;color:#f87171;" id="sdKpiInvPend">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiInvPendVal">₹0</div></div>
-        <div style="background:var(--s2);border:1px solid rgba(59,130,246,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#60a5fa;font-weight:700;" id="sdKpiLbl5">INVOICE DONE</div><div style="font-size:1.1rem;font-weight:800;color:#60a5fa;" id="sdKpiInvDone">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiInvDoneVal">₹0</div></div>
+        <div onclick="applySdQuickPill('all')" title="Click to show all records" style="cursor:pointer;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:var(--txt3);font-weight:700;" id="sdKpiLbl1">TOTAL POs</div><div style="font-size:1.1rem;font-weight:800;" id="sdKpiPoTotal">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoVal">₹0</div></div>
+        <div onclick="applySdQuickPill('open')" title="Click to filter PO Open" style="cursor:pointer;background:var(--s2);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#fbbf24;font-weight:700;" id="sdKpiLbl2">PO OPEN</div><div style="font-size:1.1rem;font-weight:800;color:#fbbf24;" id="sdKpiPoOpen">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoOpenVal">₹0</div></div>
+        <div onclick="applySdQuickPill('closed')" title="Click to filter PO Closed" style="cursor:pointer;background:var(--s2);border:1px solid rgba(16,185,129,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#34d399;font-weight:700;" id="sdKpiLbl3">PO CLOSED</div><div style="font-size:1.1rem;font-weight:800;color:#34d399;" id="sdKpiPoClosed">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoClosedVal">₹0</div></div>
+        <div onclick="applySdQuickPill('inv_pend')" title="Click to filter Invoice Pending" style="cursor:pointer;background:var(--s2);border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#f87171;font-weight:700;" id="sdKpiLbl4">INVOICE PENDING</div><div style="font-size:1.1rem;font-weight:800;color:#f87171;" id="sdKpiInvPend">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiInvPendVal">₹0</div></div>
+        <div onclick="applySdQuickPill('inv_done')" title="Click to filter Invoice Done" style="cursor:pointer;background:var(--s2);border:1px solid rgba(59,130,246,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#60a5fa;font-weight:700;" id="sdKpiLbl5">INVOICE DONE</div><div style="font-size:1.1rem;font-weight:800;color:#60a5fa;" id="sdKpiInvDone">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiInvDoneVal">₹0</div></div>
       </div>
 
       <div class="tbl-wrap" style="max-height:640px;overflow-y:auto;">
         <table>
           <thead>
             <tr>
-              <th data-col="type">Type</th>
-              <th data-col="entity">Entity</th>
-              <th data-col="date">Date</th>
-              <th data-col="docNo">Doc No</th>
-              <th data-col="poRef">PO Ref</th>
-              <th data-col="customer">Customer</th>
-              <th data-col="product">Product</th>
-              <th data-col="basic" style="text-align:right;">Basic (₹)</th>
-              <th data-col="gross" style="text-align:right;">Gross (₹)</th>
-              <th data-col="poSt">PO Status</th>
-              <th data-col="invSt">Invoice Status</th>
+              <th data-col="type"><span class="sd-th-wrap"><span class="sd-th-sort" onclick="sortSalesDocs('docType')">Type <span class="sd-sort-ind" data-col="docType">↕</span></span></span></th>
+              <th data-col="entity"><span class="sd-th-wrap"><span class="sd-th-sort" onclick="sortSalesDocs('entity')">Entity <span class="sd-sort-ind" data-col="entity">↕</span></span><button type="button" class="sd-th-filter-btn" data-fcol="entity" onclick="openSdColFilter(event,'entity')" title="Filter Entity">▾</button></span></th>
+              <th data-col="date"><span class="sd-th-wrap"><span class="sd-th-sort" onclick="sortSalesDocs('date')">Date <span class="sd-sort-ind" data-col="date">↕</span></span><button type="button" class="sd-th-filter-btn" data-fcol="date" onclick="openSdColFilter(event,'date')" title="Filter Month">▾</button></span></th>
+              <th data-col="docNo"><span class="sd-th-wrap"><span class="sd-th-sort" onclick="sortSalesDocs('docNo')"><span id="sdDocNoColLbl">Doc No</span> <span class="sd-sort-ind" data-col="docNo">↕</span></span><button type="button" class="sd-th-filter-btn" data-fcol="docNo" onclick="openSdColFilter(event,'docNo')" title="Filter PO / Invoice No">▾</button></span></th>
+              <th data-col="poRef"><span class="sd-th-wrap"><span class="sd-th-sort" onclick="sortSalesDocs('poRef')">PO Ref <span class="sd-sort-ind" data-col="poRef">↕</span></span><button type="button" class="sd-th-filter-btn" data-fcol="poRef" onclick="openSdColFilter(event,'poRef')" title="Filter PO Ref">▾</button></span></th>
+              <th data-col="customer"><span class="sd-th-wrap"><span class="sd-th-sort" onclick="sortSalesDocs('customer')">Customer <span class="sd-sort-ind" data-col="customer">↕</span></span><button type="button" class="sd-th-filter-btn" data-fcol="customer" onclick="openSdColFilter(event,'customer')" title="Filter Customer">▾</button></span></th>
+              <th data-col="product"><span class="sd-th-wrap"><span class="sd-th-sort" onclick="sortSalesDocs('product')">Product <span class="sd-sort-ind" data-col="product">↕</span></span><button type="button" class="sd-th-filter-btn" data-fcol="product" onclick="openSdColFilter(event,'product')" title="Filter Product">▾</button></span></th>
+              <th data-col="basic" style="text-align:right;"><span class="sd-th-sort" onclick="sortSalesDocs('basicValue')">Basic (₹) <span class="sd-sort-ind" data-col="basicValue">↕</span></span></th>
+              <th data-col="gross" style="text-align:right;"><span class="sd-th-sort" onclick="sortSalesDocs('grossValue')">Gross (₹) <span class="sd-sort-ind" data-col="grossValue">↕</span></span></th>
+              <th data-col="poSt"><span class="sd-th-wrap"><span class="sd-th-sort" onclick="sortSalesDocs('poStatus')">PO Status <span class="sd-sort-ind" data-col="poStatus">↕</span></span><button type="button" class="sd-th-filter-btn" data-fcol="poStatus" onclick="openSdColFilter(event,'poStatus')" title="Filter PO Status">▾</button></span></th>
+              <th data-col="invSt"><span class="sd-th-wrap"><span class="sd-th-sort" onclick="sortSalesDocs('invoiceStatus')">Invoice Status <span class="sd-sort-ind" data-col="invoiceStatus">↕</span></span><button type="button" class="sd-th-filter-btn" data-fcol="invoiceStatus" onclick="openSdColFilter(event,'invoiceStatus')" title="Filter Invoice Status">▾</button></span></th>
               <th data-col="actions" style="text-align:right;">Actions</th>
             </tr>
           </thead>
@@ -344,6 +511,7 @@
           </div>
           <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Doc No (PO / Invoice No) *</label><input type="text" id="sdFormDocNo" class="auth-input" placeholder="e.g. PO-2026-104 / INV-412"></div>
           <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">PO Reference No (for Invoice)</label><input type="text" id="sdFormPoRef" class="auth-input" placeholder="Auto-closes matching Open PO"></div>
+          <div style="grid-column:span 2;"><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Quotation Reference No (Optional — Auto-links Lead &amp; Quote PDF)</label><input type="text" id="sdFormQuoteRef" class="auth-input" placeholder="e.g. MCE/26-27/Q-104 or QT-001 (links directly to Lead Tracker)"></div>
           <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Customer Name *</label><input type="text" id="sdFormCustomer" class="auth-input" placeholder="e.g. HYVA INDIA PVT LTD"></div>
           <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Product / Description</label><input type="text" id="sdFormProduct" class="auth-input" placeholder="e.g. 10T Double Girder EOT"></div>
           <div><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">Qty</label><input type="number" id="sdFormQty" class="auth-input" value="1" min="1"></div>
@@ -400,6 +568,40 @@
     </div>
   </div>
 
+  <!-- PO / INVOICE REPORT OPTIONS MODAL -->
+  <div class="auth-modal-overlay" id="sdReportOverlay">
+    <div class="auth-modal-card" style="max-width:480px;">
+      <div class="auth-modal-hdr">
+        <div class="auth-modal-title"><span>📊</span><span>Generate PO / Invoice Report</span></div>
+        <button type="button" class="auth-modal-close" onclick="closeSdReportModal()">&times;</button>
+      </div>
+      <div class="auth-modal-body" style="padding:18px 22px;">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <label style="font-size:.74rem;font-weight:700;color:var(--txt3);display:block;margin-bottom:4px;">Report Content</label>
+            <select id="sdRptScope" class="auth-select">
+              <option value="0">📊 Insights &amp; Summary Only (Recommended — No Full Data Sheet)</option>
+              <option value="1">📋 Insights + Detailed PO / Invoice Data Sheet</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:.74rem;font-weight:700;color:var(--txt3);display:block;margin-bottom:4px;">Include Records</label>
+            <select id="sdRptDocType" class="auth-select">
+              <option value="PO">Purchase Orders (PO) Only</option>
+              <option value="INVOICE">Tax Invoices Only</option>
+              <option value="ALL">Both POs &amp; Invoices</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:12px;border-top:1px solid var(--bdr);">
+          <button type="button" class="btn-sm" onclick="closeSdReportModal()">Cancel</button>
+          <button type="button" class="btn-sm" onclick="downloadSalesDocsReport('docx')" style="border-color:rgba(59,130,246,0.5);color:#60a5fa;font-weight:700;">📝 Word (.doc)</button>
+          <button type="button" class="btn-rfq-action" style="padding:7px 16px;" onclick="downloadSalesDocsReport('pdf')">📄 Download PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- BULK UPLOAD INVOICES MODAL -->
   <div class="auth-modal-overlay" id="bulkInvOverlay">
     <div class="auth-modal-card" style="max-width:680px;">
@@ -427,7 +629,7 @@
   </div>
 
   <script src="shared/nav.js?v=20261203e"></script>
-  <script src="sales_mce_ma.js"></script>
+  <script src="sales_mce_ma.js?v=20261204a"></script>
   <script>
     function switchSalesTab(tab) {
       const isPo = (tab === 'po');
@@ -439,6 +641,9 @@
       document.getElementById('tabBtnPo').classList.toggle('active', isPo);
       const invBtn = document.getElementById('tabBtnInv');
       if (invBtn) invBtn.classList.toggle('active', isInv);
+      document.querySelectorAll('#grpBody_sales a[data-salestab]').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('data-salestab') === tab);
+      });
       const typeSel = document.getElementById('sdType');
       const titleEl = document.getElementById('sdSectionTitle');
       if (isPo && typeSel) {
@@ -462,6 +667,12 @@
       const tabParam = new URLSearchParams(window.location.search).get('tab');
       if (tabParam === 'po' || tabParam === 'invoice') switchSalesTab(tabParam);
       loadSalesDocs();
+      if (!window.__salesAutoSyncTimer) {
+        window.__salesAutoSyncTimer = setInterval(() => {
+          loadSalesDocs();
+          if (typeof window.loadData === 'function' && window.CURRENT_FY) window.loadData(window.CURRENT_FY);
+        }, 30000);
+      }
     }
 
     let _allSalesDocs = [];
@@ -491,7 +702,7 @@
       document.getElementById('sdFormType').value = type;
       document.getElementById('sdFormDate').value = today;
       document.getElementById('sdFormUploadDate').value = today;
-      ['sdFormDocNo','sdFormPoRef','sdFormCustomer','sdFormProduct','sdFormBasic','sdFormGst','sdFormGross'].forEach(id => document.getElementById(id).value = '');
+      ['sdFormDocNo','sdFormPoRef','sdFormQuoteRef','sdFormCustomer','sdFormProduct','sdFormBasic','sdFormGst','sdFormGross'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('sdFormQty').value = '1';
       _setSdMode(false);
       onSalesDocTypeChange();
@@ -521,6 +732,7 @@
       document.getElementById('sdFormUploadDate').value = item.uploadDate || (item.createdAt ? String(item.createdAt).slice(0, 10) : today);
       document.getElementById('sdFormDocNo').value = item.docNo || '';
       document.getElementById('sdFormPoRef').value = item.poRef || '';
+      document.getElementById('sdFormQuoteRef').value = item.quoteRef || '';
       document.getElementById('sdFormCustomer').value = item.customer || '';
       document.getElementById('sdFormProduct').value = item.product || '';
       document.getElementById('sdFormQty').value = item.qty ?? 1;
@@ -748,6 +960,7 @@
           uploadDate: document.getElementById('sdFormUploadDate').value || new Date().toISOString().slice(0, 10),
           docNo,
           poRef: document.getElementById('sdFormPoRef').value.trim(),
+          quoteRef: document.getElementById('sdFormQuoteRef').value.trim(),
           customer,
           product: document.getElementById('sdFormProduct').value.trim(),
           qty: Number(document.getElementById('sdFormQty').value) || 1,
@@ -796,14 +1009,200 @@
       }
     }
 
+    let _sdMissingInvOnly = false;
+    function applySdQuickPill(mode) {
+      _sdMissingInvOnly = (mode === 'missing');
+      document.querySelectorAll('#sdQuickPills .sd-pill').forEach(b => b.classList.toggle('active', b.getAttribute('data-pill') === mode));
+      const poSel = document.getElementById('sdPoSt');
+      const invSel = document.getElementById('sdInvSt');
+      if (mode === 'all') { if (poSel) poSel.value = ''; if (invSel) invSel.value = ''; }
+      else if (mode === 'open') { if (poSel) poSel.value = 'OPEN'; if (invSel) invSel.value = ''; }
+      else if (mode === 'partial') { if (poSel) poSel.value = 'PARTIALLY CLOSED'; if (invSel) invSel.value = ''; }
+      else if (mode === 'closed') { if (poSel) poSel.value = 'CLOSED'; if (invSel) invSel.value = ''; }
+      else if (mode === 'status_update') { if (poSel) poSel.value = 'STATUS UPDATE'; if (invSel) invSel.value = ''; }
+      else if (mode === 'missing') { if (poSel) poSel.value = 'CLOSED'; if (invSel) invSel.value = 'PENDING'; }
+      else if (mode === 'inv_pend') { if (poSel) poSel.value = ''; if (invSel) invSel.value = 'PENDING'; }
+      else if (mode === 'inv_done') { if (poSel) poSel.value = ''; if (invSel) invSel.value = 'DONE'; }
+      renderSalesDocs();
+    }
+
+    function resetSalesDocsFilters() {
+      const q = document.getElementById('sdSearch');
+      if (q) q.value = '';
+      _sdColFilters = {};
+      _sdSort = { col: 'date', dir: 'desc' };
+      document.querySelectorAll('.sd-th-filter-btn').forEach(b => b.classList.remove('active'));
+      applySdQuickPill('all');
+    }
+
+    let _sdColFilters = {};
+    let _sdSort = { col: 'date', dir: 'desc' };
+    let _sdActiveFilterCol = '';
+
+    function _sdColVal(x, col) {
+      if (col === 'date') {
+        const s = String(x.date || '').slice(0, 7);
+        return s || '—';
+      }
+      return String(x[col] || '—').trim() || '—';
+    }
+
+    function sortSalesDocs(col) {
+      if (_sdSort.col === col) {
+        _sdSort.dir = _sdSort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        _sdSort = { col, dir: (col === 'basicValue' || col === 'grossValue' || col === 'date') ? 'desc' : 'asc' };
+      }
+      document.querySelectorAll('.sd-sort-ind').forEach(el => {
+        const c = el.getAttribute('data-col');
+        el.textContent = c === _sdSort.col ? (_sdSort.dir === 'asc' ? '↑' : '↓') : '↕';
+        el.style.color = c === _sdSort.col ? 'var(--blue)' : '';
+      });
+      renderSalesDocs();
+    }
+
+    function _ensureSdColFilterPop() {
+      let pop = document.getElementById('sdColFilterPop');
+      if (!pop) {
+        pop = document.createElement('div');
+        pop.id = 'sdColFilterPop';
+        pop.className = 'sd-col-filter-pop';
+        pop.onclick = e => e.stopPropagation();
+        pop.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong id="sdCfTitle" style="font-size:.76rem;">Filter</strong>
+            <button type="button" class="btn-sm" style="padding:1px 6px;font-size:.68rem;" onclick="clearSdColFilter()">Clear</button>
+          </div>
+          <input type="search" id="sdCfSearch" placeholder="Search values..." oninput="filterSdCfList()" style="width:100%;padding:5px 8px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.74rem;margin-bottom:6px;">
+          <div style="display:flex;gap:8px;font-size:.7rem;margin-bottom:6px;">
+            <a href="#" onclick="event.preventDefault();toggleAllSdCf(true);" style="color:var(--blue);">Select All</a>
+            <a href="#" onclick="event.preventDefault();toggleAllSdCf(false);" style="color:var(--txt3);">Unselect All</a>
+          </div>
+          <div id="sdCfList" style="max-height:210px;overflow-y:auto;border:1px solid var(--bdr);border-radius:6px;padding:4px 6px;margin-bottom:8px;font-size:.74rem;"></div>
+          <div style="display:flex;justify-content:flex-end;gap:6px;">
+            <button type="button" class="btn-sm" onclick="closeSdColFilter()">Cancel</button>
+            <button type="button" class="btn-sm" style="background:var(--blue);color:#fff;border:none;font-weight:700;" onclick="applySdColFilter()">Apply</button>
+          </div>
+        `;
+        document.body.appendChild(pop);
+        document.addEventListener('click', () => closeSdColFilter());
+      }
+      return pop;
+    }
+
+    function openSdColFilter(ev, col) {
+      ev.stopPropagation();
+      _sdActiveFilterCol = col;
+      const pop = _ensureSdColFilterPop();
+      const labels = { entity:'Entity', date:'Month (YYYY-MM)', docNo:'Doc No', poRef:'PO Ref', customer:'Customer', product:'Product', poStatus:'PO Status', invoiceStatus:'Invoice Status' };
+      document.getElementById('sdCfTitle').textContent = 'Filter: ' + (labels[col] || col);
+      document.getElementById('sdCfSearch').value = '';
+
+      const fType = document.getElementById('sdType')?.value || '';
+      const pool = _allSalesDocs.filter(x => !fType || x.docType === fType);
+      const counts = new Map();
+      pool.forEach(x => {
+        const v = _sdColVal(x, col);
+        counts.set(v, (counts.get(v) || 0) + 1);
+      });
+      const vals = [...counts.keys()].sort((a, b) => col === 'date' ? b.localeCompare(a) : a.localeCompare(b));
+      const activeSet = _sdColFilters[col] ? new Set(_sdColFilters[col]) : null;
+      const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      document.getElementById('sdCfList').innerHTML = vals.map(v => {
+        const chk = !activeSet || activeSet.has(v) ? 'checked' : '';
+        return `<label class="sd-cf-item" data-val="${esc(v.toLowerCase())}" style="display:flex;align-items:center;gap:6px;padding:3px 2px;cursor:pointer;"><input type="checkbox" value="${esc(v)}" ${chk}> <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(v)}">${esc(v)}</span> <span style="color:var(--txt3);font-size:.68rem;">(${counts.get(v)})</span></label>`;
+      }).join('');
+
+      const rect = ev.currentTarget.getBoundingClientRect();
+      pop.style.top = Math.min(window.innerHeight - 340, rect.bottom + 4) + 'px';
+      pop.style.left = Math.min(window.innerWidth - 260, Math.max(8, rect.left - 180)) + 'px';
+      pop.classList.add('open');
+    }
+
+    function filterSdCfList() {
+      const q = (document.getElementById('sdCfSearch')?.value || '').trim().toLowerCase();
+      document.querySelectorAll('#sdCfList .sd-cf-item').forEach(el => {
+        el.style.display = !q || el.getAttribute('data-val').includes(q) ? 'flex' : 'none';
+      });
+    }
+
+    function toggleAllSdCf(checked) {
+      document.querySelectorAll('#sdCfList .sd-cf-item').forEach(el => {
+        if (el.style.display !== 'none') {
+          const cb = el.querySelector('input[type="checkbox"]');
+          if (cb) cb.checked = checked;
+        }
+      });
+    }
+
+    function applySdColFilter() {
+      const allCbs = [...document.querySelectorAll('#sdCfList input[type="checkbox"]')];
+      const checked = allCbs.filter(c => c.checked).map(c => c.value);
+      if (checked.length === allCbs.length) delete _sdColFilters[_sdActiveFilterCol];
+      else _sdColFilters[_sdActiveFilterCol] = checked;
+      document.querySelectorAll(`.sd-th-filter-btn[data-fcol="${_sdActiveFilterCol}"]`).forEach(b => b.classList.toggle('active', !!_sdColFilters[_sdActiveFilterCol]));
+      closeSdColFilter();
+      renderSalesDocs();
+    }
+
+    function clearSdColFilter() {
+      delete _sdColFilters[_sdActiveFilterCol];
+      document.querySelectorAll(`.sd-th-filter-btn[data-fcol="${_sdActiveFilterCol}"]`).forEach(b => b.classList.remove('active'));
+      closeSdColFilter();
+      renderSalesDocs();
+    }
+
+    function closeSdColFilter() {
+      const pop = document.getElementById('sdColFilterPop');
+      if (pop) pop.classList.remove('open');
+    }
+
     async function updateSalesDocStatus(id, field, val) {
+      const item = _allSalesDocs.find(x => x.id === id);
+      const patch = { [field]: val };
+
+      if (field === 'poStatus' && val === 'CLOSED' && item && item.docType === 'PO') {
+        const poKey = String(item.docNo || '').trim().toUpperCase();
+        const matchInv = _allSalesDocs.find(inv =>
+          inv.docType === 'INVOICE' &&
+          String(inv.poRef || '').trim().toUpperCase() === poKey &&
+          poKey && poKey !== 'VERBAL'
+        );
+        if (matchInv) {
+          patch.invoiceStatus = 'DONE';
+          if (typeof showToast === 'function') {
+            showToast({ type: 'success', title: 'PO Closed & Verified', message: `Matched Invoice ${matchInv.docNo} found — Invoice marked DONE.` });
+          }
+        } else {
+          if (typeof showToast === 'function') {
+            showToast({ type: 'warning', title: 'Invoice Missing!', message: `No matching invoice found for PO ${item.docNo}. Please upload the invoice.` });
+          }
+          const uploadNow = confirm(`⚠️ Invoice Missing for PO ${item.docNo} (${item.customer})!\n\nNo matching invoice was found in the Invoice register.\nClick OK to upload the Invoice now, or Cancel to mark PO Closed as "Invoice Missing".`);
+          if (uploadNow) {
+            openSalesDocModal('INVOICE');
+            document.getElementById('sdFormEntity').value = item.entity || 'MCE';
+            document.getElementById('sdFormPoRef').value = item.docNo || '';
+            document.getElementById('sdFormCustomer').value = item.customer || '';
+            document.getElementById('sdFormProduct').value = item.product || '';
+            document.getElementById('sdFormBasic').value = item.basicValue || '';
+            document.getElementById('sdFormGst').value = item.gstValue || '';
+            document.getElementById('sdFormGross').value = item.grossValue || '';
+            await loadSalesDocs();
+            return;
+          }
+          patch.invoiceStatus = 'PENDING';
+        }
+      }
+
       const res = await fetch(`${MALGUDI.API}/sales/docs/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ [field]: val })
+        body: JSON.stringify(patch)
       });
       if (res.ok) {
-        if (typeof showToast === 'function') showToast({ type: 'success', title: 'Status Updated', message: `${field === 'poStatus' ? 'PO' : 'Invoice'} set to ${val}` });
+        if (typeof showToast === 'function' && !(field === 'poStatus' && val === 'CLOSED')) {
+          showToast({ type: 'success', title: 'Status Updated', message: `${field === 'poStatus' ? 'PO' : 'Invoice'} set to ${val}` });
+        }
         await loadSalesDocs();
       }
     }
@@ -872,8 +1271,64 @@
     }
 
     function renderSalesDocs() {
-      const pos = _allSalesDocs.filter(x => x.docType === 'PO');
-      const invs = _allSalesDocs.filter(x => x.docType === 'INVOICE');
+      const entBtn = document.querySelector('.sales-ent-btn.active');
+      const entMode = entBtn ? entBtn.getAttribute('data-ent') : 'combined';
+      const topPoQ = (document.getElementById('filter-po')?.value || '').trim().toLowerCase();
+      const topCust = (document.getElementById('filter-customer')?.value || '').trim().toLowerCase();
+      const topFrom = document.getElementById('filter-from')?.value || '';
+      const topTo = document.getElementById('filter-to')?.value || '';
+
+      const entScoped = _allSalesDocs.filter(x => {
+        if (entMode === 'mce' && String(x.entity || '').toUpperCase() !== 'MCE') return false;
+        if (entMode === 'ma' && String(x.entity || '').toUpperCase() !== 'MA') return false;
+        return true;
+      });
+
+      const q = (document.getElementById('sdSearch').value || '').trim().toLowerCase();
+      const fType = document.getElementById('sdType').value;
+      const fPo = document.getElementById('sdPoSt').value;
+      const fInv = document.getElementById('sdInvSt').value;
+
+      const fySel = document.getElementById('filter-fy')?.value || '2026-2027';
+      const defaultFrom = `${fySel.split('-')[0]}-04-01`;
+      const isDefaultFyFrom = !topFrom || topFrom === defaultFrom;
+
+      const baseFiltered = entScoped.filter(x => {
+        if (topCust && String(x.customer || '').toLowerCase() !== topCust) return false;
+        if (topPoQ && ![x.docNo, x.poRef, x.customer].join(' ').toLowerCase().includes(topPoQ)) return false;
+        const isCarryOverFyPo = x.docType === 'PO' && x.source === 'PO_LIST_26-27_(4).xlsx' && fySel === '2026-2027';
+        if (topFrom && x.date && x.date < topFrom && !(isDefaultFyFrom && isCarryOverFyPo)) return false;
+        if (topTo && x.date && x.date > topTo) return false;
+        if (q && ![x.docNo, x.poRef, x.customer, x.product, x.entity].join(' ').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const invRefSetAll = new Set(_allSalesDocs.filter(i => i.docType === 'INVOICE').map(i => String(i.poRef || '').trim().toUpperCase()).filter(k => k && k !== 'VERBAL'));
+      const isMissingInv = x => x.docType === 'PO' && x.poStatus === 'CLOSED' && x.invoiceStatus !== 'DONE' && !invRefSetAll.has(String(x.docNo || '').trim().toUpperCase());
+
+      const list = baseFiltered.filter(x => {
+        if (fType && x.docType !== fType) return false;
+        if (_sdMissingInvOnly && !isMissingInv(x)) return false;
+        if (fPo && x.poStatus !== fPo) return false;
+        if (fInv && x.invoiceStatus !== fInv) return false;
+        for (const [col, allowed] of Object.entries(_sdColFilters || {})) {
+          if (Array.isArray(allowed) && !allowed.includes(_sdColVal(x, col))) return false;
+        }
+        return true;
+      });
+      if (_sdSort && _sdSort.col) {
+        const { col, dir } = _sdSort;
+        const mul = dir === 'asc' ? 1 : -1;
+        list.sort((a, b) => {
+          if (col === 'basicValue' || col === 'grossValue') return ((Number(a[col]) || 0) - (Number(b[col]) || 0)) * mul;
+          return String(a[col] || '').localeCompare(String(b[col] || '')) * mul;
+        });
+      }
+      window._filteredSalesDocs = list;
+
+      const kpiSource = (fPo || fInv || _sdMissingInvOnly) ? list : baseFiltered;
+      const pos = kpiSource.filter(x => x.docType === 'PO');
+      const invs = kpiSource.filter(x => x.docType === 'INVOICE');
       const poOpen = pos.filter(x => x.poStatus === 'OPEN');
       const poClosed = pos.filter(x => x.poStatus === 'CLOSED');
       const invPend = pos.filter(x => x.invoiceStatus === 'PENDING');
@@ -881,8 +1336,9 @@
       const sumG = arr => arr.reduce((s, x) => s + (Number(x.grossValue) || 0), 0);
       const sumB = arr => arr.reduce((s, x) => s + (Number(x.basicValue) || 0), 0);
 
-      const fType = document.getElementById('sdType').value;
       const isInvView = (fType === 'INVOICE');
+      const docNoLbl = document.getElementById('sdDocNoColLbl');
+      if (docNoLbl) docNoLbl.textContent = fType === 'PO' ? 'PO No' : (isInvView ? 'Invoice No' : 'Doc No');
       if (isInvView) {
         document.getElementById('sdKpiLbl1').textContent = 'TOTAL INVOICES';
         document.getElementById('sdKpiPoTotal').textContent = invs.length;
@@ -918,9 +1374,9 @@
       }
 
       const tabBadge = document.getElementById('tabPoCountBadge');
-      if (tabBadge) tabBadge.textContent = pos.length;
+      if (tabBadge) tabBadge.textContent = baseFiltered.filter(x => x.docType === 'PO').length;
       const invBadge = document.getElementById('tabInvCountBadge');
-      if (invBadge) invBadge.textContent = invs.length;
+      if (invBadge) invBadge.textContent = baseFiltered.filter(x => x.docType === 'INVOICE').length;
 
       // Sync live PO & Invoice summary strip in Sales Overview tab
       const setOv = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -934,66 +1390,312 @@
       setOv('ovInvVal', _fmtInr(sumG(invs)));
       setOv('ovInvPend', invPend.length);
       setOv('ovInvPendVal', _fmtInr(sumG(invPend)));
-
-      const q = (document.getElementById('sdSearch').value || '').trim().toLowerCase();
-      const fPo = document.getElementById('sdPoSt').value;
-      const fInv = document.getElementById('sdInvSt').value;
-
-      const list = _allSalesDocs.filter(x => {
-        if (fType && x.docType !== fType) return false;
-        if (fPo && x.poStatus !== fPo) return false;
-        if (fInv && x.invoiceStatus !== fInv) return false;
-        if (q && ![x.docNo, x.poRef, x.customer, x.product, x.entity].join(' ').toLowerCase().includes(q)) return false;
-        return true;
-      });
-      window._filteredSalesDocs = list;
+      renderPoInvInsights(pos, invs, poOpen, poClosed);
 
       const tb = document.getElementById('salesDocsTbody');
       if (!list.length) {
-        tb.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:22px;color:var(--txt3);">No matching records found. Click <b>📑 Upload PO</b> or <b>🧾 Upload Invoice</b> above.</td></tr>';
+        const rangeHint = (topFrom || topTo) ? ` for date range <b>${_esc(topFrom ? fmtDateLabel(topFrom) : '...')}</b> to <b>${_esc(topTo ? fmtDateLabel(topTo) : '...')}</b>` : '';
+        tb.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:24px;color:var(--txt3);">No matching records found${rangeHint}. <button type="button" class="btn-sm" onclick="resetFilters()" style="margin-left:8px;border-color:rgba(245,158,11,0.5);color:#fbbf24;">↺ Reset Filters (Show All)</button></td></tr>`;
         applySdColumnVisibility();
         return;
       }
-      tb.innerHTML = list.map(x => `
+      const invByPoRef = new Map();
+      const poByDocNo = new Map();
+      _allSalesDocs.forEach(d => {
+        if (d.docType === 'INVOICE') {
+          const k = String(d.poRef || '').trim().toUpperCase();
+          if (k && k !== 'VERBAL' && k !== '-') {
+            if (!invByPoRef.has(k)) invByPoRef.set(k, []);
+            invByPoRef.get(k).push(d);
+          }
+        } else if (d.docType === 'PO') {
+          const k = String(d.docNo || '').trim().toUpperCase();
+          if (k) poByDocNo.set(k, d);
+        }
+      });
+
+      tb.innerHTML = list.map(x => {
+        const key = String(x.docNo || '').trim().toUpperCase();
+        const poKey = String(x.poRef || '').trim().toUpperCase();
+        const linkedInvs = x.docType === 'PO' ? (invByPoRef.get(key) || []) : [];
+        const linkedInvWithFile = linkedInvs.find(i => i.file);
+        const linkedPoWithFile = x.docType === 'INVOICE' && poKey ? (poByDocNo.get(poKey)?.file ? poByDocNo.get(poKey) : null) : null;
+        return `
         <tr>
           <td data-col="type"><span class="badge ${x.docType === 'PO' ? 'b-prog' : 'b-done'}">${_esc(x.docType)}</span></td>
           <td data-col="entity"><b>${_esc(x.entity)}</b></td>
-          <td data-col="date" style="font-family:var(--mono);font-size:.73rem;white-space:nowrap;">${_esc(x.date)}</td>
-          <td data-col="docNo" style="font-family:var(--mono);font-weight:700;max-width:130px;white-space:normal;word-break:break-word;">${_esc(x.docNo)}</td>
+          <td data-col="date" style="font-family:var(--mono);font-size:.73rem;white-space:nowrap;">${_esc(typeof fmtDateLabel === 'function' ? fmtDateLabel(x.date) : x.date)}</td>
+          <td data-col="docNo" style="font-family:var(--mono);font-weight:700;max-width:130px;white-space:normal;word-break:break-word;">
+            ${_esc(x.docNo)}
+            ${x.quoteRef ? `<div style="font-size:.66rem;margin-top:2px;">${x.linkedLeadId ? `<a href="/api/leads/${_esc(x.linkedLeadId)}/quotation-file" target="_blank" style="color:var(--blue);text-decoration:underline;" title="View Linked Quotation PDF">📄 Qtn: ${_esc(x.quoteRef)}</a>` : `<span style="color:var(--txt3);">📄 Qtn: ${_esc(x.quoteRef)}</span>`}</div>` : ''}
+          </td>
           <td data-col="poRef" style="font-family:var(--mono);font-size:.73rem;color:var(--txt3);max-width:120px;white-space:normal;word-break:break-word;">${_esc(x.poRef || '—')}</td>
-          <td data-col="customer" style="max-width:170px;white-space:normal;"><b>${_esc(x.customer)}</b></td>
-          <td data-col="product" style="max-width:165px;white-space:normal;font-size:.74rem;">${_esc(x.product)}</td>
+          <td data-col="customer" style="min-width:160px;white-space:normal;"><b>${_esc(x.customer)}</b></td>
+          <td data-col="product" style="min-width:200px;white-space:normal;font-size:.74rem;">${_esc(x.product)}</td>
           <td data-col="basic" style="text-align:right;font-family:var(--mono);white-space:nowrap;">${_fmtInr(x.basicValue)}</td>
           <td data-col="gross" style="text-align:right;font-family:var(--mono);font-weight:700;white-space:nowrap;">${_fmtInr(x.grossValue)}</td>
           <td data-col="poSt">
-            <select class="inline-status-sel" onchange="updateSalesDocStatus('${_esc(x.id)}','poStatus',this.value)" style="${x.poStatus==='OPEN'?'border-color:rgba(245,158,11,0.5);color:#fbbf24;font-weight:700;':'border-color:rgba(16,185,129,0.45);color:#34d399;'}">
+            <select class="inline-status-sel" onchange="updateSalesDocStatus('${_esc(x.id)}','poStatus',this.value)" style="${x.poStatus==='OPEN'?'border-color:rgba(245,158,11,0.5);color:#fbbf24;font-weight:700;':(x.poStatus==='PARTIALLY CLOSED'?'border-color:rgba(249,115,22,0.55);color:#fb923c;font-weight:700;':(x.poStatus==='STATUS UPDATE'?'border-color:rgba(139,92,246,0.5);color:#a78bfa;font-weight:700;':'border-color:rgba(16,185,129,0.45);color:#34d399;'))}">
               <option value="OPEN" ${x.poStatus==='OPEN'?'selected':''}>OPEN</option>
+              <option value="PARTIALLY CLOSED" ${x.poStatus==='PARTIALLY CLOSED'?'selected':''}>PARTIALLY CLOSED</option>
               <option value="CLOSED" ${x.poStatus==='CLOSED'?'selected':''}>CLOSED</option>
+              <option value="STATUS UPDATE" ${x.poStatus==='STATUS UPDATE'?'selected':''}>STATUS UPDATE</option>
             </select>
+            ${x.poStatus==='PARTIALLY CLOSED' && x.pendingBasic ? `<div style="font-size:.64rem;color:#fb923c;font-weight:700;margin-top:3px;background:rgba(249,115,22,0.12);padding:2px 5px;border-radius:4px;white-space:normal;line-height:1.25;max-width:124px;">⏳ Pend: ${_fmtInr(x.pendingBasic)}<br><span style="opacity:.8;">Billed: ${_fmtInr(x.billedBasic||0)}</span></div>` : ''}
           </td>
           <td data-col="invSt">
             <select class="inline-status-sel" onchange="updateSalesDocStatus('${_esc(x.id)}','invoiceStatus',this.value)" style="${x.invoiceStatus==='PENDING'?'border-color:rgba(239,68,68,0.5);color:#f87171;font-weight:700;':'border-color:rgba(59,130,246,0.45);color:#60a5fa;'}">
               <option value="PENDING" ${x.invoiceStatus==='PENDING'?'selected':''}>PENDING</option>
               <option value="DONE" ${x.invoiceStatus==='DONE'?'selected':''}>DONE</option>
             </select>
+            ${isMissingInv(x) ? '<div style="font-size:.66rem;color:#f87171;font-weight:700;margin-top:2px;">⚠️ Invoice Missing</div>' : ''}
           </td>
           <td data-col="actions" style="text-align:right;white-space:nowrap;">
-            <button type="button" class="btn-sm" style="border-color:rgba(99,102,241,0.45);color:#818cf8;padding:3px 7px;" onclick="editSalesDoc('${_esc(x.id)}')" title="Edit PO / Invoice">✏️</button>
-            ${x.file ? `<a href="/api/sales/docs/${_esc(x.id)}/file" target="_blank" class="btn-sm" style="text-decoration:none;padding:3px 7px;">👁️</a>` : ''}
-            <button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.4);color:#f87171;padding:3px 7px;" onclick="deleteSalesDoc('${_esc(x.id)}')">🗑️</button>
+            <div style="display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap;">
+              ${x.file
+                ? `<button type="button" class="btn-sm" style="padding:2px 6px;font-size:.71rem;border-color:rgba(16,185,129,0.5);color:#34d399;font-weight:700;" onclick="openSalesDocPreview('/api/sales/docs/${_esc(x.id)}/file','${_esc(x.docType)} ${_esc(x.docNo)}','${_esc(x.id)}','${_esc(x.docType)}')" title="View ${_esc(x.docType)} PDF">📄 View</button>`
+                : `<button type="button" class="btn-sm" style="padding:2px 6px;font-size:.71rem;border-color:rgba(245,158,11,0.5);color:#fbbf24;font-weight:700;" onclick="quickAttachSalesDocFile('${_esc(x.id)}','${_esc(x.docType)}')" title="Upload ${_esc(x.docType)} PDF">📤 PDF</button>`}
+              ${x.docType === 'PO'
+                ? (linkedInvWithFile
+                    ? `<button type="button" class="btn-sm" style="padding:2px 6px;font-size:.71rem;border-color:rgba(59,130,246,0.5);color:#60a5fa;font-weight:700;" onclick="openSalesDocPreview('/api/sales/docs/${_esc(linkedInvWithFile.id)}/file','Invoice ${_esc(linkedInvWithFile.docNo)}','${_esc(linkedInvWithFile.id)}','INVOICE')" title="View Linked Invoice PDF (${_esc(linkedInvWithFile.docNo)})">🧾 Inv</button>`
+                    : `<button type="button" class="btn-sm" style="padding:2px 6px;font-size:.71rem;border-color:rgba(59,130,246,0.45);color:#60a5fa;" onclick="openUploadInvForPo('${_esc(x.id)}')" title="Upload Invoice for this PO">+ Inv</button>`)
+                : (linkedPoWithFile
+                    ? `<button type="button" class="btn-sm" style="padding:2px 6px;font-size:.71rem;border-color:rgba(245,158,11,0.5);color:#fbbf24;font-weight:700;" onclick="openSalesDocPreview('/api/sales/docs/${_esc(linkedPoWithFile.id)}/file','PO ${_esc(linkedPoWithFile.docNo)}','${_esc(linkedPoWithFile.id)}','PO')" title="View Linked PO PDF (${_esc(linkedPoWithFile.docNo)})">📑 PO</button>`
+                    : '')}
+              <button type="button" class="btn-sm" style="border-color:rgba(99,102,241,0.45);color:#818cf8;padding:2px 6px;font-size:.71rem;" onclick="editSalesDoc('${_esc(x.id)}')" title="Edit PO / Invoice">✏️</button>
+              <button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.4);color:#f87171;padding:2px 6px;font-size:.71rem;" onclick="deleteSalesDoc('${_esc(x.id)}')" title="Delete">🗑️</button>
+            </div>
           </td>
         </tr>
-      `).join('');
+      `}).join('');
       applySdColumnVisibility();
     }
+    window.renderSalesDocs = renderSalesDocs;
 
+    function quickAttachSalesDocFile(id, docType) {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.pdf,image/*';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        const dataUrl = await new Promise(resolve => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.readAsDataURL(f);
+        });
+        const res = await fetch(`/api/sales/docs/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl, fileName: f.name })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          if (typeof showToast === 'function') showToast({ type: 'success', title: `${docType} PDF Uploaded`, message: f.name });
+          await loadSalesDocs();
+        } else {
+          alert('Upload failed: ' + (data.error || 'Server error'));
+        }
+      };
+      inp.click();
+    }
+
+    function openUploadInvForPo(poId) {
+      const item = _allSalesDocs.find(x => x.id === poId);
+      if (!item) return;
+      openSalesDocModal('INVOICE');
+      document.getElementById('sdFormEntity').value = item.entity || 'MCE';
+      document.getElementById('sdFormPoRef').value = item.docNo || '';
+      document.getElementById('sdFormCustomer').value = item.customer || '';
+      document.getElementById('sdFormProduct').value = item.product || '';
+    }
+
+    function openSalesDocPreview(url, title, id, docType, opts = {}) {
+      let ov = document.getElementById('sdPreviewOverlay');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'sdPreviewOverlay';
+        ov.className = 'auth-modal-overlay';
+        ov.style.zIndex = '10020';
+        ov.onclick = e => { if (e.target === ov) ov.classList.remove('open'); };
+        ov.innerHTML = `
+          <div class="auth-modal-card" style="max-width:960px;width:94vw;height:88vh;display:flex;flex-direction:column;">
+            <div class="auth-modal-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div class="auth-modal-title" id="sdPrevTitle">📄 Document Preview</div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button type="button" class="btn-sm" id="sdPrevDownloadBtn" style="background:var(--blue);color:#fff;border:none;font-weight:700;">⬇ Download PDF</button>
+                <button type="button" class="btn-sm" id="sdPrevReplaceBtn" style="border-color:rgba(245,158,11,0.5);color:#fbbf24;">📤 Replace PDF</button>
+                <a id="sdPrevOpenTab" href="#" target="_blank" class="btn-sm" style="text-decoration:none;border-color:rgba(59,130,246,0.5);color:#60a5fa;">↗ Open Tab</a>
+                <button type="button" class="auth-modal-close" onclick="document.getElementById('sdPreviewOverlay').classList.remove('open')">&times;</button>
+              </div>
+            </div>
+            <div style="flex:1;min-height:0;background:#1e293b;">
+              <iframe id="sdPrevFrame" src="" style="width:100%;height:100%;border:none;background:#fff;"></iframe>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(ov);
+      }
+      document.getElementById('sdPrevTitle').textContent = '📄 ' + (title || 'Document Preview');
+      document.getElementById('sdPrevOpenTab').href = url;
+      document.getElementById('sdPrevFrame').src = url;
+      const repBtn = document.getElementById('sdPrevReplaceBtn');
+      const dlBtn = document.getElementById('sdPrevDownloadBtn');
+      if (id) {
+        repBtn.style.display = 'inline-flex';
+        repBtn.onclick = () => { ov.classList.remove('open'); quickAttachSalesDocFile(id, docType); };
+      } else {
+        repBtn.style.display = 'none';
+      }
+      dlBtn.onclick = () => {
+        if (typeof opts.onDownload === 'function') { opts.onDownload(); return; }
+        const dlUrl = opts.downloadUrl || url;
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = opts.fileName || (title ? `${title.replace(/[^a-zA-Z0-9._-]+/g, '_')}.pdf` : 'document.pdf');
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+      ov.classList.add('open');
+    }
+
+    let _poInvMonthChart = null;
+    let _poExecChart = null;
+    function renderPoInvInsights(pos, invs, poOpen, poClosed) {
+      if (typeof Chart === 'undefined') return;
+      const sumG = arr => arr.reduce((s, x) => s + (Number(x.grossValue) || 0), 0);
+      const monthMap = {};
+      const addToMonth = (arr, key) => {
+        arr.forEach(x => {
+          const dt = String(x.date || '').slice(0, 7);
+          if (!/^\d{4}-\d{2}$/.test(dt)) return;
+          if (!monthMap[dt]) monthMap[dt] = { po: 0, inv: 0, poCnt: 0, invCnt: 0 };
+          monthMap[dt][key] += Number(x.grossValue) || 0;
+          monthMap[dt][key + 'Cnt'] += 1;
+        });
+      };
+      addToMonth(pos, 'po');
+      addToMonth(invs, 'inv');
+
+      const months = Object.keys(monthMap).sort().slice(-9);
+      const fmtMo = ym => {
+        const [y, m] = ym.split('-');
+        const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return `${names[Number(m) - 1] || m} ${y.slice(2)}`;
+      };
+
+      const ctxM = document.getElementById('chartPoInvMonthly')?.getContext('2d');
+      if (ctxM) {
+        if (_poInvMonthChart) _poInvMonthChart.destroy();
+        _poInvMonthChart = new Chart(ctxM, {
+          type: 'bar',
+          data: {
+            labels: months.map(fmtMo),
+            datasets: [
+              { label: 'PO Value (₹)', data: months.map(m => Math.round(monthMap[m].po)), backgroundColor: 'rgba(245,158,11,0.75)', borderRadius: 4 },
+              { label: 'Invoice Value (₹)', data: months.map(m => Math.round(monthMap[m].inv)), backgroundColor: 'rgba(16,185,129,0.8)', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+            scales: {
+              y: { ticks: { callback: v => v >= 1e7 ? (v/1e7).toFixed(1)+'Cr' : (v >= 1e5 ? (v/1e5).toFixed(0)+'L' : v), font: { size: 10 } } },
+              x: { ticks: { font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      const ctxS = document.getElementById('chartPoExecSplit')?.getContext('2d');
+      if (ctxS) {
+        if (_poExecChart) _poExecChart.destroy();
+        _poExecChart = new Chart(ctxS, {
+          type: 'doughnut',
+          data: {
+            labels: [`PO Closed (${poClosed.length})`, `PO Open (${poOpen.length})`],
+            datasets: [{
+              data: [Math.round(sumG(poClosed)), Math.round(sumG(poOpen))],
+              backgroundColor: ['#10b981', '#f59e0b'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+          }
+        });
+      }
+
+      const body = document.getElementById('poInvInsightsBody');
+      if (body) {
+        const totalPoVal = sumG(pos);
+        const closedPct = pos.length ? ((poClosed.length / pos.length) * 100).toFixed(1) : '0.0';
+        const avgPo = pos.length ? totalPoVal / pos.length : 0;
+        const avgInv = invs.length ? sumG(invs) / invs.length : 0;
+        const peakPoMo = months.slice().sort((a, b) => monthMap[b].po - monthMap[a].po)[0];
+        const peakInvMo = months.slice().sort((a, b) => monthMap[b].inv - monthMap[a].inv)[0];
+        const topOpen = poOpen.slice().sort((a, b) => (Number(b.grossValue) || 0) - (Number(a.grossValue) || 0)).slice(0, 2);
+
+        body.innerHTML = `
+          <div style="display:flex;justify-content:space-between;padding:5px 8px;background:var(--s2);border-radius:6px;">
+            <span>✅ PO Closure Rate</span><b>${closedPct}% (${poClosed.length}/${pos.length})</b>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:5px 8px;background:var(--s2);border-radius:6px;">
+            <span>📦 Avg PO / Avg Invoice</span><b>${_fmtInr(avgPo)} / ${_fmtInr(avgInv)}</b>
+          </div>
+          ${peakPoMo ? `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:var(--s2);border-radius:6px;">
+            <span>📈 Peak PO Month</span><b>${fmtMo(peakPoMo)} (${_fmtInr(monthMap[peakPoMo].po)})</b>
+          </div>` : ''}
+          ${peakInvMo && monthMap[peakInvMo].inv > 0 ? `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:var(--s2);border-radius:6px;">
+            <span>🧾 Peak Invoice Month</span><b>${fmtMo(peakInvMo)} (${_fmtInr(monthMap[peakInvMo].inv)})</b>
+          </div>` : ''}
+          ${topOpen.length ? `<div style="padding:5px 8px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:6px;font-size:.74rem;">
+            <b>⏳ Top Open POs:</b><br>${topOpen.map(x => `• ${_esc(x.customer)} (${_esc(x.docNo)}): <b>${_fmtInr(x.grossValue)}</b>`).join('<br>')}
+          </div>` : ''}
+        `;
+      }
+    }
+
+    function openSdReportModal() {
+      const isOverview = document.getElementById('salesOverviewTab')?.style.display !== 'none';
+      const fType = isOverview ? 'ALL' : (document.getElementById('sdType')?.value || 'ALL');
+      document.getElementById('sdRptDocType').value = fType || 'ALL';
+      document.getElementById('sdRptScope').value = '0';
+      document.getElementById('sdReportOverlay').classList.add('open');
+    }
+    function closeSdReportModal() {
+      document.getElementById('sdReportOverlay').classList.remove('open');
+    }
     function downloadSalesDocsReport(format = 'pdf') {
-      const fType = document.getElementById('sdType').value || 'ALL';
-      const fPo = document.getElementById('sdPoSt').value || '';
-      const fInv = document.getElementById('sdInvSt').value || '';
-      const qs = new URLSearchParams({ format, docType: fType, poStatus: fPo, invoiceStatus: fInv });
-      window.open(`${MALGUDI.API}/sales/docs/report?${qs.toString()}`, '_blank');
-      if (typeof showToast === 'function') showToast({ type: 'success', title: 'Generating Report', message: `Downloading ${format.toUpperCase()} report for ${fType}...` });
+      const docType = document.getElementById('sdRptDocType')?.value || document.getElementById('sdType')?.value || 'ALL';
+      const includeSheet = document.getElementById('sdRptScope')?.value || '0';
+      const fPo = document.getElementById('sdPoSt')?.value || '';
+      const fInv = document.getElementById('sdInvSt')?.value || '';
+      const entBtn = document.querySelector('.sales-ent-btn.active');
+      const entMode = entBtn ? entBtn.getAttribute('data-ent') : 'combined';
+      const entity = entMode === 'mce' ? 'MCE' : (entMode === 'ma' ? 'MA' : '');
+      const qs = new URLSearchParams({ format, docType, includeSheet, poStatus: fPo, invoiceStatus: fInv, entity });
+      closeSdReportModal();
+      const baseUrl = `${MALGUDI.API}/sales/docs/report?${qs.toString()}`;
+      if (format === 'pdf') {
+        openSalesDocPreview(
+          `${baseUrl}&inline=1`,
+          `Executive Sales & PO Report (${includeSheet === '1' ? 'Insights + Full Sheet' : 'Insights Summary'})`,
+          null,
+          'REPORT',
+          { downloadUrl: baseUrl, fileName: `Malgudi_PO_Invoice_Report_${new Date().toISOString().slice(0,10)}.pdf` }
+        );
+      } else {
+        window.open(baseUrl, '_blank');
+      }
+      if (typeof showToast === 'function') {
+        showToast({ type: 'success', title: 'Generating Report', message: `${format.toUpperCase()} (${includeSheet === '1' ? 'Insights + Full Sheet' : 'Insights Only'})` });
+      }
     }
 
     function exportSalesDocsCsv() {
@@ -1084,24 +1786,80 @@
         alert('PDF export library not loaded');
         return;
       }
+      if (typeof showToast === 'function') {
+        showToast({ type: 'info', title: 'Exporting PDF', message: 'Capturing current Sales Report view...' });
+      }
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const bg = isDark ? '#0b1120' : '#f8fafc';
       const canvas = await html2canvas(report, {
         scale: 2,
-        backgroundColor: getComputedStyle(document.body).backgroundColor
+        useCORS: true,
+        backgroundColor: bg,
+        logging: false,
+        onclone: (doc) => {
+          const el = doc.getElementById('salesReport');
+          if (!el) return;
+          el.classList.remove('anim');
+          el.style.animation = 'none';
+          el.style.opacity = '1';
+          el.style.transform = 'none';
+          el.style.background = bg;
+          el.style.padding = '12px';
+          // Remove sticky headers, scrollbars, backdrop-filters & translucent overlays that cause white-filter glitches in html2canvas
+          el.querySelectorAll('*').forEach(node => {
+            const st = doc.defaultView.getComputedStyle(node);
+            if (st.position === 'sticky' || st.position === 'fixed') node.style.position = 'static';
+            if (st.backdropFilter && st.backdropFilter !== 'none') node.style.backdropFilter = 'none';
+            if (st.webkitBackdropFilter && st.webkitBackdropFilter !== 'none') node.style.webkitBackdropFilter = 'none';
+            node.style.animation = 'none';
+            node.style.transition = 'none';
+          });
+          el.querySelectorAll('.tbl-wrap').forEach(w => {
+            w.style.maxHeight = 'none';
+            w.style.overflow = 'visible';
+          });
+          el.querySelectorAll('#sdDropZone, .sd-col-menu, button[onclick*="openSalesDocModal"], button[onclick*="openBulkInvModal"]').forEach(h => {
+            h.style.display = 'none';
+          });
+        }
       });
       const img = canvas.toDataURL('image/png');
       const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
-      const imgH = canvas.height * pageW / canvas.width;
-      let y = 0;
-      pdf.addImage(img, 'PNG', 0, y, pageW, imgH);
-      for (let remaining = imgH - pageH; remaining > 0; remaining -= pageH) {
-        y -= pageH;
+      const margin = 6;
+      const drawW = pageW - margin * 2;
+      const imgH = canvas.height * drawW / canvas.width;
+      let y = margin;
+      pdf.addImage(img, 'PNG', margin, y, drawW, imgH);
+      for (let remaining = imgH - (pageH - margin); remaining > 0; remaining -= (pageH - margin * 2)) {
+        y -= (pageH - margin * 2);
         pdf.addPage();
-        pdf.addImage(img, 'PNG', 0, y, pageW, imgH);
+        pdf.addImage(img, 'PNG', margin, y, drawW, imgH);
       }
-      pdf.save(`MalgudiSales_${new Date().toISOString().slice(0,10)}.pdf`);
+      const fname = `MalgudiSales_${new Date().toISOString().slice(0,10)}.pdf`;
+      const blobUrl = pdf.output('bloburl');
+      openSalesDocPreview(blobUrl, `Sales Screen Capture (${fname})`, null, 'EXPORT', {
+        fileName: fname,
+        onDownload: () => pdf.save(fname)
+      });
     }
+    (function guardSearchAutofill() {
+      const clearIfAutofilled = () => {
+        ['filter-po', 'txn-search', 'sdSearch'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (document.activeElement !== el && el.value && el.value.trim().toLowerCase() === 'admin') {
+            el.value = '';
+          }
+        });
+      };
+      window.addEventListener('DOMContentLoaded', () => {
+        clearIfAutofilled();
+        setTimeout(clearIfAutofilled, 350);
+        setTimeout(clearIfAutofilled, 1000);
+      });
+    })();
   </script>
 </body>
 </html>
