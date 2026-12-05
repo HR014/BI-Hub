@@ -1441,7 +1441,12 @@
               <option value="CLOSED" ${x.poStatus==='CLOSED'?'selected':''}>CLOSED</option>
               <option value="STATUS UPDATE" ${x.poStatus==='STATUS UPDATE'?'selected':''}>STATUS UPDATE</option>
             </select>
-            ${x.poStatus==='PARTIALLY CLOSED' && x.pendingBasic ? `<div style="font-size:.64rem;color:#fb923c;font-weight:700;margin-top:3px;background:rgba(249,115,22,0.12);padding:2px 5px;border-radius:4px;white-space:normal;line-height:1.25;max-width:124px;">⏳ Pend: ${_fmtInr(x.pendingBasic)}<br><span style="opacity:.8;">Billed: ${_fmtInr(x.billedBasic||0)}</span></div>` : ''}
+            ${(() => {
+              if (x.docType !== 'PO' || x.poStatus !== 'PARTIALLY CLOSED') return '';
+              const billedB = x.billedBasic !== undefined ? Number(x.billedBasic) : linkedInvs.reduce((s, i) => s + (Number(i.basicValue) || 0), 0);
+              const pendB = x.pendingBasic !== undefined ? Number(x.pendingBasic) : Math.max(0, (Number(x.basicValue) || 0) - billedB);
+              return `<div style="font-size:.64rem;color:#fb923c;font-weight:700;margin-top:3px;background:rgba(249,115,22,0.12);padding:2px 5px;border-radius:4px;white-space:normal;line-height:1.25;max-width:124px;">⏳ Pend: ${_fmtInr(pendB)}<br><span style="opacity:.8;">Billed: ${_fmtInr(billedB)}</span></div>`;
+            })()}
           </td>
           <td data-col="invSt">
             <select class="inline-status-sel" onchange="updateSalesDocStatus('${_esc(x.id)}','invoiceStatus',this.value)" style="${x.invoiceStatus==='PENDING'?'border-color:rgba(239,68,68,0.5);color:#f87171;font-weight:700;':'border-color:rgba(59,130,246,0.45);color:#60a5fa;'}">

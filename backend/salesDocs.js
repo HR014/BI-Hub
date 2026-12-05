@@ -289,6 +289,18 @@ function updateSalesDoc(id, updates = {}) {
   }
   delete clean.dataUrl;
   const updated = { ...list[idx], ...clean, updatedAt: new Date().toISOString() };
+  if (updated.docType === 'PO' && updated.poStatus === 'PARTIALLY CLOSED') {
+    const refNorm = String(updated.docNo || '').trim().toUpperCase().replace(/\s+/g, '');
+    const matched = list.filter(i => i.docType === 'INVOICE' && String(i.poRef || '').trim().toUpperCase().replace(/\s+/g, '') === refNorm);
+    const billedB = Math.round(matched.reduce((s, x) => s + (Number(x.basicValue) || 0), 0) * 100) / 100;
+    const billedG = Math.round(matched.reduce((s, x) => s + (Number(x.grossValue) || 0), 0) * 100) / 100;
+    updated.billedBasic = billedB;
+    updated.billedGross = billedG;
+    updated.pendingBasic = Math.max(0, Math.round(((Number(updated.basicValue) || 0) - billedB) * 100) / 100);
+    updated.pendingGross = Math.max(0, Math.round(((Number(updated.grossValue) || 0) - billedG) * 100) / 100);
+    updated.matchedInvCount = matched.length;
+    updated.hasLinkedInvoice = matched.length > 0;
+  }
   if (updated.quoteRef) linkLeadByQuotationNo(updated.quoteRef, updated);
   list[idx] = updated;
   saveSalesDocs(list);

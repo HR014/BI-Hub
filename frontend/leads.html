@@ -343,7 +343,7 @@
     <button class="btn-sm" id="toolbarUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:600;" title="Undo the last Excel import batch">↩️ Undo Import</button>
     <button class="btn-sm" style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);font-weight:700;" onclick="openFollowUpModal()" title="Follow-up on Quotations Shared">⏳ Follow-ups (<span id="followUpBtnCount">0</span>)</button>
     <a href="/api/rfq/download" class="btn-sm" style="border-color:rgba(16,185,129,0.35); color:var(--green); font-weight:600; text-decoration:none;" title="Download standalone RFQ.xlsx"><span style="color:var(--green)">📥</span> RFQ.xlsx</a>
-    <a href="/api/erp/leads" target="_blank" class="btn-sm" style="border-color:rgba(59,130,246,0.35); color:var(--blue); font-weight:600; text-decoration:none;" title="ERP JSON Feed endpoint for linking">🔗 ERP JSON Feed</a>
+    <a href="http://localhost:5173" target="_blank" onclick="window.open('http://' + window.location.hostname + ':5173', '_blank'); return false;" class="btn-sm" style="border-color:rgba(59,130,246,0.45); color:var(--blue); font-weight:700; text-decoration:none;" title="Open Malgudi ERP System in new tab">🏭 ERP System</a>
   </div>
   <div class="lead-action-right">
     <button class="btn-sm" onclick="openTrackerReport()" style="border-color:rgba(245,158,11,0.45); color:#fbbf24; font-weight:700;" title="Generate Executive PDF or Word Report with KPIs, Charts & Insights">📊 Generate Report</button>

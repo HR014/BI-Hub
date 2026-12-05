@@ -162,7 +162,7 @@ function buildNav(activePage) {
       </a>`;
 
     const hasMkt = allowed.includes('rfq') || allowed.includes('lead-register');
-    const hasSalesGrp = allowed.includes('sales') || allowed.includes('leads') || allowed.includes('lead-register') || allowed.includes('rfq');
+    const hasSalesGrp = allowed.includes('sales');
     const deptPages = MALGUDI.PAGES.filter(p => ['projects', 'services', 'design', 'accounts'].includes(p.id) && allowed.includes(p.id));
 
     sidebar.innerHTML = `
@@ -196,6 +196,7 @@ function buildNav(activePage) {
               ${allowed.includes('leads') ? mkLink('leads.html', '📊', 'Lead Tracker', '#6366f1', activePage === 'leads', true) : ''}
               ${allowed.includes('lead-register') ? mkLink('lead-register.html', '📋', 'Lead Register', '#f59e0b', activePage === 'lead-register', true) : ''}
               ${allowed.includes('rfq') ? mkLink('rfq.html', '📝', 'RFQ Sheet', '#3b82f6', activePage === 'rfq', true) : ''}
+              <a href="http://localhost:5173" target="_blank" onclick="window.open('http://' + window.location.hostname + ':5173', '_blank'); return false;" class="ls-link" style="--link-color:#3b82f6;padding-left:26px;font-size:.79rem;opacity:.93;" title="Launch Malgudi ERP System in new tab"><span class="dot"></span><span class="ls-ico">🏭</span><span class="ls-lbl">ERP System</span></a>
             </div>
           </div>` : ''}
 
@@ -1326,6 +1327,9 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
         <button type="button" onclick="switchRfqEquipType('${prefix}','kbk')" id="${prefix}_tab_kbk" class="auth-tab-btn ${defaultType==='kbk'?'active':''}" style="border:1px solid var(--bdr2);border-radius:8px;padding:10px 8px;font-size:0.8rem;">
           📐 KBK / LCS
         </button>
+        <button type="button" onclick="switchRfqEquipType('${prefix}','other')" id="${prefix}_tab_other" class="auth-tab-btn ${defaultType==='other'?'active':''}" style="border:1px solid var(--bdr2);border-radius:8px;padding:10px 8px;font-size:0.8rem;">
+          ⚙️ Other / Spares
+        </button>
       </div>
       <input type="hidden" id="${prefix}_equipType" value="${defaultType}">
     </div>
@@ -1790,6 +1794,40 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
       </div>
     </div>
 
+    <!-- SECTION: OTHER / SPARES / CUSTOM REQUIREMENT -->
+    <div id="${prefix}_panel_other" style="display:${defaultType==='other'?'block':'none'};">
+      <div class="auth-section-lbl" style="margin:6px 0 8px;">2. Other / Custom Requirement Details</div>
+      <div class="auth-grid" style="margin-bottom:10px;">
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>Item / Requirement Title *</label>
+          <input id="${prefix}_other_title" type="text" class="auth-input" placeholder="e.g. Foundation Bolts, Nuts &amp; Templates / Wheels / AMC">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>Category</label>
+          <select id="${prefix}_other_cat" class="auth-select">
+            <option value="Spares &amp; Components">Spares &amp; Components</option>
+            <option value="Foundation Bolts / Hardware">Foundation Bolts / Hardware</option>
+            <option value="Service / AMC / Repair">Service / AMC / Repair</option>
+            <option value="Rail / Gantry / DSL Busbar">Rail / Gantry / DSL Busbar</option>
+            <option value="Crane Modification / Shifting">Crane Modification / Shifting</option>
+            <option value="Other Custom Requirement">Other Custom Requirement</option>
+          </select>
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>Quantity / UOM</label>
+          <input id="${prefix}_other_qty" type="text" class="auth-input" placeholder="e.g. 2 Sets / 16 Nos">
+        </div>
+        <div class="auth-form-group" style="margin-bottom:0;">
+          <label>Delivery / Site Location</label>
+          <input id="${prefix}_other_ship" type="text" class="auth-input" placeholder="e.g. Pune Plant / Engine Assembly">
+        </div>
+        <div class="auth-form-group span-full" style="margin-bottom:0;">
+          <label>Technical Specifications / Drawing Reference</label>
+          <textarea id="${prefix}_other_specs" class="auth-textarea" rows="2" placeholder="Describe exact requirement, drawing numbers, dimensions, material grade, etc."></textarea>
+        </div>
+      </div>
+    </div>
+
     <div class="auth-form-group" style="margin-bottom:10px;">
       <label>${staffMode ? 'Custom Capacity / Additional Remarks (used directly if SWL/Span fields left blank)' : 'Additional Remarks / Timeline'}</label>
       <textarea id="${prefix}_remarks" class="auth-textarea" rows="2" placeholder="${staffMode ? 'Additional notes, delivery timeline, or full specs summary' : 'Any special site conditions, flameproof requirements, or priority timeline'}"></textarea>
@@ -1802,7 +1840,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
 function switchRfqEquipType(prefix, type) {
   const hidden = document.getElementById(prefix + '_equipType');
   if (hidden) hidden.value = type;
-  ['eot', 'jib', 'hoist', 'monorail', 'kbk'].forEach(t => {
+  ['eot', 'jib', 'hoist', 'monorail', 'kbk', 'other'].forEach(t => {
     const p = document.getElementById(prefix + '_panel_' + t);
     const b = document.getElementById(prefix + '_tab_' + t);
     if (p) p.style.display = (t === type) ? 'block' : 'none';
@@ -2041,12 +2079,36 @@ function collectTailoredRfqData(prefix) {
       `*Scope:* Hoist(${getVal('hst_sc_hoist')}), Power(${getVal('hst_sc_busbar')}), Trans(${getVal('hst_sc_trans')}), Inst(${getVal('hst_sc_inst')}), Hydra(${getVal('hst_sc_hydra')})`;
   }
 
+  if (type === 'other') {
+    const title = getVal('other_title') || 'Other Requirement';
+    const cat = getVal('other_cat') || 'Other Custom Requirement';
+    const qty = getVal('other_qty') || '1';
+    const ship = getVal('other_ship') || location;
+    const specs = getVal('other_specs');
+    productType = title;
+    hasTypedSpecs = Boolean(getVal('other_title') || specs || getVal('other_qty'));
+    specsSummary = [cat, qty ? `Qty: ${qty}` : '', specs, ship ? `Site: ${ship}` : ''].filter(Boolean).join(' | ');
+    pdfRows = [
+      ['Requirement / Item', title],
+      ['Category', cat],
+      ['Quantity / UOM', qty],
+      ['Delivery / Site', ship || 'Not specified'],
+      ['Specifications / Drawings', specs || 'As per attached details']
+    ];
+    waMessage = `*OTHER / CUSTOM RFQ - ${company}*\n` +
+      `1. Item: ${title}\n2. Category: ${cat}\n3. Qty: ${qty}\n4. Site: ${ship || location}\n5. Details: ${specs || 'N/A'}`;
+  }
+
   if (!hasTypedSpecs && userRemarks) {
     specsSummary = userRemarks;
   }
   const fullRemarks = [scopeSummary, userRemarks].filter(Boolean).join(' | ');
   const rfqDetails = {
     equipType: type,
+    other: {
+      title: getVal('other_title'), cat: getVal('other_cat'), qty: getVal('other_qty'),
+      ship: getVal('other_ship'), specs: getVal('other_specs')
+    },
     eot: {
       subtype: getVal('eot_subtype'), swl: getVal('eot_swl'), qty: getVal('eot_qty'), span: getVal('eot_span'),
       travel: getVal('eot_travel'), hol: getVal('eot_hol'), duty: getVal('eot_duty'),

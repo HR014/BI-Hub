@@ -80,6 +80,33 @@
   .fs-tbl-wrap tbody tr:hover {
     background: rgba(59, 130, 246, 0.07);
   }
+  /* Freeze first 4 columns (Checkbox, Sr no, Date, Company Name) on horizontal scroll */
+  .fs-tbl-wrap th:nth-child(1), .fs-tbl-wrap td:nth-child(1) {
+    position: sticky; left: 0; width: 34px; min-width: 34px; max-width: 34px;
+    background: var(--s1); z-index: 12; overflow: hidden;
+  }
+  .fs-tbl-wrap th:nth-child(2), .fs-tbl-wrap td:nth-child(2) {
+    position: sticky; left: 34px; width: 68px; min-width: 68px; max-width: 68px;
+    background: var(--s1); z-index: 12; overflow: hidden; text-overflow: ellipsis;
+  }
+  .fs-tbl-wrap th:nth-child(3), .fs-tbl-wrap td:nth-child(3) {
+    position: sticky; left: 102px; width: 100px; min-width: 100px; max-width: 100px;
+    background: var(--s1); z-index: 12; overflow: hidden; text-overflow: ellipsis;
+  }
+  .fs-tbl-wrap th:nth-child(4), .fs-tbl-wrap td:nth-child(4) {
+    position: sticky; left: 202px; width: 230px; min-width: 230px; max-width: 230px;
+    background: var(--s1); z-index: 12;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    box-shadow: 3px 0 8px rgba(15, 23, 42, 0.14);
+    border-right: 1px solid var(--bdr2);
+  }
+  .fs-tbl-wrap thead th:nth-child(1),
+  .fs-tbl-wrap thead th:nth-child(2),
+  .fs-tbl-wrap thead th:nth-child(3),
+  .fs-tbl-wrap thead th:nth-child(4) {
+    z-index: 32;
+    background: var(--s2);
+  }
   .inline-status-sel {
     background: var(--s2);
     color: var(--txt);
@@ -430,7 +457,8 @@ function populateSelects() {
   [['fStatus','Inquiry Status','All Status'],['fSource','Lead Source','All Sources'],['fOwner','Lead Owner','All Owners']].forEach(([id, key, lbl]) => {
     const sel = document.getElementById(id);
     const cur = sel.value;
-    sel.innerHTML = `<option value="">${lbl}</option>` + uniq(key).map(v => `<option value="${v}" ${v===cur?'selected':''}>${v}</option>`).join('');
+    const extra = id === 'fOwner' ? '<option value="__ALL_SALES__">ALL SALES (Team + 1 + 2)</option>' : '';
+    sel.innerHTML = `<option value="">${lbl}</option>` + extra + uniq(key).map(v => `<option value="${v}" ${v===cur?'selected':''}>${v}</option>`).join('');
   });
 }
 
@@ -512,7 +540,9 @@ function applyFilters() {
     if (to && d && d > to) return false;
     if (st && l['Inquiry Status'] !== st) return false;
     if (src && l['Lead Source'] !== src) return false;
-    if (own && l['Lead Owner'] !== own) return false;
+    if (own === '__ALL_SALES__') {
+      if (!/^(sales|sales\s*team|sales[_\s]*1|sales[_\s]*2)$/i.test(String(l['Lead Owner'] || '').trim())) return false;
+    } else if (own && l['Lead Owner'] !== own) return false;
     if (fFile === 'with' && !l['Quotation File']) return false;
     if (fFile === 'without' && l['Quotation File']) return false;
     if (q && !JSON.stringify(l).toLowerCase().includes(q)) return false;
@@ -525,9 +555,14 @@ function applyFilters() {
   renderTable();
 }
 
+const isSalesTeamOwner = o => /^(sales|sales\s*team|sales[_\s]*1|sales[_\s]*2)$/i.test(String(o || '').trim());
+
 function renderRegisterKpis() {
   const myOwner = (typeof getLoggedInLeadOwner === 'function') ? getLoggedInLeadOwner() : 'SALES';
-  const myLeads = allLeads.filter(l => String(l['Lead Owner'] || '').trim().toUpperCase() === myOwner.toUpperCase());
+  const isSalesGrp = myOwner.toUpperCase() === 'SALES' || myOwner.toUpperCase() === 'SALES TEAM';
+  const myLeads = isSalesGrp
+    ? allLeads.filter(l => isSalesTeamOwner(l['Lead Owner']))
+    : allLeads.filter(l => String(l['Lead Owner'] || '').trim().toUpperCase() === myOwner.toUpperCase());
   const st = l => String(l['Inquiry Status'] || '').trim().toUpperCase();
 
   const newCnt = filtered.filter(l => st(l) === 'NEW').length;
@@ -560,10 +595,15 @@ function renderRegisterKpis() {
 
 function filterByMyOwner() {
   const myOwner = (typeof getLoggedInLeadOwner === 'function') ? getLoggedInLeadOwner() : 'SALES';
+  const isSalesGrp = myOwner.toUpperCase() === 'SALES' || myOwner.toUpperCase() === 'SALES TEAM';
   const sel = document.getElementById('fOwner');
   if (sel) {
-    const opt = [...sel.options].find(o => o.value.toUpperCase() === myOwner.toUpperCase());
-    sel.value = opt ? opt.value : '';
+    if (isSalesGrp && [...sel.options].some(o => o.value === '__ALL_SALES__')) {
+      sel.value = '__ALL_SALES__';
+    } else {
+      const opt = [...sel.options].find(o => o.value.toUpperCase() === myOwner.toUpperCase());
+      sel.value = opt ? opt.value : '';
+    }
   }
   applyFilters();
 }
