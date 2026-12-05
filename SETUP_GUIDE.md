@@ -256,3 +256,7 @@ Office WiFi Router
 Keep the Hub on port 3000. Follow the [ERP README](https://github.com/HR014/erp-system) to configure MySQL, start Spring Boot on port 8080 and run the React frontend on port 5173. Open **Sales > ERP System** in the Hub sidebar. It uses the Hub hostname and port 5173. Other office PCs need frontend and API addresses reachable from their browsers.
 
 Use a sample enquiry to verify lead lookup, draft save and sharing. Back up the operational JSON stores and uploaded files together in private storage.
+
+## Start Hub and ERP at Windows sign-in
+
+Run `start.bat` from the Hub checkout after installing both applications and configuring MySQL. It registers the ERP startup launcher with the path to this Hub checkout. If ERP is installed outside `%USERPROFILE%\harsh\erp-system`, set `MALGUDI_ERP_DIR` to its location first. The registered startup entry starts Hub on port 3000 and ERP on ports 5173 and 8080. Service logs are in `%LOCALAPPDATA%\Malgudi\Startup`. The sign-in launcher starts the local services in the background.
