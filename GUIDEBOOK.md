@@ -1297,3 +1297,11 @@ The Sales & Marketing platform runs **100% on your PC server's JSON datastore** 
 ---
 
 *Happy coding! — Malgudi Hub v2.1 · December 2026*
+
+## 21. ERP integration and troubleshooting
+
+The Hub uses Node.js and Express for HTTP, vanilla HTML, CSS and JavaScript for the UI, Chart.js for dashboards, Tesseract.js for OCR, SheetJS for Excel, PDFKit and pdf-parse for PDFs, and Nodemailer for SMTP. Operational data lives in JSON and uploaded files. The [README](README.md) lists dependencies. The [Setup Guide](SETUP_GUIDE.md) walks through local startup.
+
+[ERP](https://github.com/HR014/erp-system) runs separately on React, Vite, Java 17, Spring Boot and MySQL. ERP reads Hub leads and writes back draft or shared status. The quotation wizard, hoist import, A4 letterhead and terms live in ERP. PO and invoice reconciliation lives in the Hub.
+
+For a handoff issue, check ports 3000, 5173 and 8080 and verify that the browser can reach each API. Confirm the Hub lead reference, ERP company and offer number before retrying. Test with sample records.

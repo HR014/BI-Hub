@@ -40,7 +40,7 @@
 ### Backend
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `node.js` | ≥ 16 | Runtime |
+| `Node.js` | 22.12+ recommended | JavaScript runtime |
 | `express` | ^4.18.2 | HTTP server & REST API |
 | `xlsx` | ^0.18.5 | Read/write Excel files |
 | `nodemailer` | ^10.6.1 | SMTP email (Hostinger) |
@@ -78,7 +78,6 @@ malgudi-hub/
 ├── .gitignore
 ├── package.json
 ├── start.bat                    ← Quick-start script (Windows)
-├── start-malgudi-hub.bat        ← Starts server + Cloudflare Tunnel
 │
 ├── backend/
 │   ├── server.js                ← 🧠 Main Express server + all API routes
@@ -128,16 +127,16 @@ malgudi-hub/
 ## ⚙️ Local Setup & Running
 
 ### Step 1 — Install Node.js
-Download from [nodejs.org](https://nodejs.org/) (v16+ or v18 LTS recommended).
+Download from [nodejs.org](https://nodejs.org/) (Node.js 22.12+ recommended for Hub and ERP).
 
 ### Step 2 — Install Dependencies
 ```bash
 cd malgudi-hub/backend
-npm install
+npm ci
 ```
 
 ### Step 3 — Create Your `.env` File
-Copy `.env.example` to `.env` and fill in your Hostinger SMTP credentials:
+Copy `backend/.env.example` to `backend/.env` and fill in your Hostinger SMTP credentials:
 ```env
 SMTP_HOST=smtp.hostinger.com
 SMTP_PORT=465
@@ -145,10 +144,9 @@ SMTP_USER=sales@malgudicranes.com
 SMTP_PASS=YOUR_HOSTINGER_EMAIL_PASSWORD
 SMTP_FROM="Malgudi Cranes & Equipments" <sales@malgudicranes.com>
 SALES_NOTIFY_EMAIL=sales@malgudicranes.com
-PUBLIC_URL=https://malgudicranes.com
 ```
 
-> **Without `.env`**, the server still runs — RFQ emails simply won't send (everything else works).
+> SMTP delivery and email OTP require working mail settings.
 
 ### Step 4 — Start the Server
 ```bash
@@ -165,7 +163,7 @@ http://localhost:3000
 ```
 
 ### Quick Start (Windows)
-Just double-click **`start.bat`** in the project root — it handles everything automatically.
+Use the root `npm start` command for local startup. The Windows launcher can also register auto-start and open a public Quick Tunnel if `cloudflared` is present.
 
 ---
 ## 👥 Staff Accounts & Email OTP Login
@@ -207,7 +205,7 @@ Staff log in at `/login.html` using **Username + Password** OR the **📧 Free E
 |--------|----------|-------------|
 | `GET` | `/api/sales/docs` | List all POs & Invoices (`sales_docs.json`) |
 | `POST` | `/api/sales/docs/parse` | Auto-extract PO/Invoice date, customer, doc no, and amounts from PDF |
-| `POST` | `/api/sales/docs` | Save uploaded PO or Invoice (auto-closes matching Open PO on Invoice) |
+| `POST` | `/api/sales/docs` | Save uploaded PO or Invoice (recalculates the matching PO billing) |
 | `POST` | `/api/sales/docs/bulk-import` | Bulk import/update Tally Sales Register CSV/Excel invoices |
 | `PATCH` | `/api/sales/docs/:id` | Edit PO/Invoice details, status (`OPEN`/`CLOSED`, `PENDING`/`DONE`), or PDF |
 | `GET` | `/api/sales/docs/report?format=pdf\|docx` | Generate PO / Invoice Executive Report (PDF or Word) |
@@ -302,13 +300,15 @@ Dispatched & Billed
 
 ## 🚀 Hosting & Deployment
 
-### Option A — Cloudflare Tunnel *(Recommended for Live Data)*
-1. Double-click **`start-malgudi-hub.bat`**
-2. Starts `node server.js` on port `3000` + `cloudflared tunnel --url http://localhost:3000`
-3. For permanent domain: map `malgudicranes.com` in Cloudflare Zero Trust → `http://localhost:3000`
-4. No data loss, no sleep timeouts, zero cost
+For trusted office-network access, start with `npm start`. The Windows launcher may also create a public Cloudflare Quick Tunnel when `cloudflared` is installed. Use managed access controls and HTTPS before opening live data to remote users. A hosted Hub needs persistent storage for its JSON files and uploads.
 
-### Option B — Render.com *(For Demos / Cloud Hosting)*
+### ERP integration
+
+Open **Sales > ERP System** for the quotation builder on port 5173. Follow the [ERP README](https://github.com/HR014/erp-system) to start its Spring Boot API on port 8080 and connect MySQL. Select a Hub enquiry in ERP. Saving a draft uses **QUOTATION REQ.**. After sending the offer, use **Mark as Shared** to set **QUOTATION SHARED**.
+
+Read the [Setup Guide](SETUP_GUIDE.md) for local startup and the [Developer Guidebook](GUIDEBOOK.md) for the code walkthrough.
+
+## Option B — Render.com *(For Demos / Cloud Hosting)*
 | Setting | Value |
 |---------|-------|
 | Root Directory | `backend` |
@@ -326,8 +326,8 @@ Dispatched & Billed
 |------|---------|
 | **Never modify `Lead Tracker.xlsx` directly** | The app reads it once for import; all live data lives in `lead_tracker_db.json` |
 | **Never commit `.env`** | Already in `.gitignore`; hold SMTP credentials |
-| **Keep the repo private** | `lead_tracker_db.json`, `quotations/`, and `pos/` contain customer data |
-| **Change default passwords** | Before any public deployment, update credentials in `nav.js` |
+| **Keep operational data private** | Back up lead, RFQ and sales JSON, quotation files and POs outside this public repository |
+| **Use server-enforced access** | Configure authentication and permissions for live deployment |
 | **Design Team isolation** | `/api/design/handoffs` strips PO files, PO values, and quotation data — Design sees specs only |
 
 ---

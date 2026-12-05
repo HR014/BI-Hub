@@ -34,12 +34,12 @@ malgudi-hub/
 ## 🚀 PART 1 — RUN ON YOUR PC (5 minutes)
 
 ### Step 1: Install Node.js
-Download LTS from: https://nodejs.org
+Install Node.js 22.12+ for the Hub and ERP setup.
 
 ### Step 2: Install dependencies
 ```powershell
 cd C:\path\to\malgudi-hub\backend
-npm install
+npm ci
 ```
 
 ### Step 3: Start server
@@ -59,12 +59,7 @@ You'll see:
 ### Step 4: Open in browser
 http://localhost:3000
 
-**Login credentials:**
-| Username | Password |
-|----------|----------|
-| admin | admin123 |
-| manager | manager456 |
-| accounts | accounts789 |
+Use your assigned staff account. Configure SMTP in `backend/.env` for email OTP and RFQ notifications. See `backend/.env.example` for the supported keys.
 
 ---
 
@@ -120,6 +115,8 @@ OR: Windows Defender Firewall → Advanced → Inbound Rules → New Rule → Po
 
 Instead of Excel, connect directly to Google Sheets for real-time updates!
 
+Use the JSON stores for live office records. Use the optional Google Sheets route below for sample data intended for public sharing.
+
 ### Step 1: Prepare your Google Sheet
 1. Open Google Sheets with your lead data
 2. Name the sheet tab exactly: `Lead Tracker`
@@ -155,7 +152,7 @@ https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/gviz/tq?tqx=out:csv&sheet=L
 
 ### Method A: PM2 (Best — restarts if server crashes)
 ```powershell
-npm install -g pm2
+npm ci -g pm2
 cd C:\path\to\malgudi-hub\backend
 pm2 start server.js --name "malgudi-hub"
 pm2 startup
@@ -181,16 +178,7 @@ Press Win+R → `shell:startup` → Place the .bat file there
 
 ## 🔐 PART 6 — CHANGE PASSWORDS
 
-Edit `frontend/shared/nav.js`:
-```javascript
-USERS: { 
-  admin: 'YourStrongPassword1',
-  manager: 'YourStrongPassword2',
-  accounts: 'AccountsPass3',
-  priya: 'PriyaPassword4'  // add more users
-},
-```
-Note: Passwords are client-side only. For true security, use a real auth backend.
+Configure staff access for the office environment. The frontend contains development account and role handling. A public deployment requires server-enforced authentication and authorization.
 
 ---
 
@@ -224,7 +212,7 @@ Office WiFi Router
 ## ✅ QUICK CHECKLIST
 
 - [ ] Node.js installed (nodejs.org)
-- [ ] `npm install` done in backend/
+- [ ] `npm ci` done in backend/
 - [ ] `node server.js` running — see green output
 - [ ] Open http://localhost:3000 → login works
 - [ ] Drop `Lead Tracker.xlsx` in backend/data/
@@ -250,8 +238,8 @@ Office WiFi Router
 
 | Problem | Solution |
 |---------|----------|
-| `Cannot find module 'express'` | Run `npm install` in backend/ |
-| `Port 3000 in use` | Change PORT in server.js to 4000 or 5000 |
+| `Cannot find module 'express'` | Run `npm ci` in backend/ |
+| `Port 3000 in use` | Set `PORT` in `backend/.env` and update dependent URLs |
 | Colleagues can't connect | Check firewall rule, verify same WiFi network |
 | Excel not loading | Verify file is in backend/data/, sheet name matches |
 | Google Sheets CORS error | Use `gviz/tq?tqx=out:csv` URL format |
@@ -261,3 +249,10 @@ Office WiFi Router
 ---
 
 *Malgudi Cranes & Equipments Private Limited — BI Hub v2.0 © 2025*
+
+
+## Connect the ERP quotation builder
+
+Keep the Hub on port 3000. Follow the [ERP README](https://github.com/HR014/erp-system) to configure MySQL, start Spring Boot on port 8080 and run the React frontend on port 5173. Open **Sales > ERP System** in the Hub sidebar. It uses the Hub hostname and port 5173. Other office PCs need frontend and API addresses reachable from their browsers.
+
+Use a sample enquiry to verify lead lookup, draft save and sharing. Back up the operational JSON stores and uploaded files together in private storage.
