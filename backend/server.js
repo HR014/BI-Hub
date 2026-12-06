@@ -394,6 +394,99 @@ app.get('/api/erp/leads', (req, res) => {
   });
 });
 
+// ── API: ERP COMPANY REGISTRATION & BRIDGE ───────────────
+const ERP_CONFIG_PATH = path.join(__dirname, 'data', 'erp_config.json');
+const ERP_API_BASE = process.env.ERP_API_URL || 'http://localhost:8080/api';
+
+function readErpConfig() {
+  try {
+    if (fs.existsSync(ERP_CONFIG_PATH)) {
+      return JSON.parse(fs.readFileSync(ERP_CONFIG_PATH, 'utf8'));
+    }
+  } catch {}
+  return { defaultCompanyCode: 'MCE-CRANES', registeredCompanies: [] };
+}
+
+function writeErpConfig(cfg) {
+  fs.writeFileSync(ERP_CONFIG_PATH, JSON.stringify(cfg, null, 2), 'utf8');
+}
+
+app.get('/api/erp/status', async (req, res) => {
+  const cfg = readErpConfig();
+  let erpOnline = false;
+  let companies = [];
+  try {
+    const resp = await fetch(`${ERP_API_BASE}/companies/active`);
+    if (resp.ok) {
+      companies = await resp.json();
+      erpOnline = true;
+    }
+  } catch {}
+  res.json({
+    success: true,
+    erpOnline,
+    defaultCompanyCode: cfg.defaultCompanyCode || 'MCE-CRANES',
+    registeredCompanies: cfg.registeredCompanies || [],
+    erpCompanies: companies
+  });
+});
+
+app.post('/api/erp/register-company', async (req, res) => {
+  try {
+    const { code, name, city, adminName, adminLoginId, adminEmail, adminPassword } = req.body || {};
+    if (!code || !name || !adminLoginId || !adminPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Company Code, Company Name, Admin Login ID, and Admin Password are required.'
+      });
+    }
+    const resp = await fetch(`${ERP_API_BASE}/companies/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: String(code).trim().toUpperCase(),
+        name: String(name).trim(),
+        city: String(city || '').trim(),
+        adminName: String(adminName || '').trim(),
+        adminLoginId: String(adminLoginId).trim(),
+        adminEmail: String(adminEmail || '').trim(),
+        adminPassword: String(adminPassword)
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.success) {
+      return res.status(resp.status || 400).json(data);
+    }
+
+    const cfg = readErpConfig();
+    const cleanCode = data.company?.code || String(code).trim().toUpperCase();
+    const list = Array.isArray(cfg.registeredCompanies) ? cfg.registeredCompanies : [];
+    if (!list.some(c => c.code === cleanCode)) {
+      list.push({
+        code: cleanCode,
+        name: data.company?.name || String(name).trim(),
+        city: data.company?.city || String(city || '').trim(),
+        registeredAt: new Date().toISOString()
+      });
+    }
+    cfg.defaultCompanyCode = cleanCode;
+    cfg.registeredCompanies = list;
+    writeErpConfig(cfg);
+
+    res.json({
+      success: true,
+      message: data.message,
+      company: data.company,
+      launchParams: `?companyCode=${encodeURIComponent(cleanCode)}&loginId=${encodeURIComponent(String(adminLoginId).trim())}`
+    });
+  } catch (err) {
+    res.status(502).json({
+      success: false,
+      message: 'Could not reach ERP backend on port 8080: ' + err.message
+    });
+  }
+});
+
 // ── API: SALES ───────────────────────────────────────────
 // ── API: RFQ DEDICATED SHEET (ISOLATED FROM LEAD TRACKER) ─
 app.get('/api/rfq', (req, res) => {

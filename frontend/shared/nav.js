@@ -196,7 +196,8 @@ function buildNav(activePage) {
               ${allowed.includes('leads') ? mkLink('leads.html', '📊', 'Lead Tracker', '#6366f1', activePage === 'leads', true) : ''}
               ${allowed.includes('lead-register') ? mkLink('lead-register.html', '📋', 'Lead Register', '#f59e0b', activePage === 'lead-register', true) : ''}
               ${allowed.includes('rfq') ? mkLink('rfq.html', '📝', 'RFQ Sheet', '#3b82f6', activePage === 'rfq', true) : ''}
-              <a href="http://localhost:5173" target="_blank" onclick="window.open('http://' + window.location.hostname + ':5173', '_blank'); return false;" class="ls-link" style="--link-color:#3b82f6;padding-left:26px;font-size:.79rem;opacity:.93;" title="Launch Malgudi ERP System in new tab"><span class="dot"></span><span class="ls-ico">🏭</span><span class="ls-lbl">ERP System</span></a>
+              <a href="http://localhost:5173" target="_blank" onclick="openErpPortal(event)" class="ls-link" style="--link-color:#3b82f6;padding-left:26px;font-size:.79rem;opacity:.93;" title="Launch Malgudi ERP System in new tab"><span class="dot"></span><span class="ls-ico">🏭</span><span class="ls-lbl">ERP System</span></a>
+              <a href="#erp-register" onclick="openErpRegisterModal(event)" class="ls-link" style="--link-color:#8b5cf6;padding-left:26px;font-size:.77rem;opacity:.88;" title="Register a company for the separate ERP Quotation System"><span class="dot"></span><span class="ls-ico">🏢</span><span class="ls-lbl">Register for ERP</span></a>
             </div>
           </div>` : ''}
 
@@ -4272,3 +4273,92 @@ window.handleSidebarSalesTab = handleSidebarSalesTab;
     document.querySelectorAll('table').forEach(enhanceTable);
   });
 })();
+
+// ── ERP PORTAL LAUNCH & MULTI-COMPANY REGISTRATION ──────────
+window.openErpPortal = async function (e, extraQuery) {
+  if (e) e.preventDefault();
+  let query = extraQuery || '';
+  if (!query) {
+    try {
+      const r = await fetch('/api/erp/status');
+      const d = await r.json();
+      if (d && d.defaultCompanyCode) {
+        query = '?companyCode=' + encodeURIComponent(d.defaultCompanyCode);
+      }
+    } catch {}
+  }
+  const url = 'http://' + window.location.hostname + ':5173' + query;
+  window.open(url, '_blank');
+};
+
+window.openErpRegisterModal = function (e) {
+  if (e) e.preventDefault();
+  let modal = document.getElementById('mgErpRegModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'mgErpRegModal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML = `
+      <div style="background:var(--card,#0f172a);color:var(--txt,#f8fafc);border:1px solid var(--border,rgba(148,163,184,.25));border-radius:14px;max-width:460px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.45);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:1.05rem;">🏢 Register Company for ERP System</h3>
+          <button type="button" onclick="document.getElementById('mgErpRegModal').style.display='none'" style="background:none;border:none;color:inherit;font-size:1.2rem;cursor:pointer;">✕</button>
+        </div>
+        <p style="margin:0 0 14px;font-size:.8rem;opacity:.8;">Keep BI Hub &amp; ERP modular: register a company here to provision its separate ERP Quotation &amp; Rate Sheet workspace.</p>
+        <div id="mgErpRegMsg" style="display:none;padding:8px 10px;border-radius:8px;font-size:.8rem;margin-bottom:10px;"></div>
+        <form id="mgErpRegForm" style="display:flex;flex-direction:column;gap:10px;">
+          <input id="erpRegCode" required placeholder="Company Code (e.g. ACME-CRANES)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
+          <input id="erpRegName" required placeholder="Company Name (e.g. Acme Cranes Pvt Ltd)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
+          <input id="erpRegCity" placeholder="City (e.g. Pune)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
+          <input id="erpRegAdminName" placeholder="Company Admin Name" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
+          <input id="erpRegAdminLoginId" required placeholder="Admin Login ID (e.g. acme.admin)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
+          <input id="erpRegAdminEmail" type="email" placeholder="Admin Email (optional)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
+          <input id="erpRegAdminPass" type="password" required placeholder="Admin Password (min 4 chars)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <button type="submit" style="flex:1;padding:9px 12px;border:none;border-radius:8px;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer;">Register &amp; Open ERP</button>
+            <button type="button" onclick="openErpPortal(event)" style="padding:9px 12px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:transparent;color:inherit;cursor:pointer;">Open ERP ↗</button>
+          </div>
+        </form>
+      </div>`;
+    document.body.appendChild(modal);
+    document.getElementById('mgErpRegForm').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const msg = document.getElementById('mgErpRegMsg');
+      msg.style.display = 'block';
+      msg.style.background = 'rgba(59,130,246,.15)';
+      msg.style.color = '#93c5fd';
+      msg.textContent = 'Registering company with ERP...';
+      try {
+        const res = await fetch('/api/erp/register-company', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: document.getElementById('erpRegCode').value.trim(),
+            name: document.getElementById('erpRegName').value.trim(),
+            city: document.getElementById('erpRegCity').value.trim(),
+            adminName: document.getElementById('erpRegAdminName').value.trim(),
+            adminLoginId: document.getElementById('erpRegAdminLoginId').value.trim(),
+            adminEmail: document.getElementById('erpRegAdminEmail').value.trim(),
+            adminPassword: document.getElementById('erpRegAdminPass').value
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          msg.style.background = 'rgba(16,185,129,.18)';
+          msg.style.color = '#34d399';
+          msg.textContent = data.message + ' Opening ERP...';
+          setTimeout(() => window.openErpPortal(null, data.launchParams || ''), 600);
+        } else {
+          msg.style.background = 'rgba(239,68,68,.18)';
+          msg.style.color = '#fca5a5';
+          msg.textContent = data.message || 'Registration failed.';
+        }
+      } catch (err) {
+        msg.style.background = 'rgba(239,68,68,.18)';
+        msg.style.color = '#fca5a5';
+        msg.textContent = 'Error: ' + err.message;
+      }
+    };
+  }
+  modal.style.display = 'flex';
+};
