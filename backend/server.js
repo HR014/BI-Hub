@@ -20,6 +20,8 @@ const notifier = require('./notifier');
 const rfqPdf   = require('./rfqPdf');
 const reportGen = require('./reportGenerator');
 const salesDocs = require('./salesDocs');
+const projectsDb = require('./projectsDb');
+const hubUsersDb = require('./hubUsersDb');
 require('dotenv').config();
 
 const app  = express();
@@ -411,6 +413,19 @@ function writeErpConfig(cfg) {
   fs.writeFileSync(ERP_CONFIG_PATH, JSON.stringify(cfg, null, 2), 'utf8');
 }
 
+app.get('/api/erp/open', (req, res) => {
+  const config = readErpConfig();
+  const launch = new URL(req.originalUrl, 'http://localhost');
+  const erp = new URL('http://' + req.get('host'));
+  erp.port = '5173';
+  erp.search = launch.search;
+  if (!erp.searchParams.get('companyCode')) {
+    erp.searchParams.set('companyCode', config.defaultCompanyCode || 'MCE-CRANES');
+  }
+  res.set('Cache-Control', 'no-store');
+  res.redirect(erp.href);
+});
+
 app.get('/api/erp/status', async (req, res) => {
   const cfg = readErpConfig();
   let erpOnline = false;
@@ -477,6 +492,7 @@ app.post('/api/erp/register-company', async (req, res) => {
       success: true,
       message: data.message,
       company: data.company,
+      active: data.active,
       launchParams: `?companyCode=${encodeURIComponent(cleanCode)}&loginId=${encodeURIComponent(String(adminLoginId).trim())}`
     });
   } catch (err) {
@@ -485,6 +501,125 @@ app.post('/api/erp/register-company', async (req, res) => {
       message: 'Could not reach ERP backend on port 8080: ' + err.message
     });
   }
+});
+
+// ── API: PROJECTS & EXECUTION ACTIVITIES ─────────────────
+app.get('/api/projects', (req, res) => {
+  try {
+    const items = projectsDb.listProjects();
+    res.json({ success: true, count: items.length, items });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/projects', (req, res) => {
+  try {
+    const result = projectsDb.createProject(req.body || {});
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/projects/:id', (req, res) => {
+  try {
+    const updated = projectsDb.updateProject(req.params.id, req.body || {});
+    if (!updated) return res.status(404).json({ success: false, message: 'Project not found' });
+    res.json({ success: true, project: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/projects/:id', (req, res) => {
+  try {
+    const ok = projectsDb.deleteProject(req.params.id);
+    if (!ok) return res.status(404).json({ success: false, message: 'Project not found' });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/projects/:id/activities', (req, res) => {
+  try {
+    const project = projectsDb.addActivity(req.params.id, req.body || {});
+    if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
+    res.json({ success: true, project });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/projects/:id/activities/:actId', (req, res) => {
+  try {
+    const project = projectsDb.updateActivity(req.params.id, req.params.actId, req.body || {});
+    if (!project) return res.status(404).json({ success: false, message: 'Project or activity not found' });
+    res.json({ success: true, project });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/projects/:id/activities/:actId', (req, res) => {
+  try {
+    const project = projectsDb.deleteActivity(req.params.id, req.params.actId);
+    if (!project) return res.status(404).json({ success: false, message: 'Project or activity not found' });
+    res.json({ success: true, project });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/projects/:id/attachment', (req, res) => {
+  try {
+    const { fileName, base64 } = req.body || {};
+    if (!base64) return res.status(400).json({ success: false, message: 'File data required' });
+    const project = projectsDb.attachProjectFile(req.params.id, fileName, base64);
+    if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
+    res.json({ success: true, project });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/projects/:id/attachment', (req, res) => {
+  const info = projectsDb.getProjectAttachmentPath(req.params.id);
+  if (!info) return res.status(404).json({ error: 'Attachment not found' });
+  res.sendFile(info.path);
+});
+
+// ── API: HUB STAFF USERS & ADMIN MANAGEMENT ──────────────
+app.get('/api/hub/users', (req, res) => {
+  res.json({ success: true, users: hubUsersDb.getUsersMap() });
+});
+
+app.post('/api/hub/login', (req, res) => {
+  const { username, password } = req.body || {};
+  const match = hubUsersDb.authenticate(username, password);
+  if (!match) {
+    return res.status(401).json({ success: false, message: 'Invalid username or password' });
+  }
+  res.json({ success: true, username: match.username, user: match.user });
+});
+
+app.post('/api/hub/users', (req, res) => {
+  const result = hubUsersDb.createUser(req.body || {});
+  if (result.error) return res.status(400).json({ success: false, message: result.error });
+  res.json({ success: true, ...result, users: hubUsersDb.getUsersMap() });
+});
+
+app.put('/api/hub/users/:username', (req, res) => {
+  const result = hubUsersDb.updateUser(req.params.username, req.body || {});
+  if (result.error) return res.status(400).json({ success: false, message: result.error });
+  res.json({ success: true, ...result, users: hubUsersDb.getUsersMap() });
+});
+
+app.delete('/api/hub/users/:username', (req, res) => {
+  const result = hubUsersDb.deleteUser(req.params.username);
+  if (result.error) return res.status(400).json({ success: false, message: result.error });
+  res.json({ success: true, ...result, users: hubUsersDb.getUsersMap() });
 });
 
 // ── API: SALES ───────────────────────────────────────────
@@ -588,7 +723,23 @@ app.post('/api/rfqs/pending', (req, res) => {
       });
     }
     const item = leadDb.addIncomingRfq(req.body);
-    res.json({ success: true, item });
+    const submitter = String((req.body && (req.body.submittedByUser || req.body.sharedBy || req.body['Lead Owner'])) || '').toLowerCase().replace(/\s+/g, '_');
+    const inqSt = String((req.body && (req.body['Inquiry Status'] || req.body.inquiryStatus)) || '').toUpperCase();
+    let autoMovedLead = null;
+    if ((submitter === 'sales_1' || submitter === 'sales_2') && inqSt.includes('QUOTATION REQ')) {
+      autoMovedLead = leadDb.addLead({
+        ...item,
+        'Inquiry Status': 'QUOTATION REQ.'
+      });
+      leadDb.updateIncomingRfq(item.id, {
+        autoMovedToLead: true,
+        movedLeadId: autoMovedLead.id,
+        movedAt: new Date().toISOString()
+      });
+      item.autoMovedToLead = true;
+      item.movedLeadId = autoMovedLead.id;
+    }
+    res.json({ success: true, item, autoMovedLead });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

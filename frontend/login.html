@@ -147,9 +147,28 @@ body{font-family:var(--font);background:#070b12;min-height:100vh;display:flex;al
 <script src="shared/nav.js"></script>
 <script>
 // Uses centralized MALGUDI.USERS from shared/nav.js
-function submitLogin() {
+async function submitLogin() {
   const rawU = document.getElementById('lu').value.trim().toLowerCase();
   const p = document.getElementById('lp').value.trim();
+  try {
+    const res = await fetch('/api/hub/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: rawU, password: p })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.success && data.username) {
+        if (data.user) {
+          MALGUDI.USERS[data.username] = data.user;
+          try { localStorage.setItem('mg_hub_users_cache', JSON.stringify(MALGUDI.USERS)); } catch {}
+        }
+        sessionStorage.setItem('mg_user', data.username);
+        window.location.href = 'index.html';
+        return;
+      }
+    }
+  } catch {}
   const matchedKey = Object.keys(MALGUDI.USERS).find(k =>
     k.toLowerCase() === rawU || (MALGUDI.USERS[k].email && MALGUDI.USERS[k].email.toLowerCase() === rawU)
   );
