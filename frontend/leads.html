@@ -343,7 +343,7 @@
     <button class="btn-sm" id="toolbarUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:600;" title="Undo the last Excel import batch">↩️ Undo Import</button>
     <button class="btn-sm" style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);font-weight:700;" onclick="openFollowUpModal()" title="Follow-up on Quotations Shared">⏳ Follow-ups (<span id="followUpBtnCount">0</span>)</button>
     <a href="/api/rfq/download" class="btn-sm" style="border-color:rgba(16,185,129,0.35); color:var(--green); font-weight:600; text-decoration:none;" title="Download standalone RFQ.xlsx"><span style="color:var(--green)">📥</span> RFQ.xlsx</a>
-    <a href="http://localhost:5173" target="_blank" onclick="window.open('http://' + window.location.hostname + ':5173', '_blank'); return false;" class="btn-sm" style="border-color:rgba(59,130,246,0.45); color:var(--blue); font-weight:700; text-decoration:none;" title="Open Malgudi ERP System in new tab">🏭 ERP System</a>
+    <a href="/api/erp/open" target="_blank" rel="noopener" class="btn-sm" style="border-color:rgba(59,130,246,0.45); color:var(--blue); font-weight:700; text-decoration:none;" title="Open Malgudi ERP System in new tab">🏭 ERP System</a>
   </div>
   <div class="lead-action-right">
     <button class="btn-sm" onclick="openTrackerReport()" style="border-color:rgba(245,158,11,0.45); color:#fbbf24; font-weight:700;" title="Generate Executive PDF or Word Report with KPIs, Charts & Insights">📊 Generate Report</button>
@@ -393,7 +393,7 @@
 <!-- KPI SECTION: PERFORMANCE COUNTS -->
 <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
   <div class="kpi-card" style="--kc:#6366f1"><div class="kpi-ico">📋</div><div class="kpi-meta"><div class="kpi-lbl">Total Leads</div><div class="kpi-sub" id="vFyLabel">Current FY</div></div><div class="kpi-val" id="vTotal">—</div></div>
-  <div class="kpi-card" style="--kc:#3b82f6"><div class="kpi-ico">📅</div><div class="kpi-meta"><div class="kpi-lbl">This Month</div><div class="kpi-sub">New Leads</div></div><div class="kpi-val" id="vMonth">-</div></div>
+  <div class="kpi-card" style="--kc:#3b82f6;cursor:pointer;" onclick="filterThisMonthLeads()" title="Click to filter all leads received this month"><div class="kpi-ico">📅</div><div class="kpi-meta"><div class="kpi-lbl">This Month Leads</div><div class="kpi-sub" id="vMonthSub">All leads received</div></div><div class="kpi-val" id="vMonth">-</div></div>
   <div class="kpi-card" style="--kc:#10b981"><div class="kpi-ico">🤝</div><div class="kpi-meta"><div class="kpi-lbl">Won (Month)</div><div class="kpi-sub">Order Count</div></div><div class="kpi-val" id="vWonMonth">-</div></div>
   <div class="kpi-card" style="--kc:#a855f7"><div class="kpi-ico">📈</div><div class="kpi-meta"><div class="kpi-lbl">Conversion %</div><div class="kpi-sub">Won / Total</div></div><div class="kpi-val" id="vConv">—</div></div>
   <div class="kpi-card" style="--kc:#10b981"><div class="kpi-ico">🏆</div><div class="kpi-meta"><div class="kpi-lbl">Orders Won</div><div class="kpi-sub" id="dWon">Confirmed</div></div><div class="kpi-val" id="vWon">—</div></div>
@@ -548,8 +548,7 @@
       </select>
       <select id="bulkStatusVal" style="padding:5px 8px; border-radius:6px; border:1px solid var(--bdr); background:var(--s2); color:var(--txt); font-size:0.75rem; font-weight:700;">
         <option value="NEW">NEW</option>
-        <option value="WHATSAPP">WHATSAPP</option>
-        <option value="IN PROCESS">IN PROCESS</option>
+        <option value="CONTACTED">CONTACTED</option>
         <option value="SITE VISIT REQ.">SITE VISIT REQ.</option>
         <option value="QUOTATION REQ.">QUOTATION REQ.</option>
         <option value="QUOTATION SHARED">QUOTATION SHARED</option>
@@ -654,7 +653,7 @@
         <button class="btn-sm" id="fuFilterCritical" onclick="filterFollowUps('CRITICAL')">🔥 Urgent &gt; 14 Days (<span id="fuCntCritical">0</span>)</button>
         <button class="btn-sm" id="fuFilterDue" onclick="filterFollowUps('DUE')">⏰ Due 7-14 Days (<span id="fuCntDue">0</span>)</button>
         <button class="btn-sm" id="fuFilterUpcoming" onclick="filterFollowUps('UPCOMING')">🌱 1st Follow-up 3-7 Days (<span id="fuCntUpcoming">0</span>)</button>
-        <input type="text" id="fuSearch" placeholder="🔍 Search company, quote no, owner..." style="margin-left:auto; background:var(--s2); border:1px solid var(--bdr2); color:var(--txt); padding:6px 10px; border-radius:6px; font-size:0.78rem; width:220px;" oninput="filterFollowUps()">
+        <input type="search" id="fuSearch" name="followup_filter_q" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="🔍 Search company, quote no, owner..." style="margin-left:auto; background:var(--s2); border:1px solid var(--bdr2); color:var(--txt); padding:6px 10px; border-radius:6px; font-size:0.78rem; width:220px;" oninput="filterFollowUps()">
       </div>
 
       <!-- Follow-up List -->
@@ -839,6 +838,17 @@ function resetFilters() {
   applyFilters();
 }
 
+function filterThisMonthLeads() {
+  const ym = currentMonthKey();
+  const [y, m] = ym.split('-').map(Number);
+  const lastDay = new Date(y, m, 0).getDate();
+  const f = document.getElementById('fFrom');
+  const t = document.getElementById('fTo');
+  if (f) f.value = `${ym}-01`;
+  if (t) t.value = `${ym}-${String(lastDay).padStart(2, '0')}`;
+  applyFilters();
+}
+
 function searchTable() { applyFilters(); }
 
 
@@ -904,7 +914,7 @@ async function sendWhatsAppAndMark(lid, waUrl, btnEl) {
     await fetch(`${MALGUDI.API}/leads/${lid}?year=${encodeURIComponent(fy)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 'Inquiry Status': 'WHATSAPP', whatsappSent: true })
+      body: JSON.stringify({ 'Inquiry Status': 'CONTACTED', whatsappSent: true })
     });
     if (typeof loadData === 'function') await loadData(fy);
   } catch (e) {
@@ -924,7 +934,7 @@ function renderTable() {
   const rows = filteredLeads.slice(start, start + PAGE_SZ);
   const end = Math.min(start + PAGE_SZ, filteredLeads.length);
   setV('tblCount', filteredLeads.length ? `Showing ${start+1}-${end} of ${filteredLeads.length} records` : 'No records found');
-  const statusOptions = ['NEW', 'WHATSAPP', 'IN PROCESS', 'SITE VISIT REQ.', 'QUOTATION REQ.', 'QUOTATION SHARED', 'PO EXPECTED', 'WIN', 'LOST', 'CLOSED', 'FAKE', 'IRRELEVANT'];
+  const statusOptions = ['NEW', 'CONTACTED', 'SITE VISIT REQ.', 'QUOTATION REQ.', 'QUOTATION SHARED', 'PO EXPECTED', 'WIN', 'LOST', 'CLOSED', 'FAKE', 'IRRELEVANT'];
 
   document.getElementById('leadsBody').innerHTML = rows.map(l => {
     const lid = encodeURIComponent(l.id || (l.FY + '_' + l.Sr));
@@ -952,6 +962,7 @@ function renderTable() {
           <select class="inline-status-sel" onchange="updateLeadField('${lid}', {'Inquiry Status': this.value})" title="Change Inquiry Status">
             ${opts.map(o => `<option value="${o}" ${o.toUpperCase()===curStatus.toUpperCase()?'selected':''}>${o}</option>`).join('')}
           </select>
+          ${curStatus.toUpperCase()==='LOST' && (l['Order Loss Analysis'] || l.lostReason) ? `<div style="margin-top:3px;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;font-size:0.67rem;font-weight:700;max-width:170px;white-space:normal;">⚠️ Lost: ${String(l['Order Loss Analysis'] || l.lostReason).replace(/</g,'&lt;')}</div>` : ''}
           ${isQuotationRequiredStatus(curStatus) ? `<a href="https://wa.me/${String(l['Phone']||'').replace(/[^0-9]/g,'')}?text=${encodeURIComponent('Hi '+(l['Contact Person']||'')+', regarding your inquiry for '+(l['Product Type']||'Crane')+' at '+(l['Company Name']||''))}" target="_blank" style="text-decoration:none;" title="Send WhatsApp Reminder">📲</a>` : ''}
           ${isQuotationShared(l) ? `<a href="javascript:void(0)" onclick="openFollowUpForCompany('${(l['Company Name']||'').replace(/'/g, "\\'")}')" style="text-decoration:none;" title="Open Follow-up Action">⏳</a>` : ''}
         </div>
@@ -959,15 +970,10 @@ function renderTable() {
       <td>
         ${hasFile
           ? `<div style="display:flex;align-items:center;gap:4px;">
-              <a href="/api/leads/${lid}/quotation-file" target="_blank" class="file-chip has-file" title="${l['Quotation File Name']||'View Quotation'}">📄 View</a>
+              <a href="/api/leads/${lid}/quotation-file" target="_blank" class="file-chip has-file" title="${l['Quotation File Name']||'View Quotation'}">📄 View PDF</a>
               <button class="file-chip" onclick="triggerQuoteUpload('${lid}', true)" title="Upload Revised Quotation (R1/R2...)">🔄 Revise</button>
-              ${l['Quotation Word File']
-            ? `<a href="/api/leads/${lid}/quotation-word" class="file-chip" style="border-color:rgba(59,130,246,0.4);color:var(--blue);" title="Download Editable Word File: ${l['Quotation Word File Name']||'Quotation.docx'}">📝 Word</a> <button class="file-chip" onclick="uploadQuoteWord('${lid}')" title="Replace Word File">↻</button>`
-            : `<button class="file-chip" onclick="uploadQuoteWord('${lid}')" title="Upload Editable Word (.doc/.docx) File">+ Word</button>`}
             </div>`
-          : `<div style="display:flex;align-items:center;gap:4px;"><button class="file-chip" onclick="triggerQuoteUpload('${lid}')" title="Attach Quotation PDF">📎 PDF</button> ${l['Quotation Word File']
-            ? `<a href="/api/leads/${lid}/quotation-word" class="file-chip" style="border-color:rgba(59,130,246,0.4);color:var(--blue);" title="Download Editable Word File: ${l['Quotation Word File Name']||'Quotation.docx'}">📝 Word</a> <button class="file-chip" onclick="uploadQuoteWord('${lid}')" title="Replace Word File">↻</button>`
-            : `<button class="file-chip" onclick="uploadQuoteWord('${lid}')" title="Upload Editable Word (.doc/.docx) File">+ Word</button>`}</div>`}
+          : `<div style="display:flex;align-items:center;gap:4px;"><button class="file-chip" onclick="triggerQuoteUpload('${lid}')" title="Attach Quotation PDF">📎 PDF</button></div>`}
       </td>
       <td>
         <button class="val-edit-btn" onclick="editLeadValue('${lid}', 'Quotation Shared Value', ${quotSharedVal})" title="Click to edit Quotation Shared Value">
@@ -1024,6 +1030,15 @@ function renderTable() {
 
 async function updateLeadField(encodedId, updates) {
   try {
+    if (updates && String(updates['Inquiry Status'] || '').toUpperCase() === 'LOST' && !updates['Order Loss Analysis']) {
+      const reason = prompt('Please enter the reason why this lead was marked LOST (required to highlight):');
+      if (reason === null || !reason.trim()) {
+        alert('A reason is required when marking a lead as LOST.');
+        await loadData(activeLeadFY);
+        return;
+      }
+      updates['Order Loss Analysis'] = reason.trim();
+    }
     const res = await fetch(`${MALGUDI.API}/leads/${encodedId}?year=${encodeURIComponent(activeLeadFY)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -1364,9 +1379,14 @@ function renderCharts() {
   setV('vRev',   fmtINR(rev));
   setV('vWonRev',fmtINR(wonRev));
   setV('vFyLabel', fyLabel());
-  setV('vMonth', kpiLeads.filter(l => ymd(l.Date).startsWith(currentMonthKey())).length);
-
   const curMonth = currentMonthKey();
+  const monthLeads = kpiLeads.filter(l => ymd(l.Date).startsWith(curMonth));
+  setV('vMonth', monthLeads.length);
+  const mCurQuotReq = monthLeads.filter(l => /QUOTATION\s*REQ/i.test(l['Inquiry Status'] || '')).length;
+  const mCurQuotSh  = monthLeads.filter(l => /QUOTATION\s*SHARED|PO\s*EXPECTED/i.test(l['Inquiry Status'] || '')).length;
+  const mCurWon     = monthLeads.filter(l => /WIN|WON/i.test(l['Inquiry Status'] || '')).length;
+  setV('vMonthSub', `${mCurQuotReq} Q.Req · ${mCurQuotSh} Shared · ${mCurWon} Won`);
+
   const wonInMonth = won.filter(l => ymd(l['PO Date']).startsWith(curMonth));
   setV('vWonMonth', wonInMonth.length);
   const wonMonthRev = typeof sumUniqueOrderValue === 'function'
@@ -1884,6 +1904,25 @@ function closeFollowUpModal() {
   document.getElementById('followUpModal').classList.remove('open');
 }
 
+async function logFollowUpFromModal(encodedId) {
+  const id = decodeURIComponent(encodedId);
+  const lead = (cachedFollowUps || []).find(l => l.id === id) || {};
+  const note = prompt(`Log Follow-up for ${lead['Company Name'] || id} (Call / WhatsApp / Email notes):`, lead['Follow Up Notes'] || '');
+  if (note === null) return;
+  const nextDate = prompt('Next Follow-up Date (YYYY-MM-DD, optional):', lead['Next Follow Up'] || new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10));
+  if (nextDate === null) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const hist = Array.isArray(lead['Follow Up History']) ? [...lead['Follow Up History']] : [];
+  hist.unshift({ date: today, note: note.trim(), nextDate: nextDate.trim(), by: sessionStorage.getItem('mg_user') || 'Sales' });
+  await updateLeadField(encodedId, {
+    'Last Follow Up': today,
+    'Next Follow Up': nextDate.trim(),
+    'Follow Up Notes': note.trim(),
+    'Follow Up History': hist.slice(0, 20)
+  });
+  await openFollowUpModal(document.getElementById('fuSearch')?.value || '');
+}
+
 function filterFollowUps(urgency = activeFollowUpFilter) {
   activeFollowUpFilter = urgency;
   ['All', 'Critical', 'Due', 'Upcoming'].forEach(id => {
@@ -1958,8 +1997,10 @@ function renderFollowUps() {
         <td style="padding:8px 10px;">
           <div style="font-weight:600;">${l['Contact Person'] || '—'}</div>
           <div style="font-size:0.7rem; color:var(--txt3);">${l.Phone || 'No Phone'} • <b>${l['Lead Owner'] || 'Sales'}</b></div>
+          ${l['Next Follow Up'] || l['Follow Up Notes'] ? `<div style="font-size:0.68rem; color:#fbbf24; margin-top:2px;">⏳ ${l['Next Follow Up'] || 'Logged'}${l['Follow Up Notes'] ? ' — ' + String(l['Follow Up Notes']).slice(0, 45) : ''}</div>` : ''}
         </td>
         <td style="padding:8px 10px; text-align:right; white-space:nowrap;">
+          <button type="button" class="btn-sm" onclick="logFollowUpFromModal('${encodeURIComponent(l.id)}')" style="border-color:rgba(245,158,11,0.55);color:#fbbf24;padding:4px 8px;font-size:0.72rem;margin-right:4px;" title="Log Follow-Up & Next Date">📝 Log F/U</button>
           <a href="${l.clientWhatsAppUrl}" target="_blank" class="btn-sm" style="display:inline-flex; background:#25D366; color:#0b141a; font-weight:700; border:none; padding:4px 8px; font-size:0.72rem; margin-right:4px;" title="Send WhatsApp follow-up directly to client">📲 Client WA</a>
           <a href="https://api.whatsapp.com/send?text=${escapedInternal}" target="_blank" class="btn-sm" style="display:inline-flex; background:var(--s2); color:var(--txt); border:1px solid var(--bdr2); padding:4px 8px; font-size:0.72rem;" title="Send internal reminder to salesperson">🔔 Ping Owner</a>
         </td>
@@ -2140,7 +2181,7 @@ function closeHelpGuideModal() {
         <select id="upInquiryStatus" style="width:100%; padding:8px 10px; border-radius:7px; border:1px solid var(--bdr); background:var(--s2); color:var(--txt); font-size:0.82rem;">
           <option value="">Use Status from Excel Column (Default: QUOTATION REQ.)</option>
           <option value="NEW">NEW</option>
-          <option value="IN PROCESS">IN PROCESS</option>
+          <option value="CONTACTED">CONTACTED</option>
           <option value="SITE VISIT REQ.">SITE VISIT REQ.</option>
           <option value="QUOTATION REQ." selected>QUOTATION REQ.</option>
           <option value="QUOTATION SHARED">QUOTATION SHARED</option>
@@ -2568,6 +2609,10 @@ async function checkIncomingRfqs() {
   }
 }
 
+function _escInc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
 function renderIncomingRfqList(items) {
   const el = document.getElementById('incomingRfqList');
   if (!el) return;
@@ -2578,31 +2623,38 @@ function renderIncomingRfqList(items) {
   el.innerHTML = items.map(i => `
     <div style="background:var(--s2); border:1px solid var(--bdr); border-left:3px solid #ef4444; border-radius:9px; padding:12px 14px; margin-bottom:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-        <span style="font-size:0.72rem; font-weight:700; color:#f87171;">👤 Lead shared by: <b>${i.sharedBy || i['Lead Owner'] || 'Website'}</b></span>
-        <span style="font-family:var(--mono); font-size:0.7rem; color:var(--txt3);">${i.Date || ''}</span>
+        <span style="font-size:0.72rem; font-weight:700; color:#f87171;">👤 Lead shared by: <b>${_escInc(i.sharedBy || i['Lead Owner'] || 'Website')}</b></span>
+        <span style="font-family:var(--mono); font-size:0.7rem; color:var(--txt3);">${_escInc(i.Date || '')}</span>
       </div>
-      <div style="font-size:0.92rem; font-weight:800; color:var(--txt); margin-bottom:4px;">${i['Company Name'] || 'Unknown Company'}</div>
+      <div style="font-size:0.92rem; font-weight:800; color:var(--txt); margin-bottom:4px;">${_escInc(i['Company Name'] || 'Unknown Company')}</div>
       <div style="font-size:0.78rem; color:var(--txt2); margin-bottom:8px;">
-        <b>${i['Product Type'] || 'Crane'}</b> · ${i['Capacity / Specs'] || 'Specs pending'}<br>
-        📞 ${i.Phone || '-'} · ✉️ ${i.Email || '-'} · 📍 ${i.Location || '-'}, ${i.State || '-'}
+        <b>${_escInc(i['Product Type'] || 'Crane')}</b> · ${_escInc(i['Capacity / Specs'] || 'Specs pending')}<br>
+        📞 ${_escInc(i.Phone || '-')} · ✉️ ${_escInc(i.Email || '-')} · 📍 ${_escInc(i.Location || '-')}, ${_escInc(i.State || '-')}
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end; align-items:center;">
-        <button class="btn-sm" onclick="dismissIncomingRfq('${i.id}')" style="color:var(--txt3);">Dismiss</button>
-        <button class="btn-sm" onclick="acceptIncomingRfq('${i.id}')" style="background:var(--green); color:#0b141a; font-weight:800; border:none;">✅ Move to Lead Tracker (${esc(i['Inquiry Status'] || 'QUOTATION REQ.')})</button>
+        ${i.autoMovedToLead
+          ? `<span style="font-size:0.72rem;color:#34d399;font-weight:700;margin-right:auto;">✅ Already added to Lead Register (${_escInc(i.movedLeadId || '')})</span>
+             <button class="btn-sm" onclick="dismissIncomingRfq('${_escInc(i.id)}')" style="background:rgba(16,185,129,0.18);color:#34d399;border-color:rgba(16,185,129,0.5);font-weight:800;">👍 Acknowledge &amp; Clear</button>`
+          : `<button class="btn-sm" onclick="dismissIncomingRfq('${_escInc(i.id)}')" style="color:var(--txt3);">Dismiss</button>
+             <button class="btn-sm" onclick="acceptIncomingRfq('${_escInc(i.id)}')" style="background:var(--green); color:#0b141a; font-weight:800; border:none;">✅ Move to Lead Tracker (${_escInc(i['Inquiry Status'] || 'QUOTATION REQ.')})</button>`}
       </div>
     </div>
   `).join('');
 }
 
 async function openIncomingRfqModal(manual = false) {
-  if (manual) {
-    const res = await fetch(`${MALGUDI.API}/rfqs/pending`);
-    if (res.ok) {
-      const data = await res.json();
-      setV('incomingRfqCount', (data.items || []).length);
-      setV('incomingModalBadge', `${(data.items || []).length} Pending`);
-      renderIncomingRfqList(data.items || []);
+  try {
+    if (manual) {
+      const res = await fetch(`${MALGUDI.API}/rfqs/pending`);
+      if (res.ok) {
+        const data = await res.json();
+        setV('incomingRfqCount', (data.items || []).length);
+        setV('incomingModalBadge', `${(data.items || []).length} Pending`);
+        renderIncomingRfqList(data.items || []);
+      }
     }
+  } catch (e) {
+    console.warn('openIncomingRfqModal error:', e);
   }
   document.getElementById('incomingRfqAlertModal').classList.add('open');
 }

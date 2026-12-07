@@ -28,7 +28,7 @@ const MALGUDI = {
     sales_2:   { pass: 'sales2@123',   email: 'sales2@malgudicranes.com',    leadOwner: 'SALES_2', role: 'Marketing & Sales 2',    pages: ['home', 'lead-register', 'rfq'] },
     marketing: { pass: 'marketing123', email: 'marketing@malgudicranes.com', leadOwner: 'SALES',   role: 'Marketing & Leads',      pages: ['home', 'leads', 'lead-register', 'rfq'] },
     manager:   { pass: 'manager456',   email: 'manager@malgudicranes.com',   leadOwner: 'SALES',   role: 'Sales Manager',          pages: ['home', 'leads', 'lead-register', 'rfq', 'sales', 'projects'] },
-    projects:  { pass: 'projects123',  role: 'Projects Dept',          pages: ['home', 'projects'] },
+    projects:  { pass: 'projects123',  role: 'Projects Dept',          pages: ['home', 'sales', 'projects'] },
     services:  { pass: 'services123',  role: 'Services & AMC',         pages: ['home', 'services'] },
     design:    { pass: 'design123',    role: 'Design Dept',            pages: ['home', 'design'] },
     accounts:  { pass: 'accounts789',  role: 'Accounts Dept',          pages: ['home', 'accounts'] }
@@ -48,6 +48,24 @@ const MALGUDI = {
     { id:'accounts', label:'Accounts',     icon:'🏦', file:'accounts.html', color:'#f43f5e' },
   ]
 };
+
+(function syncHubUsersFromServer() {
+  try {
+    const cached = localStorage.getItem('mg_hub_users_cache');
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (parsed && typeof parsed === 'object') MALGUDI.USERS = parsed;
+    }
+  } catch {}
+  if (typeof fetch === 'function') {
+    fetch('/api/hub/users').then(r => r.json()).then(d => {
+      if (d && d.success && d.users) {
+        MALGUDI.USERS = d.users;
+        try { localStorage.setItem('mg_hub_users_cache', JSON.stringify(d.users)); } catch {}
+      }
+    }).catch(() => {});
+  }
+})();
 
 // ══════════════════════════════════
 // AUTH & CUSTOMER PORTAL
@@ -196,14 +214,20 @@ function buildNav(activePage) {
               ${allowed.includes('leads') ? mkLink('leads.html', '📊', 'Lead Tracker', '#6366f1', activePage === 'leads', true) : ''}
               ${allowed.includes('lead-register') ? mkLink('lead-register.html', '📋', 'Lead Register', '#f59e0b', activePage === 'lead-register', true) : ''}
               ${allowed.includes('rfq') ? mkLink('rfq.html', '📝', 'RFQ Sheet', '#3b82f6', activePage === 'rfq', true) : ''}
-              <a href="http://localhost:5173" target="_blank" onclick="openErpPortal(event)" class="ls-link" style="--link-color:#3b82f6;padding-left:26px;font-size:.79rem;opacity:.93;" title="Launch Malgudi ERP System in new tab"><span class="dot"></span><span class="ls-ico">🏭</span><span class="ls-lbl">ERP System</span></a>
-              <a href="#erp-register" onclick="openErpRegisterModal(event)" class="ls-link" style="--link-color:#8b5cf6;padding-left:26px;font-size:.77rem;opacity:.88;" title="Register a company for the separate ERP Quotation System"><span class="dot"></span><span class="ls-ico">🏢</span><span class="ls-lbl">Register for ERP</span></a>
+              ${(allowed.includes('leads') || allowed.includes('rfq') || user === 'admin') ? `<a href="/api/erp/open" target="_blank" rel="noopener" class="ls-link" style="--link-color:#3b82f6;padding-left:26px;font-size:.79rem;opacity:.93;" title="Launch Malgudi ERP System in new tab"><span class="dot"></span><span class="ls-ico">🏭</span><span class="ls-lbl">ERP System</span></a>` : ''}
+              <a id="erpRegisterLink" href="#erp-register" onclick="openErpRegisterModal(event)" class="ls-link" style="display:none;--link-color:#8b5cf6;padding-left:26px;font-size:.77rem;opacity:.88;" title="Register a company for the separate ERP Quotation System"><span class="dot"></span><span class="ls-ico">🏢</span><span class="ls-lbl">Register for ERP</span></a>
             </div>
           </div>` : ''}
 
         ${deptPages.map(p => mkLink(p.file, p.icon, p.label, p.color, activePage === p.id)).join('')}
+        ${user === 'admin' ? `<a href="#admin-users" onclick="openHubAdminUsersModal(event)" class="ls-link" style="--link-color:#ec4899;" title="Manage BI Hub Users & Passwords"><span class="dot"></span><span class="ls-ico">🛡️</span><span class="ls-lbl">Admin Users</span></a>` : ''}
       </nav>
     `;
+    if (!allowed.includes('leads')) {
+      document.querySelectorAll('a[href="leads.html"], .staff-hero-btn').forEach(el => {
+        el.style.display = 'none';
+      });
+    }
   } else {
     // Public visitor OR registered customer
     const isCustomer = user && (user.startsWith('cust_') || !!sessionStorage.getItem('mg_customer'));
@@ -230,6 +254,7 @@ function buildNav(activePage) {
   }
 
   ensureAuthModalsInDOM();
+  if (document.getElementById('erpRegisterLink')) refreshErpRegistrationLink();
 }
 
 // ══════════════════════════════════
@@ -1030,8 +1055,8 @@ function updateSyncStatus(source) {
   } else if (source === 'api-fallback') {
     el.innerHTML = `<span class="gsync-dot offline"></span> Sheet Failed - API Fallback`;
     el.style.color = 'var(--amber)';
-  } else if (source === 'api') {
-    el.innerHTML = `<span class="gsync-dot live"></span> Excel File Live`;
+  } else if (source === 'json_db' || source === 'api') {
+    el.innerHTML = `<span class="gsync-dot live"></span> Local DB Live`;
     el.style.color = 'var(--green)';
   } else {
     el.innerHTML = `<span class="gsync-dot offline"></span> Sample Data`;
@@ -2818,7 +2843,7 @@ function configureStaffRfqModalChrome(isEdit, lead) {
     if (iconEl) iconEl.textContent = '✏️';
     if (titleEl) titleEl.textContent = `Complete Technical RFQ Sheet — View & Update${srText}`;
     if (saveBtn) {
-      saveBtn.textContent = '💾 Save Inquiry Updates';
+      saveBtn.textContent = '💾 Save RFQ Changes';
       saveBtn.style.background = 'var(--green)';
       saveBtn.style.color = '#0b141a';
     }
@@ -3581,7 +3606,7 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
       result = await res.json();
       savedLead = result.item || existingLead;
     } else if (isEdit) {
-      const encodedId = encodeURIComponent(existingLead.id || (existingLead.FY + '_' + existingLead.Sr));
+      const encodedId = encodeURIComponent(existingLead.id || existingLead.Sr);
       res = await fetch(`${MALGUDI.API}/leads/${encodedId}?year=${encodeURIComponent(fy)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -3622,7 +3647,7 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
     const fileInp = document.getElementById('staffRfqAttachFile');
     const file = fileInp && fileInp.files && fileInp.files[0];
     if ((file || _staffUploadedRfqFile) && savedLead) {
-      const attId = encodeURIComponent(savedLead.id || (savedLead.FY + '_' + savedLead.Sr));
+      const attId = encodeURIComponent(savedLead.id || savedLead.Sr);
       const attName = file ? file.name : _staffUploadedRfqFile.name;
       const dataUrl = file ? await new Promise(resolve => {
         const r = new FileReader();
@@ -3676,7 +3701,7 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
     _rfqInFlight = false;
     if (btn) {
       btn.disabled = false;
-      btn.textContent = isEdit ? '💾 Save Inquiry Updates' : '💾 Save RFQ Lead';
+      btn.textContent = isEdit ? '💾 Save RFQ Changes' : '💾 Save RFQ Lead';
     }
     if (waBtn) waBtn.disabled = false;
   }
@@ -3720,6 +3745,7 @@ async function shareStaffRfqToInbox() {
         Date: d.date,
         'Lead Owner': d.owner,
         sharedBy: d.owner,
+        submittedByUser: sessionStorage.getItem('mg_user') || '',
         'Lead Source': d.source,
         'Inquiry Status': d.status || 'QUOTATION REQ.',
         Remarks: d.fullRemarks,
@@ -4275,21 +4301,30 @@ window.handleSidebarSalesTab = handleSidebarSalesTab;
 })();
 
 // ── ERP PORTAL LAUNCH & MULTI-COMPANY REGISTRATION ──────────
-window.openErpPortal = async function (e, extraQuery) {
-  if (e) e.preventDefault();
-  let query = extraQuery || '';
-  if (!query) {
-    try {
-      const r = await fetch('/api/erp/status');
-      const d = await r.json();
-      if (d && d.defaultCompanyCode) {
-        query = '?companyCode=' + encodeURIComponent(d.defaultCompanyCode);
-      }
-    } catch {}
-  }
-  const url = 'http://' + window.location.hostname + ':5173' + query;
-  window.open(url, '_blank');
+window.openErpPortal = function (event, extraQuery = '') {
+  event?.preventDefault();
+  const url = new URL('/api/erp/open', window.location.origin);
+  url.search = new URLSearchParams(extraQuery).toString();
+  window.open(url.href, '_blank', 'noopener');
 };
+
+function isHubCompanyRegistered(status) {
+  const code = String(status.defaultCompanyCode || '').trim().toUpperCase();
+  if (!code) return false;
+  return [status.erpCompanies, status.registeredCompanies].some((companies) =>
+    Array.isArray(companies) && companies.some((company) => String(company.code || '').trim().toUpperCase() === code)
+  );
+}
+
+async function refreshErpRegistrationLink() {
+  try {
+    const response = await fetch('/api/erp/status');
+    if (!response.ok) return;
+    const status = await response.json();
+    const link = document.getElementById('erpRegisterLink');
+    if (link) link.style.display = status.erpOnline && !isHubCompanyRegistered(status) ? '' : 'none';
+  } catch {}
+}
 
 window.openErpRegisterModal = function (e) {
   if (e) e.preventDefault();
@@ -4297,26 +4332,28 @@ window.openErpRegisterModal = function (e) {
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'mgErpRegModal';
-    modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px;';
+    modal.className = 'erp-registration-overlay';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'erpRegistrationTitle');
     modal.innerHTML = `
-      <div style="background:var(--card,#0f172a);color:var(--txt,#f8fafc);border:1px solid var(--border,rgba(148,163,184,.25));border-radius:14px;max-width:460px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.45);">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;font-size:1.05rem;">🏢 Register Company for ERP System</h3>
-          <button type="button" onclick="document.getElementById('mgErpRegModal').style.display='none'" style="background:none;border:none;color:inherit;font-size:1.2rem;cursor:pointer;">✕</button>
+      <div class="erp-registration-panel">
+        <div class="erp-registration-header">
+          <h3 id="erpRegistrationTitle">Register Company for ERP</h3>
+          <button type="button" aria-label="Close registration" onclick="document.getElementById('mgErpRegModal').style.display='none'">×</button>
         </div>
-        <p style="margin:0 0 14px;font-size:.8rem;opacity:.8;">Keep BI Hub &amp; ERP modular: register a company here to provision its separate ERP Quotation &amp; Rate Sheet workspace.</p>
-        <div id="mgErpRegMsg" style="display:none;padding:8px 10px;border-radius:8px;font-size:.8rem;margin-bottom:10px;"></div>
-        <form id="mgErpRegForm" style="display:flex;flex-direction:column;gap:10px;">
-          <input id="erpRegCode" required placeholder="Company Code (e.g. ACME-CRANES)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
-          <input id="erpRegName" required placeholder="Company Name (e.g. Acme Cranes Pvt Ltd)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
-          <input id="erpRegCity" placeholder="City (e.g. Pune)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
-          <input id="erpRegAdminName" placeholder="Company Admin Name" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
-          <input id="erpRegAdminLoginId" required placeholder="Admin Login ID (e.g. acme.admin)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
-          <input id="erpRegAdminEmail" type="email" placeholder="Admin Email (optional)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
-          <input id="erpRegAdminPass" type="password" required placeholder="Admin Password (min 4 chars)" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);color:inherit;">
-          <div style="display:flex;gap:8px;margin-top:4px;">
-            <button type="submit" style="flex:1;padding:9px 12px;border:none;border-radius:8px;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer;">Register &amp; Open ERP</button>
-            <button type="button" onclick="openErpPortal(event)" style="padding:9px 12px;border-radius:8px;border:1px solid rgba(148,163,184,.3);background:transparent;color:inherit;cursor:pointer;">Open ERP ↗</button>
+        <form id="mgErpRegForm">
+          <label>Company code<input id="erpRegCode" required placeholder="ACME-CRANES"></label>
+          <label>Company name<input id="erpRegName" required></label>
+          <label>City<input id="erpRegCity"></label>
+          <label>Admin name<input id="erpRegAdminName"></label>
+          <label>Admin login ID<input id="erpRegAdminLoginId" required autocomplete="username"></label>
+          <label>Admin email<input id="erpRegAdminEmail" type="email"></label>
+          <label>Admin password<input id="erpRegAdminPass" type="password" required autocomplete="new-password"></label>
+          <div id="mgErpRegMsg" class="erp-registration-message" role="status"></div>
+          <div class="erp-registration-actions">
+            <button type="submit">Register &amp; Open ERP</button>
+            <button type="button" onclick="openErpPortal(event)">Open ERP</button>
           </div>
         </form>
       </div>`;
@@ -4324,9 +4361,9 @@ window.openErpRegisterModal = function (e) {
     document.getElementById('mgErpRegForm').onsubmit = async (ev) => {
       ev.preventDefault();
       const msg = document.getElementById('mgErpRegMsg');
-      msg.style.display = 'block';
-      msg.style.background = 'rgba(59,130,246,.15)';
-      msg.style.color = '#93c5fd';
+      msg.dataset.state = 'info';
+      const submit = ev.currentTarget.querySelector('button[type="submit"]');
+      submit.disabled = true;
       msg.textContent = 'Registering company with ERP...';
       try {
         const res = await fetch('/api/erp/register-company', {
@@ -4344,21 +4381,309 @@ window.openErpRegisterModal = function (e) {
         });
         const data = await res.json();
         if (res.ok && data.success) {
-          msg.style.background = 'rgba(16,185,129,.18)';
-          msg.style.color = '#34d399';
-          msg.textContent = data.message + ' Opening ERP...';
-          setTimeout(() => window.openErpPortal(null, data.launchParams || ''), 600);
+          msg.dataset.state = 'success';
+          msg.textContent = data.message + (data.active ? ' Opening ERP...' : '');
+          document.getElementById('erpRegAdminPass').value = '';
+          const link = document.getElementById('erpRegisterLink');
+          if (link) link.style.display = 'none';
+          if (data.active) window.location.assign('http://' + window.location.hostname + ':5173' + (data.launchParams || ''));
         } else {
-          msg.style.background = 'rgba(239,68,68,.18)';
-          msg.style.color = '#fca5a5';
+          msg.dataset.state = 'error';
           msg.textContent = data.message || 'Registration failed.';
         }
       } catch (err) {
-        msg.style.background = 'rgba(239,68,68,.18)';
-        msg.style.color = '#fca5a5';
+        msg.dataset.state = 'error';
         msg.textContent = 'Error: ' + err.message;
+      } finally {
+        submit.disabled = false;
       }
     };
   }
   modal.style.display = 'flex';
 };
+
+// ── HUB ADMIN PANEL: USER & PASSWORD MANAGEMENT ─────────────
+window.openHubAdminUsersModal = async function (e) {
+  if (e) e.preventDefault();
+  if (sessionStorage.getItem('mg_user') !== 'admin') return;
+  let modal = document.getElementById('mgHubAdminUsersModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'mgHubAdminUsersModal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.76);display:flex;align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML = `
+      <div style="background:var(--s1,#0f172a);color:var(--txt,#f8fafc);border:1px solid var(--bdr,rgba(148,163,184,.25));border-radius:14px;max-width:920px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.5);">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--bdr,rgba(148,163,184,.2));display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <h3 style="margin:0;font-size:1.05rem;">🛡️ BI Hub Admin Panel — Users &amp; Passwords</h3>
+            <div style="font-size:.75rem;opacity:.75;margin-top:2px;">Add or edit staff logins, set/reset passwords, and assign module access</div>
+          </div>
+          <button type="button" onclick="document.getElementById('mgHubAdminUsersModal').style.display='none'" style="background:none;border:none;color:inherit;font-size:1.2rem;cursor:pointer;">✕</button>
+        </div>
+        <div style="padding:16px 20px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:16px;">
+          <div id="huMsg" style="display:none;padding:8px 12px;border-radius:8px;font-size:.8rem;"></div>
+
+          <form id="huForm" style="background:rgba(15,23,42,.35);border:1px solid var(--bdr,rgba(148,163,184,.2));border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b id="huFormTitle" style="font-size:.86rem;">➕ Add New Hub User</b>
+              <button type="button" id="huResetBtn" onclick="resetHubUserForm()" style="display:none;padding:4px 10px;border-radius:6px;border:1px solid rgba(148,163,184,.3);background:transparent;color:inherit;font-size:.74rem;cursor:pointer;">Cancel Edit</button>
+            </div>
+            <input type="hidden" id="huEditKey">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+              <input id="huUsername" required placeholder="Username (e.g. sales_3)" style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:var(--s2,#1e293b);color:inherit;font-size:.8rem;">
+              <input id="huPass" type="text" placeholder="Password (min 4 chars)" style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:var(--s2,#1e293b);color:inherit;font-size:.8rem;">
+              <input id="huEmail" type="email" placeholder="Work Email (for OTP)" style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:var(--s2,#1e293b);color:inherit;font-size:.8rem;">
+              <input id="huRole" placeholder="Role Label (e.g. Sales 3)" style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:var(--s2,#1e293b);color:inherit;font-size:.8rem;">
+              <input id="huOwner" placeholder="Lead Owner (e.g. SALES_3)" value="SALES" style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:var(--s2,#1e293b);color:inherit;font-size:.8rem;">
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.76rem;">
+              <span style="opacity:.8;font-weight:600;">Modules:</span>
+              ${MALGUDI.PAGES.map(p => `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" name="huPage" value="${p.id}" ${p.id === 'home' ? 'checked' : ''}> ${p.icon} ${p.label}</label>`).join('')}
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="submit" id="huSubmitBtn" style="padding:8px 16px;border:none;border-radius:8px;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer;font-size:.8rem;">Add User</button>
+            </div>
+          </form>
+
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:.78rem;">
+              <thead>
+                <tr style="text-align:left;border-bottom:1px solid var(--bdr,rgba(148,163,184,.25));opacity:.75;">
+                  <th style="padding:7px;">Username</th>
+                  <th style="padding:7px;">Password</th>
+                  <th style="padding:7px;">Email</th>
+                  <th style="padding:7px;">Role</th>
+                  <th style="padding:7px;">Modules</th>
+                  <th style="padding:7px;text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="huTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+
+    window.resetHubUserForm = function () {
+      document.getElementById('huEditKey').value = '';
+      document.getElementById('huFormTitle').textContent = '➕ Add New Hub User';
+      document.getElementById('huSubmitBtn').textContent = 'Add User';
+      document.getElementById('huResetBtn').style.display = 'none';
+      const uIn = document.getElementById('huUsername');
+      uIn.readOnly = false;
+      uIn.value = '';
+      document.getElementById('huPass').value = '';
+      document.getElementById('huPass').placeholder = 'Password (min 4 chars)';
+      document.getElementById('huEmail').value = '';
+      document.getElementById('huRole').value = '';
+      document.getElementById('huOwner').value = 'SALES';
+      document.querySelectorAll('input[name="huPage"]').forEach(cb => { cb.checked = cb.value === 'home'; });
+    };
+
+    window.editHubUserRow = function (uname) {
+      const u = MALGUDI.USERS[uname];
+      if (!u) return;
+      document.getElementById('huEditKey').value = uname;
+      document.getElementById('huFormTitle').textContent = `✏️ Edit User — ${uname}`;
+      document.getElementById('huSubmitBtn').textContent = 'Save Changes';
+      document.getElementById('huResetBtn').style.display = 'inline-block';
+      const uIn = document.getElementById('huUsername');
+      uIn.value = uname;
+      uIn.readOnly = true;
+      document.getElementById('huPass').value = u.pass || '';
+      document.getElementById('huPass').placeholder = 'Enter new password (or keep existing)';
+      document.getElementById('huEmail').value = u.email || '';
+      document.getElementById('huRole').value = u.role || '';
+      document.getElementById('huOwner').value = u.leadOwner || '';
+      const pages = Array.isArray(u.pages) ? u.pages : ['home'];
+      document.querySelectorAll('input[name="huPage"]').forEach(cb => { cb.checked = pages.includes(cb.value); });
+    };
+
+    window.deleteHubUserRow = async function (uname) {
+      if (!confirm(`Delete user '${uname}' from BI Hub?`)) return;
+      const res = await fetch('/api/hub/users/' + encodeURIComponent(uname), { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        MALGUDI.USERS = data.users;
+        try { localStorage.setItem('mg_hub_users_cache', JSON.stringify(data.users)); } catch {}
+        renderHubUsersTable();
+      }
+    };
+
+    document.getElementById('huForm').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const editKey = document.getElementById('huEditKey').value;
+      const pages = [...document.querySelectorAll('input[name="huPage"]:checked')].map(cb => cb.value);
+      const body = {
+        username: document.getElementById('huUsername').value.trim(),
+        pass: document.getElementById('huPass').value,
+        email: document.getElementById('huEmail').value.trim(),
+        role: document.getElementById('huRole').value.trim(),
+        leadOwner: document.getElementById('huOwner').value.trim(),
+        pages: pages.length ? pages : ['home']
+      };
+      const url = editKey ? ('/api/hub/users/' + encodeURIComponent(editKey)) : '/api/hub/users';
+      const method = editKey ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      const msg = document.getElementById('huMsg');
+      msg.style.display = 'block';
+      if (res.ok && data.success) {
+        MALGUDI.USERS = data.users;
+        try { localStorage.setItem('mg_hub_users_cache', JSON.stringify(data.users)); } catch {}
+        msg.style.background = 'rgba(16,185,129,.18)';
+        msg.style.color = '#34d399';
+        msg.textContent = editKey ? `Updated user '${editKey}'.` : `Created user '${data.username}'.`;
+        resetHubUserForm();
+        renderHubUsersTable();
+      } else {
+        msg.style.background = 'rgba(239,68,68,.18)';
+        msg.style.color = '#fca5a5';
+        msg.textContent = data.message || 'Failed to save user.';
+      }
+    };
+  }
+
+  function renderHubUsersTable() {
+    const escH = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const tbody = document.getElementById('huTbody');
+    tbody.innerHTML = Object.entries(MALGUDI.USERS).map(([k, u]) => `
+      <tr style="border-bottom:1px solid rgba(148,163,184,.12);">
+        <td style="padding:7px;font-family:monospace;font-weight:700;">${escH(k)}</td>
+        <td style="padding:7px;font-family:monospace;">${escH(u.pass)}</td>
+        <td style="padding:7px;">${escH(u.email || '—')}</td>
+        <td style="padding:7px;">${escH(u.role || '—')}</td>
+        <td style="padding:7px;font-size:.72rem;">${escH((u.pages || []).join(', '))}</td>
+        <td style="padding:7px;text-align:right;white-space:nowrap;">
+          <button type="button" onclick="editHubUserRow('${escH(k)}')" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(245,158,11,.55);background:rgba(245,158,11,.12);color:inherit;cursor:pointer;" title="Edit User & Password">✏️</button>
+          ${k !== 'admin' ? `<button type="button" onclick="deleteHubUserRow('${escH(k)}')" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#f87171;cursor:pointer;margin-left:4px;" title="Delete User">🗑️</button>` : ''}
+        </td>
+      </tr>`).join('');
+  }
+
+  try {
+    const res = await fetch('/api/hub/users');
+    const data = await res.json();
+    if (res.ok && data.success && data.users) {
+      MALGUDI.USERS = data.users;
+      localStorage.setItem('mg_hub_users_cache', JSON.stringify(data.users));
+    }
+  } catch {}
+  renderHubUsersTable();
+  modal.style.display = 'flex';
+};
+
+// ── GLOBAL INCOMING RFQ POPUP (ALL STAFF PAGES) ───────────
+(function initGlobalIncomingRfqWatcher() {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+  const isLeadsPage = window.location.pathname.endsWith('/leads.html') || window.location.pathname === '/leads.html';
+  if (isLeadsPage) return; // leads.html has its own full incomingRfqAlertModal
+
+  const user = sessionStorage.getItem('mg_user');
+  if (!user || !MALGUDI.USERS[user]) return;
+  const pages = getAllowedPages(user);
+  if (!pages.includes('leads') && !pages.includes('rfq') && user !== 'admin') return;
+
+  function getSeenIds() {
+    try {
+      return new Set(JSON.parse(sessionStorage.getItem('mg_global_seen_rfqs') || '[]'));
+    } catch { return new Set(); }
+  }
+  function saveSeenIds(set) {
+    try { sessionStorage.setItem('mg_global_seen_rfqs', JSON.stringify([...set])); } catch {}
+  }
+
+  async function pollGlobalIncomingRfqs() {
+    try {
+      const res = await fetch(`${MALGUDI.API}/rfqs/pending`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (!items.length) return;
+
+      const seen = getSeenIds();
+      const unseen = items.filter(i => i.id && !seen.has(i.id));
+      if (!unseen.length) return;
+
+      unseen.forEach(i => seen.add(i.id));
+      saveSeenIds(seen);
+      showGlobalIncomingPopup(items);
+    } catch {}
+  }
+
+  function showGlobalIncomingPopup(items) {
+    const escH = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    let modal = document.getElementById('mgGlobalIncomingRfqModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'mgGlobalIncomingRfqModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px;';
+      document.body.appendChild(modal);
+    }
+    modal.innerHTML = `
+      <div style="background:var(--s1,#0f172a);color:var(--txt,#f8fafc);border:1px solid rgba(239,68,68,.55);border-radius:14px;max-width:560px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.5);">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--bdr,rgba(148,163,184,.2));display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-weight:800;font-size:.98rem;color:#f87171;">🔔 Incoming Shared RFQ (${items.length} Pending)</div>
+          <button type="button" onclick="document.getElementById('mgGlobalIncomingRfqModal').style.display='none'" style="background:none;border:none;color:inherit;font-size:1.15rem;cursor:pointer;">✕</button>
+        </div>
+        <div style="padding:14px 18px;overflow:auto;flex:1;">
+          ${items.slice(0, 5).map(i => `
+            <div style="background:var(--s2,#1e293b);border:1px solid var(--bdr,rgba(148,163,184,.2));border-left:3px solid ${i.autoMovedToLead ? '#10b981' : '#ef4444'};border-radius:8px;padding:10px 12px;margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span style="font-size:.72rem;color:${i.autoMovedToLead ? '#34d399' : '#fca5a5'};font-weight:700;">Shared by: ${escH(i.sharedBy || i['Lead Owner'] || 'Staff')} · ${escH(i.Date || '')}</span>
+                ${i.autoMovedToLead ? '<span style="font-size:.66rem;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,.18);color:#34d399;font-weight:700;">✅ Auto-Added to Lead Register</span>' : ''}
+              </div>
+              <div style="font-size:.9rem;font-weight:800;margin:3px 0;">${escH(i['Company Name'] || 'Unknown Company')}</div>
+              <div style="font-size:.77rem;opacity:.85;">${escH(i['Product Type'] || '')} · ${escH(i['Capacity / Specs'] || '')}</div>
+            </div>`).join('')}
+        </div>
+        <div style="padding:12px 18px;border-top:1px solid var(--bdr,rgba(148,163,184,.2));display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" onclick="document.getElementById('mgGlobalIncomingRfqModal').style.display='none'" style="padding:7px 12px;border-radius:7px;border:1px solid rgba(148,163,184,.3);background:transparent;color:inherit;cursor:pointer;font-size:.78rem;">Review Later</button>
+          <a href="leads.html" style="padding:7px 14px;border-radius:7px;background:#10b981;color:#0b141a;font-weight:800;text-decoration:none;font-size:.78rem;">Open Lead Tracker →</a>
+        </div>
+      </div>`;
+    modal.style.display = 'flex';
+  }
+
+  function preventSearchAutofill() {
+    if (window.location.pathname.endsWith('login.html')) return;
+    const knownUsers = new Set(['admin', 'manager', 'accounts']);
+    try {
+      const cur = (sessionStorage.getItem('mg_user') || localStorage.getItem('mg_user') || '').trim().toLowerCase();
+      if (cur) knownUsers.add(cur);
+    } catch {}
+    const inputs = document.querySelectorAll('input[type="search"], input[id*="Search"], input[id*="search"], input[placeholder*="Search" i]');
+    let cleared = false;
+    inputs.forEach((el) => {
+      if (!el.getAttribute('autocomplete')) el.setAttribute('autocomplete', 'off');
+      el.setAttribute('data-lpignore', 'true');
+      el.setAttribute('data-1p-ignore', 'true');
+      const val = (el.value || '').trim().toLowerCase();
+      const isAutofilled = el.matches(':-webkit-autofill') || (val && knownUsers.has(val) && document.activeElement !== el && !el.dataset.userTyped);
+      if (isAutofilled && val) {
+        el.value = '';
+        cleared = true;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (!el.dataset.afBound) {
+        el.dataset.afBound = '1';
+        el.addEventListener('keydown', () => { el.dataset.userTyped = '1'; });
+        el.addEventListener('paste', () => { el.dataset.userTyped = '1'; });
+      }
+    });
+    if (cleared && typeof window.applyFilters === 'function') {
+      try { window.applyFilters(); } catch {}
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    preventSearchAutofill();
+    [100, 350, 800, 1500].forEach((ms) => setTimeout(preventSearchAutofill, ms));
+    setTimeout(pollGlobalIncomingRfqs, 1500);
+    setInterval(pollGlobalIncomingRfqs, 20000);
+  });
+})();

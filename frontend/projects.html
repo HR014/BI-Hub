@@ -10,7 +10,7 @@
 <body>
 <script src="shared/nav.js"></script><script>initTheme();</script>
 <header class="header">
-  <div class="hdr-brand"><div class="hdr-logo">🔧</div><div><div class="hdr-name">Project Tracker</div><div class="hdr-sub">Pipeline & Delivery Status</div></div></div>
+  <div class="hdr-brand"><div class="hdr-logo">🔧</div><div><div class="hdr-name">Project Tracker</div><div class="hdr-sub">Sales Handover & Execution Activities</div></div></div>
   <nav class="hdr-nav" id="mainNav"></nav>
   <div class="hdr-right">
     <div class="refresh-bar"><span class="pulse"></span><span id="cdown">30</span>s</div>
@@ -19,51 +19,572 @@
   </div>
 </header>
 <div class="filter-bar">
+  <div class="fg"><label>🔍 Search</label><input type="search" id="fSearch" name="projects_filter_q" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="Project, Client, PO..." oninput="applyFilters()" style="min-width:160px;"></div>
   <div class="fg"><label>📅 From</label><input type="date" id="fFrom" onchange="applyFilters()"></div>
   <div class="fg"><label>To</label><input type="date" id="fTo" onchange="applyFilters()"></div>
-  <div class="fg"><label>🗺 State</label><select id="fState" onchange="applyFilters()"><option value="">All</option></select></div>
   <div class="fg"><label>📦 Product</label><select id="fProd" onchange="applyFilters()"><option value="">All</option></select></div>
-  <div class="fg"><label>👤 Owner</label><select id="fOwner" onchange="applyFilters()"><option value="">All</option></select></div>
+  <div class="fg"><label>👷 Team</label><select id="fOwner" onchange="applyFilters()"><option value="">All</option></select></div>
   <div class="fg"><label>📡 Source</label><select id="fSrc" onchange="applyFilters()"><option value="">All</option></select></div>
   <div class="fg"><label>🔁 Status</label><select id="fStatus" onchange="applyFilters()"><option value="">All</option></select></div>
   <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
+  <button class="btn-sm" onclick="openNewProjectModal()" style="margin-left:auto;background:#8b5cf6;color:#fff;border-color:#8b5cf6;font-weight:700;">+ New Project</button>
 </div>
 <main class="main">
 <div class="kpi-grid">
-  <div class="kpi-card" style="--kc:#f59e0b"><div class="kpi-ico">🔧</div><div class="kpi-meta"><div class="kpi-lbl">Active Projects</div><div class="kpi-sub">In progress</div></div><div class="kpi-val">12</div></div>
-  <div class="kpi-card" style="--kc:#10b981"><div class="kpi-ico">✅</div><div class="kpi-meta"><div class="kpi-lbl">Delivered</div><div class="kpi-sub">FY 2025–26</div></div><div class="kpi-val">8</div></div>
-  <div class="kpi-card" style="--kc:#ef4444"><div class="kpi-ico">⚠️</div><div class="kpi-meta"><div class="kpi-lbl">Delayed</div><div class="kpi-sub">Past due date</div></div><div class="kpi-val">3</div></div>
-  <div class="kpi-card" style="--kc:#3b82f6"><div class="kpi-ico">📅</div><div class="kpi-meta"><div class="kpi-lbl">This Month</div><div class="kpi-sub">Scheduled delivery</div></div><div class="kpi-val">4</div></div>
-  <div class="kpi-card" style="--kc:#a855f7"><div class="kpi-ico">💰</div><div class="kpi-meta"><div class="kpi-lbl">Order Book Value</div><div class="kpi-sub">Active projects</div></div><div class="kpi-val">₹3.8 Cr</div></div>
+  <div class="kpi-card" style="--kc:#f59e0b"><div class="kpi-ico">🔧</div><div class="kpi-meta"><div class="kpi-lbl">Active Projects</div><div class="kpi-sub">In execution</div></div><div class="kpi-val" id="kActive">0</div></div>
+  <div class="kpi-card" style="--kc:#10b981"><div class="kpi-ico">✅</div><div class="kpi-meta"><div class="kpi-lbl">Delivered</div><div class="kpi-sub">Completed / Dispatched</div></div><div class="kpi-val" id="kDelivered">0</div></div>
+  <div class="kpi-card" style="--kc:#ef4444"><div class="kpi-ico">⚠️</div><div class="kpi-meta"><div class="kpi-lbl">Delayed</div><div class="kpi-sub">Past due / Blocked</div></div><div class="kpi-val" id="kDelayed">0</div></div>
+  <div class="kpi-card" style="--kc:#3b82f6"><div class="kpi-ico">📅</div><div class="kpi-meta"><div class="kpi-lbl">This Month</div><div class="kpi-sub">Scheduled delivery</div></div><div class="kpi-val" id="kMonth">0</div></div>
+  <div class="kpi-card" style="--kc:#a855f7"><div class="kpi-ico">📊</div><div class="kpi-meta"><div class="kpi-lbl">Avg Completion</div><div class="kpi-sub">Execution progress</div></div><div class="kpi-val" id="kAvgProg">0%</div></div>
 </div>
 <div class="row row-2">
-  <div class="card"><div class="card-hdr"><div class="card-title">Project Status Distribution</div><div class="card-sub">Current pipeline breakdown</div></div><div class="chart-box h240"><canvas id="cProjStatus"></canvas></div></div>
-  <div class="card"><div class="card-hdr"><div class="card-title">Monthly Deliveries</div><div class="card-sub">Projects delivered per month</div></div><div class="chart-box h240"><canvas id="cProjDel"></canvas></div></div>
+  <div class="card"><div class="card-hdr"><div class="card-title">Project Status Distribution</div><div class="card-sub">Live pipeline breakdown</div></div><div class="chart-box h240"><canvas id="cProjStatus"></canvas></div></div>
+  <div class="card"><div class="card-hdr"><div class="card-title">Monthly Deliveries</div><div class="card-sub">Projects by expected / delivery month</div></div><div class="chart-box h240"><canvas id="cProjDel"></canvas></div></div>
 </div>
 <!-- PROJECTS TABLE -->
 <div class="tbl-card">
-  <div class="tbl-top"><div><div style="font-weight:700;font-size:.88rem">Active Projects</div><div style="font-size:.7rem;color:var(--txt3)">Live project tracking</div></div></div>
+  <div class="tbl-top" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+    <div>
+      <div style="font-weight:700;font-size:.9rem">Active Projects & Execution Tracker</div>
+      <div style="font-size:.72rem;color:var(--txt3)">Projects assigned from Sales POs or created directly · Click <b>Activities</b> to update execution steps</div>
+    </div>
+    <div style="font-size:.74rem;color:var(--txt3)" id="projCountLbl">0 projects</div>
+  </div>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>#</th><th>Project</th><th>Client</th><th>Type</th><th>Value</th><th>Start Date</th><th>Expected Delivery</th><th>Status</th><th>% Complete</th></tr></thead>
-      <tbody>
-        <tr><td style="font-family:var(--mono);color:var(--txt3)">P-001</td><td><b>10T EOT Crane</b></td><td>JSW Steel</td><td>EOT Crane</td><td style="font-family:var(--mono)">₹15.8L</td><td>2025-04-01</td><td>2025-07-30</td><td><span class="badge b-prog">🔄 In Progress</span></td><td><div style="display:flex;align-items:center;gap:8px"><div style="width:80px;height:6px;background:var(--s3);border-radius:3px"><div style="width:75%;height:100%;background:#f59e0b;border-radius:3px"></div></div>75%</div></td></tr>
-        <tr><td style="font-family:var(--mono);color:var(--txt3)">P-002</td><td><b>2x EOT 5T Cranes</b></td><td>Toyota Kirloskar</td><td>EOT Crane</td><td style="font-family:var(--mono)">₹58.0L</td><td>2025-02-15</td><td>2025-06-30</td><td><span class="badge b-high">⚠️ Delayed</span></td><td><div style="display:flex;align-items:center;gap:8px"><div style="width:80px;height:6px;background:var(--s3);border-radius:3px"><div style="width:60%;height:100%;background:#ef4444;border-radius:3px"></div></div>60%</div></td></tr>
-        <tr><td style="font-family:var(--mono);color:var(--txt3)">P-003</td><td><b>Gantry Crane 15T</b></td><td>Torrent Power</td><td>Gantry</td><td style="font-family:var(--mono)">₹85.0L</td><td>2025-05-01</td><td>2025-09-30</td><td><span class="badge b-prog">🔄 In Progress</span></td><td><div style="display:flex;align-items:center;gap:8px"><div style="width:80px;height:6px;background:var(--s3);border-radius:3px"><div style="width:40%;height:100%;background:#3b82f6;border-radius:3px"></div></div>40%</div></td></tr>
-        <tr><td style="font-family:var(--mono);color:var(--txt3)">P-004</td><td><b>Jib Crane 500kg</b></td><td>Havells India</td><td>Jib</td><td style="font-family:var(--mono)">₹3.8L</td><td>2025-06-10</td><td>2025-07-25</td><td><span class="badge b-done">✅ Dispatched</span></td><td><div style="display:flex;align-items:center;gap:8px"><div style="width:80px;height:6px;background:var(--s3);border-radius:3px"><div style="width:95%;height:100%;background:#10b981;border-radius:3px"></div></div>95%</div></td></tr>
-        <tr><td style="font-family:var(--mono);color:var(--txt3)">P-005</td><td><b>EOT Crane 20T</b></td><td>NTPC Ltd</td><td>EOT Crane</td><td style="font-family:var(--mono)">₹48.0L</td><td>2025-07-01</td><td>2025-11-30</td><td><span class="badge b-inq">🔵 Design Phase</span></td><td><div style="display:flex;align-items:center;gap:8px"><div style="width:80px;height:6px;background:var(--s3);border-radius:3px"><div style="width:20%;height:100%;background:#6366f1;border-radius:3px"></div></div>20%</div></td></tr>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Project</th>
+          <th>Client</th>
+          <th>PO No</th>
+          <th>Quotation Ref</th>
+          <th>Type</th>
+          <th>Assigned Team</th>
+          <th>Ref Image / File</th>
+          <th>Expected Delivery</th>
+          <th>Status</th>
+          <th>% Complete</th>
+          <th style="text-align:right;">Activities</th>
+        </tr>
+      </thead>
+      <tbody id="projTbody">
+        <tr><td colspan="11" style="text-align:center;padding:24px;color:var(--txt3);">Loading projects...</td></tr>
       </tbody>
     </table>
   </div>
 </div>
-<div style="text-align:center;padding:12px;color:var(--txt3);font-size:.75rem;font-family:var(--mono)">📋 Connect Projects sheet to Google Sheets for live data · <a href="shared/nav.js" style="color:var(--blue)">Configure</a></div>
 </main>
+
+<!-- NEW PROJECT MODAL -->
+<div id="newProjModal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(2,6,23,.75);align-items:center;justify-content:center;padding:16px;">
+  <div style="background:var(--s1);color:var(--txt);border:1px solid var(--bdr);border-radius:14px;max-width:480px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.45);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 id="npModalTitle" style="margin:0;font-size:1rem;">➕ Create / Assign Project</h3>
+      <button type="button" onclick="closeNewProjectModal()" style="background:none;border:none;color:inherit;font-size:1.15rem;cursor:pointer;">✕</button>
+    </div>
+    <form id="newProjForm" style="display:flex;flex-direction:column;gap:9px;">
+      <input type="hidden" id="npEditId">
+      <input type="hidden" id="npPoDocId">
+      <div id="npPoPickWrap">
+        <label style="font-size:.7rem;color:var(--txt3);">🔗 Auto-fill from Sales PO (optional — keeps PO details &amp; remains editable)</label>
+        <select id="npPoPick" onchange="applyPoToProjectForm(this.value)" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.78rem;">
+          <option value="">— Select a Sales PO to pre-fill details —</option>
+        </select>
+      </div>
+      <input id="npName" required placeholder="Project / Equipment Name (e.g. 10T EOT Crane)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+      <input id="npClient" required placeholder="Client Name" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input id="npPoNo" placeholder="PO No (optional)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+        <select id="npType" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+          <option value="EOT Crane">EOT Crane</option>
+          <option value="Gantry Crane">Gantry Crane</option>
+          <option value="Jib Crane">Jib Crane</option>
+          <option value="Hoist">Hoist</option>
+          <option value="Spares / Service">Spares / Service</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input id="npTeam" required value="Project Execution Team" placeholder="Assigned Team" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+        <input id="npQuoteRef" placeholder="Quotation Ref No (optional)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label style="font-size:.7rem;color:var(--txt3);">Start Date</label><input id="npStart" type="date" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);"></div>
+        <div><label style="font-size:.7rem;color:var(--txt3);">Expected Delivery</label><input id="npDel" type="date" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);"></div>
+      </div>
+      <textarea id="npNotes" rows="2" placeholder="Project scope / execution notes..." style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);"></textarea>
+      <button id="npSubmitBtn" type="submit" style="padding:9px 12px;border:none;border-radius:8px;background:#8b5cf6;color:#fff;font-weight:700;cursor:pointer;">Create Project & Execution Checklist</button>
+    </form>
+  </div>
+</div>
+
+<!-- ACTIVITIES DRAWER / MODAL -->
+<div id="actModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.78);align-items:center;justify-content:center;padding:16px;">
+  <div style="background:var(--s1);color:var(--txt);border:1px solid var(--bdr);border-radius:14px;max-width:980px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.5);">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <div>
+        <div id="actTitle" style="font-weight:800;font-size:1.02rem;">Project Activities</div>
+        <div id="actSub" style="font-size:.75rem;color:var(--txt3);margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="actProgPill" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:700;background:rgba(59,130,246,.18);color:#60a5fa;">0%</span>
+        <button type="button" onclick="closeActivitiesModal()" style="background:none;border:none;color:inherit;font-size:1.2rem;cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <div style="padding:16px 20px;overflow:auto;flex:1;">
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:.78rem;">
+          <thead>
+            <tr style="text-align:left;border-bottom:1px solid var(--bdr);color:var(--txt3);">
+              <th style="padding:7px 6px;">#</th>
+              <th style="padding:7px 6px;">Stage</th>
+              <th style="padding:7px 6px;">Execution Activity</th>
+              <th style="padding:7px 6px;">Owner</th>
+              <th style="padding:7px 6px;">Due Date</th>
+              <th style="padding:7px 6px;">Status</th>
+              <th style="padding:7px 6px;">Remarks</th>
+              <th style="padding:7px 6px;"></th>
+            </tr>
+          </thead>
+          <tbody id="actTbody"></tbody>
+        </table>
+      </div>
+
+      <form id="addActForm" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr);display:grid;grid-template-columns:1.2fr 2fr 1.2fr 1fr auto;gap:8px;align-items:center;">
+        <select id="newActStage" style="padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;">
+          <option value="Handover">Handover</option>
+          <option value="Design">Design</option>
+          <option value="Procurement">Procurement</option>
+          <option value="Fabrication">Fabrication</option>
+          <option value="Electrical">Electrical</option>
+          <option value="QC & Testing">QC & Testing</option>
+          <option value="Dispatch">Dispatch</option>
+          <option value="Site">Site</option>
+          <option value="Closure">Closure</option>
+        </select>
+        <input id="newActTitle" required placeholder="Add custom execution activity..." style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;">
+        <input id="newActOwner" placeholder="Owner / Engineer" style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;">
+        <input id="newActDue" type="date" style="padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;">
+        <button type="submit" style="padding:7px 14px;border:none;border-radius:7px;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer;font-size:.76rem;">+ Add</button>
+      </form>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 buildNav('projects');
 const O = getChartOpts();
-mkChart('cProjStatus',{type:'doughnut',data:{labels:['In Progress','Design Phase','Dispatched','Delayed','On Hold'],datasets:[{data:[7,3,2,3,1],backgroundColor:['#3b82f6','#a855f7','#10b981','#ef4444','#f59e0b'],borderWidth:2,borderColor:'transparent',hoverOffset:6}]},options:{cutout:'56%',responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:6,font:{size:11}}},tooltip:O.tt}}});
-mkChart('cProjDel',{type:'bar',data:{labels:['Apr','May','Jun','Jul','Aug','Sep'],datasets:[{label:'Delivered',data:[1,2,1,2,1,1],backgroundColor:'rgba(16,185,129,.7)',borderRadius:8},{label:'Delayed',data:[0,1,0,1,1,0],backgroundColor:'rgba(239,68,68,.5)',borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{tooltip:O.tt,legend:{labels:{boxWidth:8,padding:10,font:{size:11}}}},scales:{x:{grid:{color:O.grid}},y:{grid:{color:O.grid},beginAtZero:true,ticks:{stepSize:1}}}}});
-startCountdown(30, c => setV('cdown',c), ()=>{});
+let _allProjects = [];
+let _activeProjectId = null;
+let _statusChart = null;
+let _delChart = null;
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function fmtMoney(v) {
+  const n = Number(v || 0);
+  if (n >= 1e7) return '₹' + (n / 1e7).toFixed(2) + ' Cr';
+  if (n >= 1e5) return '₹' + (n / 1e5).toFixed(2) + ' L';
+  return '₹' + n.toLocaleString('en-IN');
+}
+
+function statusBadgeClass(st) {
+  if (st === 'Delivered' || st === 'Dispatched') return 'b-done';
+  if (st === 'Delayed' || st === 'On Hold') return 'b-high';
+  if (st === 'Design Phase') return 'b-inq';
+  return 'b-prog';
+}
+
+async function loadProjects() {
+  try {
+    const res = await fetch('/api/projects');
+    const data = await res.json();
+    _allProjects = Array.isArray(data.items) ? data.items : [];
+    populateFilterOptions();
+    applyFilters();
+
+    const params = new URLSearchParams(window.location.search);
+    const pid = params.get('projectId');
+    if (pid && !_activeProjectId && _allProjects.some(p => p.id === pid)) {
+      openActivitiesModal(pid);
+    }
+  } catch (e) {
+    document.getElementById('projTbody').innerHTML =
+      `<tr><td colspan="11" style="text-align:center;padding:24px;color:#f87171;">Failed to load projects: ${esc(e.message)}</td></tr>`;
+  }
+}
+
+function populateFilterOptions() {
+  const fill = (id, vals) => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">All</option>' + [...new Set(vals.filter(Boolean))].sort().map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    sel.value = cur;
+  };
+  fill('fProd', _allProjects.map(p => p.productType));
+  fill('fOwner', _allProjects.map(p => p.assignedTeam));
+  fill('fSrc', _allProjects.map(p => p.source));
+  fill('fStatus', _allProjects.map(p => p.status));
+}
+
+function getFilteredProjects() {
+  const q = (document.getElementById('fSearch').value || '').trim().toLowerCase();
+  const from = document.getElementById('fFrom').value;
+  const to = document.getElementById('fTo').value;
+  const prod = document.getElementById('fProd').value;
+  const owner = document.getElementById('fOwner').value;
+  const src = document.getElementById('fSrc').value;
+  const st = document.getElementById('fStatus').value;
+
+  return _allProjects.filter(p => {
+    if (q) {
+      const hay = `${p.id} ${p.projectName} ${p.clientName} ${p.poNo} ${p.assignedTeam}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (prod && p.productType !== prod) return false;
+    if (owner && p.assignedTeam !== owner) return false;
+    if (src && p.source !== src) return false;
+    if (st && p.status !== st) return false;
+    const d = p.expectedDelivery || p.startDate || '';
+    if (from && d && d < from) return false;
+    if (to && d && d > to) return false;
+    return true;
+  });
+}
+
+function applyFilters() {
+  const list = getFilteredProjects();
+  renderKPIs(list);
+  renderCharts(list);
+  renderTable(list);
+}
+
+function resetFilters() {
+  ['fSearch','fFrom','fTo','fProd','fOwner','fSrc','fStatus'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  applyFilters();
+}
+
+function renderKPIs(list) {
+  const nowMonth = new Date().toISOString().slice(0, 7);
+  const today = new Date().toISOString().slice(0, 10);
+  const active = list.filter(p => !['Delivered','Dispatched'].includes(p.status));
+  const delivered = list.filter(p => ['Delivered','Dispatched'].includes(p.status));
+  const delayed = list.filter(p => p.status === 'Delayed' || (p.expectedDelivery && p.expectedDelivery < today && !['Delivered','Dispatched'].includes(p.status)));
+  const thisMonth = list.filter(p => (p.expectedDelivery || '').startsWith(nowMonth));
+  const avgProg = list.length ? Math.round(list.reduce((s, p) => s + Number(p.progress || 0), 0) / list.length) : 0;
+
+  setV('kActive', active.length);
+  setV('kDelivered', delivered.length);
+  setV('kDelayed', delayed.length);
+  setV('kMonth', thisMonth.length);
+  setV('kAvgProg', avgProg + '%');
+}
+
+function renderCharts(list) {
+  const statuses = ['In Progress', 'Design Phase', 'Dispatched', 'Delivered', 'Delayed', 'On Hold'];
+  const counts = statuses.map(st => list.filter(p => p.status === st).length);
+  if (_statusChart) _statusChart.destroy();
+  _statusChart = mkChart('cProjStatus', {
+    type: 'doughnut',
+    data: {
+      labels: statuses,
+      datasets: [{ data: counts, backgroundColor: ['#3b82f6','#a855f7','#06b6d4','#10b981','#ef4444','#f59e0b'], borderWidth: 2, borderColor: 'transparent', hoverOffset: 6 }]
+    },
+    options: { cutout: '56%', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, padding: 6, font: { size: 11 } } }, tooltip: O.tt } }
+  });
+
+  const months = {};
+  list.forEach(p => {
+    const m = (p.expectedDelivery || p.startDate || '').slice(0, 7);
+    if (!m) return;
+    if (!months[m]) months[m] = { done: 0, open: 0 };
+    if (['Delivered','Dispatched'].includes(p.status)) months[m].done++;
+    else months[m].open++;
+  });
+  const keys = Object.keys(months).sort().slice(-6);
+  if (_delChart) _delChart.destroy();
+  _delChart = mkChart('cProjDel', {
+    type: 'bar',
+    data: {
+      labels: keys.length ? keys : ['No Dates'],
+      datasets: [
+        { label: 'Delivered / Dispatched', data: keys.length ? keys.map(k => months[k].done) : [0], backgroundColor: 'rgba(16,185,129,.75)', borderRadius: 8 },
+        { label: 'Active / Scheduled', data: keys.length ? keys.map(k => months[k].open) : [0], backgroundColor: 'rgba(59,130,246,.65)', borderRadius: 8 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: O.tt, legend: { labels: { boxWidth: 8, padding: 10, font: { size: 11 } } } }, scales: { x: { grid: { color: O.grid } }, y: { grid: { color: O.grid }, beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+}
+
+function renderTable(list) {
+  document.getElementById('projCountLbl').textContent = `${list.length} project${list.length === 1 ? '' : 's'}`;
+  const tbody = document.getElementById('projTbody');
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:28px;color:var(--txt3);">No projects assigned yet. Assign a PO from <b>Sales Overview → 🔧 Proj</b> or click <b>+ New Project</b>.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(p => {
+    const acts = Array.isArray(p.activities) ? p.activities : [];
+    const done = acts.filter(a => a.status === 'Done').length;
+    const pct = Number(p.progress || 0);
+    const barColor = pct >= 100 ? '#10b981' : (p.status === 'Delayed' ? '#ef4444' : '#3b82f6');
+    return `
+      <tr>
+        <td style="font-family:var(--mono);color:var(--txt3)">${esc(p.id)}</td>
+        <td><b>${esc(p.projectName)}</b><div style="font-size:.69rem;color:var(--txt3)">Assigned by: ${esc(p.assignedBy || 'Sales Team')}</div></td>
+        <td>${esc(p.clientName)}</td>
+        <td style="font-family:var(--mono);font-size:.74rem;">${esc(p.poNo || '—')}</td>
+        <td style="font-family:var(--mono);font-size:.74rem;color:var(--blue);">${esc(p.quoteRef || '—')}</td>
+        <td>${esc(p.productType)}</td>
+        <td><span class="badge b-inq">${esc(p.assignedTeam)}</span></td>
+        <td style="white-space:nowrap;">
+          ${p.attachmentFile
+            ? `<a href="/api/projects/${encodeURIComponent(p.id)}/attachment" target="_blank" class="btn-sm" style="border-color:rgba(16,185,129,.5);color:#34d399;text-decoration:none;padding:2px 7px;font-size:.72rem;" title="${esc(p.attachmentName || 'View Reference')}">📷 View</a>
+               <button type="button" class="btn-sm" onclick="uploadProjectAttachment('${esc(p.id)}')" style="padding:2px 6px;font-size:.7rem;" title="Replace Image/Drawing">↻</button>`
+            : `<button type="button" class="btn-sm" onclick="uploadProjectAttachment('${esc(p.id)}')" style="border-color:rgba(148,163,184,.4);color:var(--txt2);padding:2px 7px;font-size:.72rem;" title="Attach Reference Image / Drawing">📎 Attach</button>`}
+        </td>
+        <td style="font-family:var(--mono);font-size:.75rem;">${esc(p.expectedDelivery || '—')}</td>
+        <td>
+          <select class="inline-status-sel" onchange="updateProjectStatus('${esc(p.id)}', this.value)" style="font-size:.73rem;padding:3px 6px;border-radius:6px;background:var(--s2);color:var(--txt);border:1px solid var(--bdr);">
+            ${['Design Phase','In Progress','Dispatched','Delivered','Delayed','On Hold'].map(s => `<option value="${s}" ${p.status===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="width:74px;height:6px;background:var(--s3);border-radius:3px"><div style="width:${pct}%;height:100%;background:${barColor};border-radius:3px"></div></div>
+            <span style="font-family:var(--mono);font-size:.74rem;">${pct}%</span>
+          </div>
+        </td>
+        <td style="text-align:right;white-space:nowrap;">
+          <button type="button" class="btn-sm" onclick="openActivitiesModal('${esc(p.id)}')" style="border-color:rgba(59,130,246,.5);color:#60a5fa;font-weight:700;">📋 Activities (${done}/${acts.length})</button>
+          <button type="button" class="btn-sm" onclick="openEditProjectModal('${esc(p.id)}')" style="border-color:rgba(99,102,241,.45);color:#818cf8;" title="Edit Project Details" aria-label="Edit Project">✏️</button>
+          <button type="button" class="btn-sm" onclick="deleteProjectItem('${esc(p.id)}')" style="border-color:rgba(239,68,68,.4);color:#f87171;" title="Delete Project">🗑️</button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+async function updateProjectStatus(id, status) {
+  await fetch(`/api/projects/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  await loadProjects();
+}
+
+async function deleteProjectItem(id) {
+  if (!confirm(`Delete project ${id} and its execution checklist?`)) return;
+  await fetch(`/api/projects/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await loadProjects();
+}
+
+let _poCatalog = [];
+async function loadPoCatalog() {
+  if (_poCatalog.length > 0) return;
+  try {
+    const r = await fetch('/api/sales/docs');
+    const d = await r.json();
+    _poCatalog = (d?.items || []).filter(x => x.docType === 'PO');
+    const sel = document.getElementById('npPoPick');
+    if (sel) {
+      sel.innerHTML = '<option value="">— Select a Sales PO to pre-fill details —</option>' +
+        _poCatalog.map(po => `<option value="${esc(po.id)}">${esc(po.docNo)} · ${esc(po.customer || po.partyName || '')}</option>`).join('');
+    }
+  } catch {}
+}
+
+function applyPoToProjectForm(poId) {
+  const po = _poCatalog.find(x => x.id === poId);
+  if (!po) return;
+  document.getElementById('npPoDocId').value = po.id || '';
+  document.getElementById('npPoNo').value = po.docNo || '';
+  document.getElementById('npClient').value = po.customer || po.partyName || '';
+  document.getElementById('npName').value = po.product || po.itemSummary || po.remarks || po.notes || (po.docNo ? `Order ${po.docNo}` : '');
+  document.getElementById('npQuoteRef').value = po.quoteRef || po.quotationRef || '';
+  if (po.date || po.docDate) document.getElementById('npStart').value = po.date || po.docDate;
+  document.getElementById('npNotes').value = po.remarks || po.notes || '';
+}
+
+function uploadProjectAttachment(projectId) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'image/*,.pdf';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const b64 = await new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ''));
+      r.readAsDataURL(f);
+    });
+    await fetch(`/api/projects/${encodeURIComponent(projectId)}/attachment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName: f.name, base64: b64 })
+    });
+    await loadProjects();
+  };
+  inp.click();
+}
+
+function openNewProjectModal() {
+  document.getElementById('npEditId').value = '';
+  document.getElementById('npPoDocId').value = '';
+  document.getElementById('npModalTitle').textContent = '➕ Create / Assign Project';
+  document.getElementById('npSubmitBtn').textContent = 'Create Project & Execution Checklist';
+  document.getElementById('npPoPickWrap').style.display = 'block';
+  document.getElementById('newProjForm').reset();
+  document.getElementById('npTeam').value = 'Project Execution Team';
+  document.getElementById('npStart').value = new Date().toISOString().slice(0, 10);
+  loadPoCatalog();
+  document.getElementById('newProjModal').style.display = 'flex';
+}
+
+function openEditProjectModal(id) {
+  const p = _allProjects.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('npEditId').value = p.id;
+  document.getElementById('npPoDocId').value = p.poDocId || '';
+  document.getElementById('npModalTitle').textContent = `✏️ Edit Project — ${p.id}`;
+  document.getElementById('npSubmitBtn').textContent = 'Save Project Details';
+  document.getElementById('npPoPickWrap').style.display = 'none';
+  document.getElementById('npName').value = p.projectName || '';
+  document.getElementById('npClient').value = p.clientName || '';
+  document.getElementById('npPoNo').value = p.poNo || '';
+  document.getElementById('npType').value = p.productType || 'EOT Crane';
+  document.getElementById('npTeam').value = p.assignedTeam || '';
+  document.getElementById('npQuoteRef').value = p.quoteRef || '';
+  document.getElementById('npStart').value = p.startDate || '';
+  document.getElementById('npDel').value = p.expectedDelivery || '';
+  document.getElementById('npNotes').value = p.notes || '';
+  document.getElementById('newProjModal').style.display = 'flex';
+}
+
+function closeNewProjectModal() {
+  document.getElementById('newProjModal').style.display = 'none';
+}
+document.getElementById('newProjForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const editId = document.getElementById('npEditId').value;
+  const user = sessionStorage.getItem('mg_user') || 'Project Team';
+  const payload = {
+    poDocId: document.getElementById('npPoDocId').value || undefined,
+    projectName: document.getElementById('npName').value.trim(),
+    clientName: document.getElementById('npClient').value.trim(),
+    poNo: document.getElementById('npPoNo').value.trim(),
+    productType: document.getElementById('npType').value,
+    assignedTeam: document.getElementById('npTeam').value.trim(),
+    quoteRef: document.getElementById('npQuoteRef').value.trim(),
+    startDate: document.getElementById('npStart').value,
+    expectedDelivery: document.getElementById('npDel').value,
+    notes: document.getElementById('npNotes').value.trim()
+  };
+
+  if (editId) {
+    await fetch(`/api/projects/${encodeURIComponent(editId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    closeNewProjectModal();
+    document.getElementById('newProjForm').reset();
+    await loadProjects();
+    return;
+  }
+
+  payload.assignedBy = user;
+  payload.source = payload.poDocId ? 'Sales PO' : 'Direct';
+  const res = await fetch('/api/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  closeNewProjectModal();
+  document.getElementById('newProjForm').reset();
+  await loadProjects();
+  if (data?.project?.id) openActivitiesModal(data.project.id);
+};
+
+function openActivitiesModal(projectId) {
+  _activeProjectId = projectId;
+  renderActivitiesModal();
+  document.getElementById('actModal').style.display = 'flex';
+}
+function closeActivitiesModal() {
+  _activeProjectId = null;
+  document.getElementById('actModal').style.display = 'none';
+}
+
+function renderActivitiesModal() {
+  const p = _allProjects.find(x => x.id === _activeProjectId);
+  if (!p) return;
+  document.getElementById('actTitle').textContent = `🔧 ${p.id} — ${p.projectName}`;
+  document.getElementById('actSub').textContent = `Client: ${p.clientName} · PO: ${p.poNo || '—'} · Team: ${p.assignedTeam} · Assigned by: ${p.assignedBy || 'Sales Team'}`;
+  document.getElementById('actProgPill').textContent = `${p.progress || 0}% Complete`;
+
+  const acts = Array.isArray(p.activities) ? p.activities : [];
+  document.getElementById('actTbody').innerHTML = acts.map((a, i) => `
+    <tr style="border-bottom:1px solid rgba(148,163,184,.12);">
+      <td style="padding:7px 6px;color:var(--txt3);font-family:var(--mono);">${i + 1}</td>
+      <td style="padding:7px 6px;"><span class="badge b-inq" style="font-size:.68rem;">${esc(a.stage)}</span></td>
+      <td style="padding:7px 6px;font-weight:600;">${esc(a.title)}</td>
+      <td style="padding:7px 6px;"><input value="${esc(a.owner)}" onchange="patchActivity('${esc(p.id)}','${esc(a.id)}',{owner:this.value})" style="width:120px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.73rem;"></td>
+      <td style="padding:7px 6px;"><input type="date" value="${esc(a.dueDate)}" onchange="patchActivity('${esc(p.id)}','${esc(a.id)}',{dueDate:this.value})" style="padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.73rem;"></td>
+      <td style="padding:7px 6px;">
+        <select onchange="patchActivity('${esc(p.id)}','${esc(a.id)}',{status:this.value})" style="padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:${a.status==='Done'?'#34d399':(a.status==='Blocked'?'#f87171':(a.status==='In Progress'?'#60a5fa':'#fbbf24'))};font-weight:700;font-size:.73rem;">
+          ${['Pending','In Progress','Done','Blocked'].map(s => `<option value="${s}" ${a.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td style="padding:7px 6px;"><input value="${esc(a.remarks)}" placeholder="Notes..." onchange="patchActivity('${esc(p.id)}','${esc(a.id)}',{remarks:this.value})" style="width:140px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.73rem;"></td>
+      <td style="padding:7px 6px;"><button type="button" onclick="removeActivity('${esc(p.id)}','${esc(a.id)}')" style="background:none;border:none;color:#f87171;cursor:pointer;" title="Remove Activity">✕</button></td>
+    </tr>`).join('');
+}
+
+async function patchActivity(projectId, actId, patch) {
+  await fetch(`/api/projects/${encodeURIComponent(projectId)}/activities/${encodeURIComponent(actId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch)
+  });
+  await loadProjects();
+  renderActivitiesModal();
+}
+
+async function removeActivity(projectId, actId) {
+  await fetch(`/api/projects/${encodeURIComponent(projectId)}/activities/${encodeURIComponent(actId)}`, { method: 'DELETE' });
+  await loadProjects();
+  renderActivitiesModal();
+}
+
+document.getElementById('addActForm').onsubmit = async (e) => {
+  e.preventDefault();
+  if (!_activeProjectId) return;
+  await fetch(`/api/projects/${encodeURIComponent(_activeProjectId)}/activities`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      stage: document.getElementById('newActStage').value,
+      title: document.getElementById('newActTitle').value.trim(),
+      owner: document.getElementById('newActOwner').value.trim(),
+      dueDate: document.getElementById('newActDue').value
+    })
+  });
+  document.getElementById('newActTitle').value = '';
+  document.getElementById('newActOwner').value = '';
+  document.getElementById('newActDue').value = '';
+  await loadProjects();
+  renderActivitiesModal();
+};
+
+loadProjects();
+startCountdown(30, c => setV('cdown', c), loadProjects);
 </script>
 </body></html>

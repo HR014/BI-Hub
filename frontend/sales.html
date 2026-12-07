@@ -25,6 +25,11 @@
     .sales-ent-btn.active { background: var(--blue) !important; color: #fff !important; border-color: var(--blue) !important; font-weight: 800; box-shadow: 0 2px 8px rgba(59,130,246,0.35); }
     #sdQuickPills .sd-pill.active { background: var(--blue) !important; color: #fff !important; border-color: var(--blue) !important; font-weight: 700; }
     .filter-bar .btn-sm.blue[onclick="exportPDF()"]{display:none;}
+    .po-note-wrap { position: relative; display: inline-block; margin-top: 3px; }
+    .po-note-badge { display: inline-flex; align-items: center; gap: 3px; font-size: .64rem; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid rgba(239,68,68,0.35); cursor: pointer; max-width: 124px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .po-note-badge.info { background: rgba(99,102,241,0.12); color: #6366f1; border-color: rgba(99,102,241,0.35); }
+    .po-note-tip { display: none; position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 90; min-width: 210px; max-width: 300px; background: #0f172a; color: #f8fafc; border: 1px solid rgba(148,163,184,0.35); border-radius: 8px; padding: 8px 10px; font-size: .73rem; font-weight: 500; line-height: 1.4; white-space: pre-wrap; box-shadow: 0 10px 25px rgba(0,0,0,0.35); pointer-events: none; }
+    .po-note-wrap:hover .po-note-tip, .po-note-wrap:focus-within .po-note-tip { display: block; }
     #salesPoInvSection table { width: 100%; table-layout: auto; border-collapse: collapse; }
     #salesPoInvSection table th, #salesPoInvSection table td { padding: 6px 7px; font-size: .75rem; vertical-align: middle; }
     #salesPoInvSection th[data-col="type"], #salesPoInvSection td[data-col="type"],
@@ -140,7 +145,7 @@
     <!-- LIVE PO & INVOICE SUMMARY STRIP -->
     <div class="ov-live-strip">
       <div class="ov-live-card" style="--lc:#64748b;" onclick="switchSalesTab('po')" title="View all POs"><div style="font-size:.69rem;color:var(--txt3);font-weight:700;letter-spacing:.3px;">📑 TOTAL POs (LIVE)</div><div style="font-size:1.2rem;font-weight:800;margin:2px 0;" id="ovPoTotal">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovPoVal">—</div></div>
-      <div class="ov-live-card" style="--lc:#f59e0b;" onclick="switchSalesTab('po');if(typeof applySdQuickPill==='function')applySdQuickPill('open');" title="Filter Open POs"><div style="font-size:.69rem;color:#fbbf24;font-weight:700;letter-spacing:.3px;">⏳ PO OPEN</div><div style="font-size:1.2rem;font-weight:800;color:#fbbf24;margin:2px 0;" id="ovPoOpen">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovPoOpenVal">—</div></div>
+      <div class="ov-live-card" style="--lc:#6366f1;" onclick="switchSalesTab('po');if(typeof applySdQuickPill==='function')applySdQuickPill('open');" title="Filter Open POs"><div style="font-size:.69rem;color:#6366f1;font-weight:700;letter-spacing:.3px;">⏳ PO OPEN</div><div style="font-size:1.2rem;font-weight:800;color:#6366f1;margin:2px 0;" id="ovPoOpen">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovPoOpenVal">—</div></div>
       <div class="ov-live-card" style="--lc:#10b981;" onclick="switchSalesTab('po');if(typeof applySdQuickPill==='function')applySdQuickPill('closed');" title="Filter Closed POs"><div style="font-size:.69rem;color:#34d399;font-weight:700;letter-spacing:.3px;">✅ PO CLOSED</div><div style="font-size:1.2rem;font-weight:800;color:#34d399;margin:2px 0;" id="ovPoClosed">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovPoClosedVal">—</div></div>
       <div class="ov-live-card" style="--lc:#3b82f6;" onclick="switchSalesTab('invoice')" title="View all Invoices"><div style="font-size:.69rem;color:#60a5fa;font-weight:700;letter-spacing:.3px;">🧾 TOTAL INVOICES</div><div style="font-size:1.2rem;font-weight:800;color:#60a5fa;margin:2px 0;" id="ovInvTotal">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovInvVal">—</div></div>
       <div class="ov-live-card" style="--lc:#ef4444;" onclick="switchSalesTab('po');if(typeof applySdQuickPill==='function')applySdQuickPill('inv_pend');" title="Filter Invoice Pending POs"><div style="font-size:.69rem;color:#f87171;font-weight:700;letter-spacing:.3px;">⚠️ INVOICE PENDING</div><div style="font-size:1.2rem;font-weight:800;color:#f87171;margin:2px 0;" id="ovInvPend">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovInvPendVal">—</div></div>
@@ -419,7 +424,7 @@
       <div id="sdQuickPills" style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0;align-items:center;">
         <span style="font-size:.72rem;font-weight:700;color:var(--txt3);margin-right:4px;">QUICK FILTER:</span>
         <button type="button" class="btn-sm active sd-pill" data-pill="all" onclick="applySdQuickPill('all')">All</button>
-        <button type="button" class="btn-sm sd-pill" data-pill="open" onclick="applySdQuickPill('open')" style="border-color:rgba(245,158,11,0.4);color:#fbbf24;">⏳ PO Open</button>
+        <button type="button" class="btn-sm sd-pill" data-pill="open" onclick="applySdQuickPill('open')" style="border-color:rgba(99,102,241,0.45);color:#6366f1;">⏳ PO Open</button>
         <button type="button" class="btn-sm sd-pill" data-pill="partial" onclick="applySdQuickPill('partial')" style="border-color:rgba(249,115,22,0.45);color:#fb923c;">🟠 Partially Closed</button>
         <button type="button" class="btn-sm sd-pill" data-pill="closed" onclick="applySdQuickPill('closed')" style="border-color:rgba(16,185,129,0.4);color:#34d399;">✅ PO Closed</button>
         <button type="button" class="btn-sm sd-pill" data-pill="status_update" onclick="applySdQuickPill('status_update')" style="border-color:rgba(139,92,246,0.4);color:#a78bfa;">🔄 Status Update</button>
@@ -430,7 +435,7 @@
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px 14px;border-bottom:1px solid var(--bdr);background:rgba(15,23,42,0.18);">
         <div onclick="applySdQuickPill('all')" title="Click to show all records" style="cursor:pointer;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:var(--txt3);font-weight:700;" id="sdKpiLbl1">TOTAL POs</div><div style="font-size:1.1rem;font-weight:800;" id="sdKpiPoTotal">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoVal">₹0</div></div>
-        <div onclick="applySdQuickPill('open')" title="Click to filter PO Open" style="cursor:pointer;background:var(--s2);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#fbbf24;font-weight:700;" id="sdKpiLbl2">PO OPEN</div><div style="font-size:1.1rem;font-weight:800;color:#fbbf24;" id="sdKpiPoOpen">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoOpenVal">₹0</div></div>
+        <div onclick="applySdQuickPill('open')" title="Click to filter PO Open" style="cursor:pointer;background:var(--s2);border:1px solid rgba(99,102,241,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#6366f1;font-weight:700;" id="sdKpiLbl2">PO OPEN</div><div style="font-size:1.1rem;font-weight:800;color:#6366f1;" id="sdKpiPoOpen">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoOpenVal">₹0</div></div>
         <div onclick="applySdQuickPill('closed')" title="Click to filter PO Closed" style="cursor:pointer;background:var(--s2);border:1px solid rgba(16,185,129,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#34d399;font-weight:700;" id="sdKpiLbl3">PO CLOSED</div><div style="font-size:1.1rem;font-weight:800;color:#34d399;" id="sdKpiPoClosed">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiPoClosedVal">₹0</div></div>
         <div onclick="applySdQuickPill('inv_pend')" title="Click to filter Invoice Pending" style="cursor:pointer;background:var(--s2);border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#f87171;font-weight:700;" id="sdKpiLbl4">INVOICE PENDING</div><div style="font-size:1.1rem;font-weight:800;color:#f87171;" id="sdKpiInvPend">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiInvPendVal">₹0</div></div>
         <div onclick="applySdQuickPill('inv_done')" title="Click to filter Invoice Done" style="cursor:pointer;background:var(--s2);border:1px solid rgba(59,130,246,0.35);border-radius:8px;padding:9px 12px;"><div style="font-size:.68rem;color:#60a5fa;font-weight:700;" id="sdKpiLbl5">INVOICE DONE</div><div style="font-size:1.1rem;font-weight:800;color:#60a5fa;" id="sdKpiInvDone">0</div><div style="font-size:.72rem;color:var(--txt2);" id="sdKpiInvDoneVal">₹0</div></div>
@@ -532,6 +537,7 @@
               </select>
             </div>
           </div>
+          <div style="grid-column:span 2;"><label style="font-size:0.72rem;color:var(--txt3);font-weight:700;">PO Note / Hold Remarks</label><input type="text" id="sdFormRemarks" class="auth-input" placeholder="e.g. On Hold — awaiting client GA approval or advance"></div>
         </div>
 
         <!-- MULTI-FILE REVIEW TABLE -->
@@ -702,7 +708,7 @@
       document.getElementById('sdFormType').value = type;
       document.getElementById('sdFormDate').value = today;
       document.getElementById('sdFormUploadDate').value = today;
-      ['sdFormDocNo','sdFormPoRef','sdFormQuoteRef','sdFormCustomer','sdFormProduct','sdFormBasic','sdFormGst','sdFormGross'].forEach(id => document.getElementById(id).value = '');
+      ['sdFormDocNo','sdFormPoRef','sdFormQuoteRef','sdFormCustomer','sdFormProduct','sdFormBasic','sdFormGst','sdFormGross','sdFormRemarks'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('sdFormQty').value = '1';
       _setSdMode(false);
       onSalesDocTypeChange();
@@ -741,6 +747,7 @@
       document.getElementById('sdFormGross').value = item.grossValue ?? '';
       document.getElementById('sdFormPoSt').value = item.poStatus || 'OPEN';
       document.getElementById('sdFormInvSt').value = item.invoiceStatus || 'PENDING';
+      document.getElementById('sdFormRemarks').value = item.remarks || '';
       _setSdMode(false);
       document.getElementById('sdModalIco').textContent = '✏️';
       document.getElementById('sdModalTitle').textContent = `Edit ${item.docType || 'PO'} — ${item.docNo || ''}`;
@@ -968,7 +975,8 @@
           gstValue: Number(document.getElementById('sdFormGst').value) || 0,
           grossValue: Number(document.getElementById('sdFormGross').value) || 0,
           poStatus: document.getElementById('sdFormPoSt').value,
-          invoiceStatus: document.getElementById('sdFormInvSt').value
+          invoiceStatus: document.getElementById('sdFormInvSt').value,
+          remarks: document.getElementById('sdFormRemarks').value.trim()
         };
         if (_sdFilePayload && _sdFilePayload.dataUrl) {
           payload.fileName = _sdFilePayload.fileName;
@@ -1435,12 +1443,16 @@
           <td data-col="basic" style="text-align:right;font-family:var(--mono);white-space:nowrap;">${_fmtInr(x.basicValue)}</td>
           <td data-col="gross" style="text-align:right;font-family:var(--mono);font-weight:700;white-space:nowrap;">${_fmtInr(x.grossValue)}</td>
           <td data-col="poSt">
-            <select class="inline-status-sel" onchange="updateSalesDocStatus('${_esc(x.id)}','poStatus',this.value)" style="${x.poStatus==='OPEN'?'border-color:rgba(245,158,11,0.5);color:#fbbf24;font-weight:700;':(x.poStatus==='PARTIALLY CLOSED'?'border-color:rgba(249,115,22,0.55);color:#fb923c;font-weight:700;':(x.poStatus==='STATUS UPDATE'?'border-color:rgba(139,92,246,0.5);color:#a78bfa;font-weight:700;':'border-color:rgba(16,185,129,0.45);color:#34d399;'))}">
+            <select class="inline-status-sel" onchange="updateSalesDocStatus('${_esc(x.id)}','poStatus',this.value)" style="${x.poStatus==='OPEN'?'background:rgba(99,102,241,0.10);border-color:rgba(99,102,241,0.45);color:#6366f1;font-weight:700;':(x.poStatus==='PARTIALLY CLOSED'?'border-color:rgba(249,115,22,0.55);color:#ea580c;font-weight:700;':(x.poStatus==='STATUS UPDATE'?'border-color:rgba(139,92,246,0.5);color:#8b5cf6;font-weight:700;':'border-color:rgba(16,185,129,0.45);color:#10b981;font-weight:700;'))}">
               <option value="OPEN" ${x.poStatus==='OPEN'?'selected':''}>OPEN</option>
               <option value="PARTIALLY CLOSED" ${x.poStatus==='PARTIALLY CLOSED'?'selected':''}>PARTIALLY CLOSED</option>
               <option value="CLOSED" ${x.poStatus==='CLOSED'?'selected':''}>CLOSED</option>
               <option value="STATUS UPDATE" ${x.poStatus==='STATUS UPDATE'?'selected':''}>STATUS UPDATE</option>
             </select>
+            ${x.remarks ? (() => {
+              const isHold = /hold|wait|stop|delay|pend/i.test(x.remarks);
+              return `<div class="po-note-wrap"><span class="po-note-badge ${isHold ? '' : 'info'}" onclick="editPoNote('${_esc(x.id)}')" title="${_esc(x.remarks)}">${isHold ? '⏸️ On Hold' : '📝 Note'}</span><div class="po-note-tip"><b>${isHold ? '⏸️ Hold / Note:' : '📝 PO Note:'}</b>\n${_esc(x.remarks)}</div></div>`;
+            })() : ''}
             ${(() => {
               if (x.docType !== 'PO' || x.poStatus !== 'PARTIALLY CLOSED') return '';
               const billedB = x.billedBasic !== undefined ? Number(x.billedBasic) : linkedInvs.reduce((s, i) => s + (Number(i.basicValue) || 0), 0);
@@ -1467,6 +1479,10 @@
                 : (linkedPoWithFile
                     ? `<button type="button" class="btn-sm" style="padding:2px 6px;font-size:.71rem;border-color:rgba(245,158,11,0.5);color:#fbbf24;font-weight:700;" onclick="openSalesDocPreview('/api/sales/docs/${_esc(linkedPoWithFile.id)}/file','PO ${_esc(linkedPoWithFile.docNo)}','${_esc(linkedPoWithFile.id)}','PO')" title="View Linked PO PDF (${_esc(linkedPoWithFile.docNo)})">📑 PO</button>`
                     : '')}
+              ${x.docType === 'PO'
+                ? `<button type="button" class="btn-sm" style="padding:2px 6px;font-size:.71rem;border-color:rgba(168,85,247,0.55);color:#c084fc;font-weight:700;" onclick="openAssignProjectModal('${_esc(x.id)}')" title="Assign this PO to Project Execution Team">🔧 Proj</button>`
+                : ''}
+              <button type="button" class="btn-sm" style="border-color:${x.remarks ? 'rgba(239,68,68,0.55);color:#ef4444;background:rgba(239,68,68,0.08);' : 'rgba(148,163,184,0.4);color:var(--txt2);'}padding:2px 6px;font-size:.71rem;font-weight:700;" onclick="editPoNote('${_esc(x.id)}')" title="${x.remarks ? _esc(x.remarks) : 'Add / Edit PO Note (e.g. On Hold)'}">📝</button>
               <button type="button" class="btn-sm" style="border-color:rgba(99,102,241,0.45);color:#818cf8;padding:2px 6px;font-size:.71rem;" onclick="editSalesDoc('${_esc(x.id)}')" title="Edit PO / Invoice">✏️</button>
               <button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.4);color:#f87171;padding:2px 6px;font-size:.71rem;" onclick="deleteSalesDoc('${_esc(x.id)}')" title="Delete">🗑️</button>
             </div>
@@ -1476,6 +1492,162 @@
       applySdColumnVisibility();
     }
     window.renderSalesDocs = renderSalesDocs;
+
+    window.editPoNote = async function(id) {
+      const item = (_allSalesDocs || []).find(x => x.id === id);
+      if (!item) return;
+      const cur = item.remarks || '';
+      const next = prompt(`PO Note / Hold Remarks for ${item.docNo || 'PO'}:\n(Leave empty to clear note)`, cur);
+      if (next === null) return;
+      try {
+        const res = await fetch(`${MALGUDI.API}/sales/docs/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ remarks: next.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          if (typeof showToast === 'function') showToast({ type: 'error', title: 'Note Save Failed', message: data.error || 'Server error' });
+          return;
+        }
+        item.remarks = next.trim();
+        renderSalesDocs();
+        if (typeof showToast === 'function') showToast({ type: 'success', title: next.trim() ? 'PO Note Saved' : 'PO Note Cleared', message: `${item.docNo || 'PO'} updated` });
+      } catch (e) {
+        if (typeof showToast === 'function') showToast({ type: 'error', title: 'Network Error', message: e.message });
+      }
+    };
+
+    window.openAssignProjectModal = function(poId) {
+      const po = (_allSalesDocs || []).find(x => x.id === poId);
+      if (!po) return;
+      let modal = document.getElementById('sdAssignProjModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'sdAssignProjModal';
+        modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.75);display:flex;align-items:center;justify-content:center;padding:16px;';
+        modal.innerHTML = `
+          <div style="background:var(--s1,#0f172a);color:var(--txt,#f8fafc);border:1px solid var(--bdr,rgba(148,163,184,.25));border-radius:14px;max-width:480px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.45);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="margin:0;font-size:1rem;">🔧 Assign PO to Project Execution Team</h3>
+              <button type="button" onclick="document.getElementById('sdAssignProjModal').style.display='none'" style="background:none;border:none;color:inherit;font-size:1.15rem;cursor:pointer;">✕</button>
+            </div>
+            <p style="margin:0 0 12px;font-size:.78rem;color:var(--txt3);">Creates a live project in <b>Projects</b> with technical/execution details only (PO amount is not shared with Project/Design).</p>
+            <form id="sdAssignProjForm" style="display:flex;flex-direction:column;gap:9px;">
+              <input type="hidden" id="apPoId">
+              <input type="hidden" id="apStartDate">
+              <input id="apPoNo" readonly style="padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt3);font-family:var(--mono);font-size:.78rem;">
+              <input id="apClient" required placeholder="Client Name" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.82rem;">
+              <input id="apName" required placeholder="Project / Equipment Name (e.g. 10T EOT Crane)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.82rem;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <select id="apType" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.8rem;">
+                  <option value="EOT Crane">EOT Crane</option>
+                  <option value="Gantry Crane">Gantry Crane</option>
+                  <option value="Jib Crane">Jib Crane</option>
+                  <option value="Hoist">Hoist</option>
+                  <option value="Spares / Service">Spares / Service</option>
+                  <option value="Other">Other</option>
+                </select>
+                <input id="apTeam" required placeholder="Assigned Team / Lead" value="Project Execution Team" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.8rem;">
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input id="apQuoteRef" placeholder="Quotation Ref No (auto-fetched if linked)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.8rem;">
+                <input id="apDelDate" type="date" title="Expected Delivery Date" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.8rem;">
+              </div>
+              <div>
+                <label style="font-size:.72rem;color:var(--txt3);display:block;margin-bottom:3px;">📷 Attach Reference Image / Drawing (optional — can also attach later)</label>
+                <input id="apAttachFile" type="file" accept="image/*,.pdf" style="width:100%;font-size:.76rem;color:var(--txt2);">
+              </div>
+              <textarea id="apNotes" rows="2" placeholder="Sales handover notes / how to process PO..." style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.8rem;"></textarea>
+              <div id="apMsg" style="display:none;padding:7px 10px;border-radius:7px;font-size:.78rem;"></div>
+              <div style="display:flex;gap:8px;margin-top:4px;">
+                <button type="submit" style="flex:1;padding:9px 12px;border:none;border-radius:8px;background:#8b5cf6;color:#fff;font-weight:700;cursor:pointer;">Assign to Project Team</button>
+                <a href="projects.html" style="padding:9px 12px;border-radius:8px;border:1px solid var(--bdr);color:var(--txt);text-decoration:none;font-size:.82rem;">Open Projects ↗</a>
+              </div>
+            </form>
+          </div>`;
+        document.body.appendChild(modal);
+        document.getElementById('sdAssignProjForm').onsubmit = async (ev) => {
+          ev.preventDefault();
+          const msg = document.getElementById('apMsg');
+          msg.style.display = 'block';
+          msg.style.background = 'rgba(59,130,246,.15)';
+          msg.style.color = '#93c5fd';
+          msg.textContent = 'Assigning project & generating execution activities...';
+          try {
+            const user = sessionStorage.getItem('mg_user') || 'Sales Team';
+            const res = await fetch('/api/projects', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                poDocId: document.getElementById('apPoId').value,
+                poNo: document.getElementById('apPoNo').value,
+                quoteRef: document.getElementById('apQuoteRef').value.trim(),
+                clientName: document.getElementById('apClient').value.trim(),
+                projectName: document.getElementById('apName').value.trim(),
+                productType: document.getElementById('apType').value,
+                assignedTeam: document.getElementById('apTeam').value.trim(),
+                assignedBy: user,
+                startDate: document.getElementById('apStartDate').value,
+                expectedDelivery: document.getElementById('apDelDate').value,
+                notes: document.getElementById('apNotes').value.trim()
+              })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+              const fInput = document.getElementById('apAttachFile');
+              const f = fInput && fInput.files && fInput.files[0];
+              if (f && data.project?.id) {
+                const b64 = await new Promise((resolve) => {
+                  const r = new FileReader();
+                  r.onload = () => resolve(String(r.result || ''));
+                  r.readAsDataURL(f);
+                });
+                await fetch(`/api/projects/${encodeURIComponent(data.project.id)}/attachment`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ fileName: f.name, base64: b64 })
+                });
+              }
+              msg.style.background = 'rgba(16,185,129,.18)';
+              msg.style.color = '#34d399';
+              msg.innerHTML = (data.existed ? 'Already assigned: ' : 'Assigned! ') +
+                `<b>${data.project.id}</b> — <a href="projects.html?projectId=${encodeURIComponent(data.project.id)}" style="color:#60a5fa;font-weight:700;">View Project & Activities ↗</a>`;
+            } else {
+              msg.style.background = 'rgba(239,68,68,.18)';
+              msg.style.color = '#fca5a5';
+              msg.textContent = data.message || 'Failed to assign project.';
+            }
+          } catch (err) {
+            msg.style.background = 'rgba(239,68,68,.18)';
+            msg.style.color = '#fca5a5';
+            msg.textContent = 'Error: ' + err.message;
+          }
+        };
+      }
+      document.getElementById('apPoId').value = po.id || '';
+      document.getElementById('apPoNo').value = po.docNo || '';
+      document.getElementById('apClient').value = po.customer || po.partyName || '';
+      document.getElementById('apName').value = po.product || po.itemSummary || po.remarks || po.notes || (po.docNo ? `Order ${po.docNo}` : '');
+      document.getElementById('apQuoteRef').value = po.quoteRef || po.quotationRef || '';
+      document.getElementById('apStartDate').value = po.date || po.docDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('apNotes').value = po.remarks || po.notes || '';
+      if (document.getElementById('apAttachFile')) document.getElementById('apAttachFile').value = '';
+      document.getElementById('apMsg').style.display = 'none';
+      modal.style.display = 'flex';
+      // Auto-fetch Quotation Reference from Lead Tracker if not already on PO
+      if (!document.getElementById('apQuoteRef').value && (po.linkedLeadId || po.customer)) {
+        fetch('/api/leads?year=2026-2027&limit=10000').then(r => r.json()).then(d => {
+          const list = d?.data || [];
+          const match = po.linkedLeadId
+            ? list.find(l => l.id === po.linkedLeadId)
+            : list.find(l => l['Quotation No'] && String(l['Company Name'] || '').toLowerCase() === String(po.customer || '').toLowerCase());
+          if (match && match['Quotation No'] && !document.getElementById('apQuoteRef').value) {
+            document.getElementById('apQuoteRef').value = match['Quotation No'];
+          }
+        }).catch(() => {});
+      }
+    };
 
     function quickAttachSalesDocFile(id, docType) {
       const inp = document.createElement('input');
