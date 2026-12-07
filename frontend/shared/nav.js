@@ -2243,7 +2243,18 @@ function showToast({ title = 'Saved', message = '', type = 'success', duration =
 }
 window.showToast = showToast;
 
+function closeAllRfqWindows() {
+  if (typeof closeStaffAddRfqModal === 'function') closeStaffAddRfqModal();
+  if (typeof closeCustomerRfqModal === 'function') closeCustomerRfqModal();
+  if (typeof window.closeFromQuotationModal === 'function') window.closeFromQuotationModal();
+  ['staffAddRfqOverlay', 'customerRfqModalOverlay', 'fromQuotationOverlay'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('open');
+  });
+}
+
 function showRfqStatusPopup({ title, subtitle, company, product, specs, owner, isDuplicate = false } = {}) {
+  if (!isDuplicate) closeAllRfqWindows();
   const parts = [
     subtitle,
     company ? `Company: ${company}` : '',
@@ -2268,7 +2279,7 @@ function showRfqStatusPopup({ title, subtitle, company, product, specs, owner, i
         <h3 id="mgRfqPopTitle" style="margin:0 0 6px;font-size:1.15rem;color:var(--txt);">RFQ Submitted</h3>
         <p id="mgRfqPopSub" style="margin:0 0 14px;font-size:0.84rem;color:var(--txt2);line-height:1.5;"></p>
         <div id="mgRfqPopDetails" style="text-align:left;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;font-size:0.8rem;color:var(--txt);line-height:1.65;margin-bottom:16px;"></div>
-        <button type="button" class="btn-rfq-action" style="padding:9px 26px;font-size:0.86rem;" onclick="document.getElementById('mgRfqStatusPopup').classList.remove('open')">OK, Got It</button>
+        <button type="button" class="btn-rfq-action" style="padding:9px 26px;font-size:0.86rem;" onclick="document.getElementById('mgRfqStatusPopup').classList.remove('open');closeAllRfqWindows();">OK, Got It</button>
       </div>
     `;
     ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.remove('open'); });
@@ -2363,6 +2374,15 @@ async function submitEquipmentRfq(prefix) {
     const srLabel = result.rfq && result.rfq['Sr no'] ? ('Sr #' + result.rfq['Sr no']) : 'Registered';
     const waUrl = 'https://wa.me/918956947817?text=' + encodeURIComponent(d.waMessage + '\nContact: ' + d.contact + ' (' + d.phone + ')');
     const mailUrl = 'mailto:sales@malgudicranes.com?subject=' + encodeURIComponent('RFQ: ' + d.productType + ' - ' + d.company) + '&body=' + encodeURIComponent(d.waMessage);
+
+    closeAllRfqWindows();
+    showRfqStatusPopup({
+      title: `${d.productType} RFQ Registered [${srLabel}]!`,
+      subtitle: 'Your tailored technical specs have been saved for our engineering team.',
+      company: d.company,
+      product: d.productType,
+      specs: d.specsSummary
+    });
 
     if (fb) {
       fb.innerHTML = `
