@@ -306,6 +306,8 @@ For trusted office-network access, start with `npm start`. The Windows launcher 
 
 Open **Sales > ERP System** for the quotation builder on port 5173. Follow the [ERP README](https://github.com/HR014/erp-system) to start its Spring Boot API on port 8080 and connect MySQL. Select a Hub enquiry in ERP. Saving a draft uses **QUOTATION REQ.**. After sending the offer, use **Mark as Shared** to set **QUOTATION SHARED**.
 
+> **Note:** The Spring Boot ERP backend needs ~45–60 seconds to initialize (Maven compile + Tomcat startup). The Windows startup launcher waits up to 120 seconds for ports 3000, 5173, and 8080 to become ready. Check `%LOCALAPPDATA%\Malgudi\Startup\startup.log` if a service doesn't appear.
+
 Read the [Setup Guide](SETUP_GUIDE.md) for local startup and the [Developer Guidebook](GUIDEBOOK.md) for the code walkthrough.
 
 ## Option B — Render.com *(For Demos / Cloud Hosting)*
@@ -342,4 +344,24 @@ Read the [Setup Guide](SETUP_GUIDE.md) for local startup and the [Developer Guid
 
 ---
 
-*Last updated: November 2026 · v2.0*
+*Last updated: December 2026 · v2.1*
+
+## Projects module — recent enhancements
+
+- **Project Register**: each row now shows an execution symbol (✅/🏭/🚚/📦/🎨/⚠️/🔧), the responsible department badge, completion percentage, and order value (₹). Descriptive subtitles (PO ref, equipment id/type) are hidden until you hover the row.
+- **Project Dashboard**: KPI postcards now include **Order Value (₹)** (total project value across the filtered list) alongside Active, Delivered, Delayed, This Month, and Avg Completion, with status-distribution and monthly-delivery charts.
+- **Project Planning**: workbook import, tab/status/date filtering, and inline edit of planning rows linked to projects.
+- **Project Workflow / Technical Sheet**: add equipment, fill the technical specification sheet (GA drawing → internal approval → customer approval → manufacturing drawing → production → ready for delivery), log work time, attach files, and print kickoff MoM / technical sheets. The technical sheet is available to the Projects team while equipment is in the **specification** stage.
+- **Visual polish**: amber/yellow accent text lightened for readability; description helper text reveals on hover; professional dark/light theme.
+
+## Project execution and Design
+
+- In **Projects → Project Overview**, open a project to add its equipment numbers, set the project owner, and save the kickoff meeting. Use **Print kickoff MoM** for the operational minutes. The printout uses project references and technical meeting details.
+- Fill and save each equipment's technical sheet, then select **Send to Design**. For a bought-out item, select **Bought-out equipment** to start at procurement.
+- In **Design → Design Work Queue**, attach the GA and submit it for internal approval. Projects can return changes with a note or markup, approve the GA, draft the customer email, and record the customer's response. After recording the customer's approval, assign the manufacturing drawing to Design. Drawings and reviews are kept with the equipment.
+- Log team work minutes separately from elapsed queue time. The EOT, Jib, and KBK/LCS equipment types include production checklists. Close the project when its equipment is ready for delivery.
+- After upgrading the server, sign in again to establish the staff session used for workflow actions and drawing downloads. Workflow records are kept in `backend/data/projects.json` and workflow attachments in `backend/data/project_attachments`. Include both in local backups.
+
+Use **Project Tracker** for the register, **Project Dashboard** for delivery and execution insights, and **Project Planning** for manual updates and workbook imports. The planning import keeps missing fields blank and preserves saved edits when the same rows are uploaded again. The Projects team sees the value before GST from a linked PO or a manually entered project value.
+
+In **Sales → Overview**, choose **FY 2025–26** to use the local JSON sales archive for insights. The archive and project planning data are stored in `backend/data/historical_sales.json` and `backend/data/project_planning.json`. Include both in local backups.

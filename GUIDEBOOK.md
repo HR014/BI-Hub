@@ -113,6 +113,8 @@ app.use(express.static('../frontend'));          // Step 5
 app.listen(PORT, () => console.log(...));       // Step 7
 ```
 
+> **Auto-start timeout note:** The ERP Spring Boot backend (started by `Start_Malgudi_AutoBoot.ps1`) needs ~45–60 seconds to initialize. The launcher waits up to 120 seconds for ports 3000, 5173, and 8080 to become ready before reporting success.
+
 ---
 
 ## 3. How the Frontend Loads
