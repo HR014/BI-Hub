@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/jpeg" href="/shared/demo-mark.svg">
+<title>Projects — DemoWorks BI Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body class="compact-register">
+<script src="shared/nav.js"></script><script>initTheme();</script>
+<header class="header">
+  <div class="hdr-brand"><div class="hdr-logo">🔧</div><div><div class="hdr-name">Project Tracker</div><div class="hdr-sub">Sales Handover & Execution Activities</div></div></div>
+  <nav class="hdr-nav" id="mainNav"></nav>
+  <div class="hdr-right">
+    <div class="refresh-bar"><span class="pulse"></span><span id="cdown">30</span>s</div>
+    <button class="btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    <div class="user-pill" onclick="doLogout()"><div class="user-av" id="userAv">A</div><span id="userNm">admin</span></div>
+  </div>
+</header>
+<div class="filter-bar">
+  <div class="fg"><label>🔍 Search</label><input type="search" id="fSearch" name="projects_filter_q" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="Project, Client, PO..." oninput="applyFilters()" style="min-width:160px;"></div>
+  <div class="fg"><label>📅 From</label><input type="date" id="fFrom" onchange="applyFilters()"></div>
+  <div class="fg"><label>To</label><input type="date" id="fTo" onchange="applyFilters()"></div>
+  <div class="fg"><label>📦 Product</label><select id="fProd" onchange="applyFilters()"><option value="">All</option></select></div>
+  <div class="fg"><label>👷 Team</label><select id="fOwner" onchange="applyFilters()"><option value="">All</option></select></div>
+  <div class="fg"><label>📡 Source</label><select id="fSrc" onchange="applyFilters()"><option value="">All</option></select></div>
+  <div class="fg"><label>🔁 Status</label><select id="fStatus" onchange="applyFilters()"><option value="">All</option></select></div>
+  <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
+  <button id="newProjectButton" class="btn-sm hub-primary" onclick="openNewProjectModal()" style="margin-left:auto;">+ New Project</button>
+</div>
+<main class="main">
+<nav class="project-module-tabs" aria-label="Project views">
+  <a href="projects.html" data-project-view="register">Tracker</a>
+  <a href="projects.html?view=dashboard" data-project-view="dashboard">Dashboard</a>
+  <a href="projects.html?view=planning" data-project-view="planning">Planning</a>
+</nav>
+<p id="projectLogin" hidden>Sign in with Projects access to see order values and manage the technical handover. <button class="btn-sm" onclick="openAuthModal('login')">Sign in</button></p>
+<section id="projectWorkflow" class="project-workflow" aria-label="Project execution" hidden></section>
+<section id="projectPlanning" class="project-workflow" aria-label="Project planning" hidden></section>
+<section id="projectInsights" hidden>
+<div class="kpi-grid">
+<div class="kpi-card desc-wrap" style="--kc:#f59e0b"><div class="kpi-ico">🔧</div><div class="kpi-meta"><div class="kpi-lbl">Active Projects</div><div class="kpi-sub desc">In execution</div></div><div class="kpi-val" id="kActive">0</div></div>
+  <div class="kpi-card desc-wrap" style="--kc:#10b981"><div class="kpi-ico">✅</div><div class="kpi-meta"><div class="kpi-lbl">Delivered</div><div class="kpi-sub desc">Completed / Dispatched</div></div><div class="kpi-val" id="kDelivered">0</div></div>
+  <div class="kpi-card desc-wrap" style="--kc:#ef4444"><div class="kpi-ico">⚠️</div><div class="kpi-meta"><div class="kpi-lbl">Delayed</div><div class="kpi-sub desc">Past due / Blocked</div></div><div class="kpi-val" id="kDelayed">0</div></div>
+  <div class="kpi-card desc-wrap" style="--kc:#3b82f6"><div class="kpi-ico">📅</div><div class="kpi-meta"><div class="kpi-lbl">This Month</div><div class="kpi-sub desc">Scheduled delivery</div></div><div class="kpi-val" id="kMonth">0</div></div>
+  <div class="kpi-card desc-wrap" style="--kc:#a855f7"><div class="kpi-ico">📊</div><div class="kpi-meta"><div class="kpi-lbl">Avg Completion</div><div class="kpi-sub desc">Execution progress</div></div><div class="kpi-val" id="kAvgProg">0%</div></div>
+<div class="kpi-card desc-wrap" style="--kc:#28755c"><div class="kpi-ico">💰</div><div class="kpi-meta"><div class="kpi-lbl">Order Value</div><div class="kpi-sub desc">Total project value (₹)</div></div><div class="kpi-val" id="kOrderValue">₹0</div></div>
+</div>
+<div class="tbl-card" style="padding:16px;margin-bottom:16px"><h3>Projects by department</h3><div class="project-department-grid" id="departmentCounts"></div></div>
+<div class="row row-2">
+  <div class="card"><div class="card-hdr"><div class="card-title">Project Status Distribution</div><div class="card-sub">Live pipeline breakdown</div></div><div class="chart-box h240"><canvas id="cProjStatus"></canvas></div></div>
+  <div class="card"><div class="card-hdr"><div class="card-title">Monthly Deliveries</div><div class="card-sub">Projects by expected / delivery month</div></div><div class="chart-box h240"><canvas id="cProjDel"></canvas></div></div>
+</div>
+</section>
+<!-- PROJECTS TABLE -->
+<div class="tbl-card" id="projectRegister">
+  <div class="tbl-top" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+    <div>
+      <div style="font-weight:700;font-size:.9rem">Project Register</div>
+    </div>
+    <div style="font-size:.74rem;color:var(--txt3)" id="projCountLbl">0 projects</div>
+  </div>
+  <div class="tbl-wrap project-register-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Customer</th>
+          <th>Department</th>
+          <th>PO / Quotation</th>
+          <th>Delivery</th>
+          <th>Stage</th>
+          <th>Progress</th>
+          <th>Value (₹)</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="projTbody">
+        <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--txt3);">Loading projects...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</main>
+
+<!-- NEW PROJECT MODAL -->
+<div id="newProjModal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(2,6,23,.75);align-items:center;justify-content:center;padding:16px;">
+  <div style="background:var(--s1);color:var(--txt);border:1px solid var(--bdr);border-radius:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 id="npModalTitle" style="margin:0;font-size:1rem;">➕ Create / Assign Project</h3>
+      <button type="button" onclick="closeNewProjectModal()" style="background:none;border:none;color:inherit;font-size:1.15rem;cursor:pointer;">✕</button>
+    </div>
+    <form id="newProjForm" style="display:flex;flex-direction:column;gap:9px;">
+      <input type="hidden" id="npEditId">
+      <input type="hidden" id="npPoDocId">
+      <div id="npPoPickWrap">
+        <label style="font-size:.7rem;color:var(--txt3);">🔗 Auto-fill from Sales PO (optional — keeps PO details &amp; remains editable)</label>
+        <select id="npPoPick" onchange="applyPoToProjectForm(this.value)" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.78rem;">
+          <option value="">— Select a Sales PO to pre-fill details —</option>
+        </select>
+      </div>
+      <input id="npName" required placeholder="Project / Equipment Name (e.g. 10T EOT Crane)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+      <input id="npClient" required placeholder="Client Name" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+      <label>Customer email <input type="email" id="npClientEmail" class="auth-input"></label>
+      <label>Project owner <input id="npProjectOwner" class="auth-input" placeholder="Name of project owner"></label>
+      <label>Execution status <select id="npProjectStatus" class="auth-select">
+        <optgroup label="Engineering"><option>IN_DESIGN</option><option>DESIGN. GA DWG.</option><option>PROD. DWG PEND.</option><option>INTER. APPR. PEND</option><option>UNDER APPROVAL</option><option>DESIGN ISSUE</option></optgroup>
+        <optgroup label="Execution"><option>IN_PURCHASE</option><option>IN_PRODUCTION</option><option>DETAILS PENDING</option><option>NO UPDATE</option><option>CUSTOMER DELAY</option><option>ON HOLD</option><option>READY FOR DISPATCH</option><option>DISPATCHED</option><option>IN_SERVICE</option><option>COMPLETED</option><option>CRITICAL</option></optgroup>
+        <optgroup label="Previous statuses"><option>Design Phase</option><option>In Progress</option><option>On Hold</option><option>Delayed</option><option>Dispatched</option><option>Delivered</option></optgroup>
+      </select></label>
+      <label><input type="checkbox" id="npBoughtOut"> Bought-out project</label>
+      <label>Project value before GST (₹) <input type="number" step="0.01" min="0" id="npProjectValue" class="auth-input" placeholder="Uses linked PO when blank"></label>
+      <label>Attach an existing project file <input type="file" id="npProjectFile" class="auth-input" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.xls,.docx,.dwg,.dxf,.step,.stp,.zip"></label>
+      <p id="npFileStatus" role="status" hidden></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input id="npPoNo" placeholder="PO No (optional)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+        <select id="npType" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+          <option value="EOT Crane">EOT Crane</option>
+          <option value="Gantry Crane">Gantry Crane</option>
+          <option value="Jib Crane">Jib Crane</option>
+          <option value="Hoist">Hoist</option>
+          <option value="Spares / Service">Spares / Service</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input id="npTeam" required value="Project Execution Team" placeholder="Assigned Team" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+        <input id="npQuoteRef" placeholder="Quotation Ref No (optional)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label style="font-size:.7rem;color:var(--txt3);">Start Date</label><input id="npStart" type="date" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);"></div>
+        <div><label style="font-size:.7rem;color:var(--txt3);">Expected Delivery</label><input id="npDel" type="date" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);"></div>
+      </div>
+      <textarea id="npNotes" rows="2" placeholder="Project scope / execution notes..." style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);"></textarea>
+      <button id="npSubmitBtn" type="submit" class="btn-sm hub-primary">Create Project & Execution Checklist</button>
+      <button id="npDeleteBtn" type="button" class="btn-sm" onclick="deleteProjectItem(document.getElementById('npEditId').value)" hidden>Delete project</button>
+    </form>
+  </div>
+</div>
+
+<!-- ACTIVITIES DRAWER / MODAL -->
+<div id="actModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.78);align-items:center;justify-content:center;padding:16px;">
+  <div style="background:var(--s1);color:var(--txt);border:1px solid var(--bdr);border-radius:14px;max-width:980px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.5);">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <div>
+        <div id="actTitle" style="font-weight:800;font-size:1.02rem;">Project Activities</div>
+        <div id="actSub" style="font-size:.75rem;color:var(--txt3);margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="actProgPill" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:700;background:rgba(59,130,246,.18);color:#60a5fa;">0%</span>
+        <button type="button" onclick="closeActivitiesModal()" style="background:none;border:none;color:inherit;font-size:1.2rem;cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <div style="padding:16px 20px;overflow:auto;flex:1;">
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:.78rem;">
+          <thead>
+            <tr style="text-align:left;border-bottom:1px solid var(--bdr);color:var(--txt3);">
+              <th style="padding:7px 6px;">#</th>
+              <th style="padding:7px 6px;">Stage</th>
+              <th style="padding:7px 6px;">Execution Activity</th>
+              <th style="padding:7px 6px;">Owner</th>
+              <th style="padding:7px 6px;">Due Date</th>
+              <th style="padding:7px 6px;">Status</th>
+              <th style="padding:7px 6px;">Remarks</th>
+              <th style="padding:7px 6px;"></th>
+            </tr>
+          </thead>
+          <tbody id="actTbody"></tbody>
+        </table>
+      </div>
+
+      <form id="addActForm" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr);display:grid;grid-template-columns:1.2fr 2fr 1.2fr 1fr auto;gap:8px;align-items:center;">
+        <select id="newActStage" style="padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;">
+          <option value="Handover">Handover</option>
+          <option value="Design">Design</option>
+          <option value="Procurement">Procurement</option>
+          <option value="Fabrication">Fabrication</option>
+          <option value="Electrical">Electrical</option>
+          <option value="QC & Testing">QC & Testing</option>
+          <option value="Dispatch">Dispatch</option>
+          <option value="Site">Site</option>
+          <option value="Closure">Closure</option>
+        </select>
+        <input id="newActTitle" required placeholder="Add custom execution activity..." style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;">
+        <input id="newActOwner" placeholder="Owner / Engineer" style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;">
+        <input id="newActDue" type="date" style="padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;">
+        <button type="submit" style="padding:7px 14px;border:none;border-radius:7px;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer;font-size:.76rem;">+ Add</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="shared/product-categories.js"></script>
+<script>
+buildNav('projects');
+const projectView = new URLSearchParams(location.search).get('view') || 'register';
+document.querySelector(`[data-project-view="${['register','dashboard','planning'].includes(projectView) ? projectView : 'register'}"]`)?.setAttribute('aria-current','page');
+document.getElementById('projectInsights').hidden = projectView !== 'dashboard';
+document.getElementById('projectRegister').hidden = projectView !== 'register';
+document.getElementById('projectPlanning').hidden = projectView !== 'planning';
+document.getElementById('newProjectButton').hidden = projectView !== 'register';
+if (['planning','workspace'].includes(projectView)) document.querySelector('.filter-bar').hidden = true;
+document.getElementById('projectWorkflow').hidden = projectView !== 'workspace';
+document.getElementById('npType').replaceChildren(...Object.entries(HubProducts.groups).map(([label, values]) => {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  for (const value of values) group.append(new Option(HubProducts.label(value), value));
+  return group;
+}));
+
+function selectRecordedProduct(value) {
+  const select = document.getElementById('npType');
+  const legacy = select.querySelector('option[value="EOT Crane"]');
+  if (legacy) legacy.remove();
+  if (value === 'EOT Crane') select.querySelector('optgroup').append(new Option('Subtype unspecified','EOT Crane'));
+  select.value = value;
+}
+const O = getChartOpts();
+let _allProjects = [];
+let _activeProjectId = null;
+let _statusChart = null;
+let _delChart = null;
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function fmtMoney(v) {
+  const n = Number(v || 0);
+  if (n >= 1e7) return '₹' + (n / 1e7).toFixed(2) + ' Cr';
+  if (n >= 1e5) return '₹' + (n / 1e5).toFixed(2) + ' L';
+  return '₹' + n.toLocaleString('en-IN');
+}
+
+function statusBadgeClass(st) {
+  if (st === 'Delivered' || st === 'Dispatched') return 'b-done';
+  if (st === 'Delayed' || st === 'On Hold') return 'b-high';
+  if (st === 'Design Phase') return 'b-inq';
+  return 'b-prog';
+}
+
+function projectDepartment(p) {
+  const status = String(p.status || '').toUpperCase();
+  if (['COMPLETED','DELIVERED','DISPATCHED'].includes(status) || p.workflowPhase === 'Closed') return 'Completed';
+  if (p.workflowDepartments?.length) return p.workflowDepartments.join(' / ');
+  if (p.boughtOut || status === 'IN_PURCHASE') return 'Purchase';
+  if (status.includes('DESIGN') || status.includes('DWG')) return 'Design';
+  if (status.includes('PRODUCTION')) return 'Production';
+  if (status.includes('DISPATCH')) return 'Dispatch';
+  if (status.includes('SERVICE')) return 'Service';
+  return p.assignedTeam || 'Projects';
+}
+function projectStage(p) {
+  if (p.boughtOut && (!p.workflowPhase || p.workflowPhase === 'Open') && p.status === 'Design Phase') return 'Bought-out';
+  return p.workflowPhase && !['Open','Closed'].includes(p.workflowPhase) && p.status === 'Design Phase' ? p.workflowPhase : p.status;
+}
+async function loadProjects() {
+  try {
+    const res = await fetch('/api/projects');
+    const data = await res.json();
+    _allProjects = Array.isArray(data.items) ? data.items : [];
+    const needsLogin = _allProjects.length && !Object.hasOwn(_allProjects[0],'projectValueInr');
+    document.getElementById('projectLogin').hidden = !needsLogin;
+    populateFilterOptions();
+    applyFilters();
+    document.dispatchEvent(new Event('project-list-updated'));
+
+    const params = new URLSearchParams(window.location.search);
+    const pid = params.get('projectId');
+    if (pid && !_activeProjectId && _allProjects.some(p => p.id === pid)) {
+      openActivitiesModal(pid);
+    }
+  } catch (e) {
+    document.getElementById('projTbody').innerHTML =
+      `<tr><td colspan="7" style="text-align:center;padding:24px;color:#f87171;">Failed to load projects: ${esc(e.message)}</td></tr>`;
+  }
+}
+
+function populateFilterOptions() {
+  const fill = (id, vals) => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">All</option>' + [...new Set(vals.filter(Boolean))].sort().map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    sel.value = cur;
+  };
+  fill('fProd', _allProjects.map(p => p.productType));
+  fill('fOwner', _allProjects.map(p => p.projectOwner || p.assignedTeam));
+  fill('fSrc', _allProjects.map(p => p.source));
+  fill('fStatus', _allProjects.map(p => projectStage(p)));
+}
+
+function getFilteredProjects() {
+  const q = (document.getElementById('fSearch').value || '').trim().toLowerCase();
+  const from = document.getElementById('fFrom').value;
+  const to = document.getElementById('fTo').value;
+  const prod = document.getElementById('fProd').value;
+  const owner = document.getElementById('fOwner').value;
+  const src = document.getElementById('fSrc').value;
+  const st = document.getElementById('fStatus').value;
+
+  return _allProjects.filter(p => {
+    if (q) {
+      const hay = `${p.id} ${p.projectName} ${p.clientName} ${p.poNo} ${p.quoteRef} ${p.projectOwner || ''} ${p.assignedTeam}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (prod && p.productType !== prod) return false;
+    if (owner && (p.projectOwner || p.assignedTeam) !== owner) return false;
+    if (src && p.source !== src) return false;
+    if (st && (projectStage(p)) !== st) return false;
+    const d = p.expectedDelivery || p.startDate || '';
+    if (from && d && d < from) return false;
+    if (to && d && d > to) return false;
+    return true;
+  });
+}
+
+function applyFilters() {
+  const list = getFilteredProjects();
+  if (projectView === 'dashboard') {
+    renderKPIs(list);
+    renderCharts(list);
+  } else if (projectView === 'register') renderTable(list);
+}
+
+function resetFilters() {
+  ['fSearch','fFrom','fTo','fProd','fOwner','fSrc','fStatus'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  applyFilters();
+}
+
+function renderKPIs(list) {
+  const nowMonth = new Date().toISOString().slice(0, 7);
+  const today = new Date().toISOString().slice(0, 10);
+  const active = list.filter(p => projectDepartment(p) !== 'Completed');
+  const delivered = list.filter(p => projectDepartment(p) === 'Completed');
+  const delayed = list.filter(p => ['DELAYED','CUSTOMER DELAY','CRITICAL'].includes(String(p.status).toUpperCase()) || (p.expectedDelivery && p.expectedDelivery < today && projectDepartment(p) !== 'Completed'));
+  const thisMonth = list.filter(p => (p.expectedDelivery || '').startsWith(nowMonth));
+  const avgProg = list.length ? Math.round(list.reduce((s, p) => s + Number(p.progress || 0), 0) / list.length) : 0;
+  const totalValue = list.reduce((s, p) => s + Number(p.projectValueInr || p.recordedValueInr || 0), 0);
+
+  const departments = [...new Set(['Design','Purchase','Production','Dispatch','Service','Completed',...list.flatMap(p => projectDepartment(p).split(' / '))])];
+  document.getElementById('departmentCounts').innerHTML = departments.map(name => {
+    const count = list.filter(p => projectDepartment(p).split(' / ').includes(name)).length;
+    return '<div><span>' + esc(name) + '</span><strong>' + count + '</strong></div>';
+  }).join('');
+  setV('kActive', active.length);
+  setV('kDelivered', delivered.length);
+  setV('kDelayed', delayed.length);
+  setV('kMonth', thisMonth.length);
+  setV('kAvgProg', avgProg + '%');
+  setV('kOrderValue', list.some(p => p.projectValueInr != null) ? fmtMoney(totalValue) : '—');
+}
+
+function renderCharts(list) {
+  if (typeof Chart === 'undefined') return;
+  const statuses = [...new Set(list.map(projectStage).filter(Boolean))];
+  const counts = statuses.map(st => list.filter(p => projectStage(p) === st).length);
+  if (_statusChart) _statusChart.destroy();
+  _statusChart = mkChart('cProjStatus', {
+    type: 'doughnut',
+    data: {
+      labels: statuses,
+      datasets: [{ data: counts, backgroundColor: ['#3b82f6','#a855f7','#06b6d4','#10b981','#ef4444','#f59e0b'], borderWidth: 2, borderColor: 'transparent', hoverOffset: 6 }]
+    },
+    options: { cutout: '56%', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, padding: 6, font: { size: 11 } } }, tooltip: O.tt } }
+  });
+
+  const months = {};
+  list.forEach(p => {
+    const m = (p.expectedDelivery || p.startDate || '').slice(0, 7);
+    if (!m) return;
+    if (!months[m]) months[m] = { done: 0, open: 0 };
+    if (projectDepartment(p) === 'Completed') months[m].done++;
+    else months[m].open++;
+  });
+  const keys = Object.keys(months).sort().slice(-6);
+  if (_delChart) _delChart.destroy();
+  _delChart = mkChart('cProjDel', {
+    type: 'bar',
+    data: {
+      labels: keys.length ? keys : ['No Dates'],
+      datasets: [
+        { label: 'Delivered / Dispatched', data: keys.length ? keys.map(k => months[k].done) : [0], backgroundColor: 'rgba(16,185,129,.75)', borderRadius: 8 },
+        { label: 'Active / Scheduled', data: keys.length ? keys.map(k => months[k].open) : [0], backgroundColor: 'rgba(59,130,246,.65)', borderRadius: 8 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: O.tt, legend: { labels: { boxWidth: 8, padding: 10, font: { size: 11 } } } }, scales: { x: { grid: { color: O.grid } }, y: { grid: { color: O.grid }, beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+}
+
+function renderTable(list) {
+  document.getElementById('projCountLbl').textContent = `${list.length} project${list.length === 1 ? '' : 's'}`;
+  const tbody = document.getElementById('projTbody');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="9">No projects match the filters.</td></tr>';
+    return;
+  }
+  const valueFormat = new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+  tbody.innerHTML = list.map(p => {
+    const id = esc(p.id);
+    const stage = projectStage(p);
+    const dept = esc(projectDepartment(p));
+    const prog = Number(p.progress || 0);
+
+    return `
+      <tr class="desc-wrap">
+        <td><a class="project-number" href="projects.html?view=workspace&amp;workflow=${encodeURIComponent(p.id)}" title="${esc(p.orderDescription || p.projectName)}">${id}</a><small>${esc(p.productType)}</small></td>
+        <td>${esc(p.clientName)}</td>
+        <td><span class="hub-row-state">${dept}</span></td>
+        <td>${esc(p.poNo || '—')}${p.quoteRef ? `<small>${esc(p.quoteRef)}</small>` : ''}</td>
+        <td><time datetime="${esc(p.expectedDelivery)}">${p.expectedDelivery ? esc(fmtDateLabel(p.expectedDelivery)) : '—'}</time></td>
+        <td><span class="hub-row-state">${esc(stage)}</span></td>
+        <td class="hub-number"><span style="font-weight:700;color:var(--txt);">${prog}%</span></td>
+        <td class="hub-number">${p.projectValueInr == null ? '—' : valueFormat.format(p.projectValueInr)}</td>
+        <td class="project-row-actions"><div class="project-row-action-group">
+          <a class="btn-sm hub-primary" href="projects.html?view=workspace&amp;workflow=${encodeURIComponent(p.id)}">Open project</a>
+          <button type="button" class="btn-sm" onclick="openActivitiesModal('${id}')">Activities</button>
+          <button type="button" class="btn-sm" onclick="openEditProjectModal('${id}')">Edit</button>
+          ${p.attachmentFile ? `<a href="/api/projects/${encodeURIComponent(p.id)}/attachment" target="_blank" rel="noopener" class="btn-sm">File</a>` : ''}
+        </div></td>
+      </tr>`;
+  }).join('');
+}
+async function saveProjectRequest(url, options) {
+  try {
+    const response = await fetch(url, options);
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      alert(data.message || 'The project change could not be saved.');
+      return null;
+    }
+    return data;
+  } catch {
+    alert('BI Hub could not confirm the project change. Check the connection and refresh before retrying.');
+    return null;
+  }
+}
+
+async function updateProjectStatus(id, status) {
+  await saveProjectRequest(`/api/projects/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  await loadProjects();
+}
+
+async function deleteProjectItem(id) {
+  if (!confirm(`Delete project ${id} and its execution checklist?`)) return;
+  if (await saveProjectRequest(`/api/projects/${encodeURIComponent(id)}`, { method: 'DELETE' })) {
+    closeNewProjectModal();
+    await loadProjects();
+  }
+}
+
+let _poCatalog = [];
+async function loadPoCatalog() {
+  if (_poCatalog.length > 0) return;
+  try {
+    const r = await fetch('/api/sales/docs');
+    const d = await r.json();
+    _poCatalog = (d?.items || []).filter(x => x.docType === 'PO');
+    const sel = document.getElementById('npPoPick');
+    if (sel) {
+      sel.innerHTML = '<option value="">— Select a Sales PO to pre-fill details —</option>' +
+        _poCatalog.map(po => `<option value="${esc(po.id)}">${esc(po.docNo)} · ${esc(po.customer || po.partyName || '')}</option>`).join('');
+    }
+  } catch {}
+}
+
+function applyPoToProjectForm(poId) {
+  const po = _poCatalog.find(x => x.id === poId);
+  if (!po) return;
+  document.getElementById('npPoDocId').value = po.id || '';
+  document.getElementById('npPoNo').value = po.docNo || '';
+  document.getElementById('npClient').value = po.customer || po.partyName || '';
+  document.getElementById('npName').value = po.product || po.itemSummary || po.remarks || po.notes || (po.docNo ? `Order ${po.docNo}` : '');
+  selectRecordedProduct(HubProducts.normalize(po.productCategory || po.product));
+  document.getElementById('npQuoteRef').value = po.quoteRef || po.quotationRef || '';
+  if (po.date || po.docDate) document.getElementById('npStart').value = po.date || po.docDate;
+  document.getElementById('npNotes').value = po.remarks || po.notes || '';
+}
+
+function uploadProjectAttachment(projectId) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xlsm,.xls,.docx,.dwg,.dxf,.step,.stp,.zip';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    if (await attachExistingProjectFile(projectId,f)) await loadProjects();
+  };
+  inp.click();
+}
+
+async function attachExistingProjectFile(id, file) {
+  try {
+    if (file.size > 15 * 1024 * 1024) throw new Error('Choose a project file under 15 MB.');
+    const base64 = await new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    return saveProjectRequest(`/api/projects/${encodeURIComponent(id)}/attachment`, {
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileName:file.name,base64})
+    });
+  } catch (error) {
+    alert(error.message);
+    return null;
+  }
+}
+
+function openNewProjectModal() {
+  document.getElementById('npEditId').value = '';
+  document.getElementById('npPoDocId').value = '';
+  document.getElementById('npModalTitle').textContent = '➕ Create / Assign Project';
+  document.getElementById('npSubmitBtn').textContent = 'Create Project & Execution Checklist';
+  document.getElementById('npPoPickWrap').style.display = 'block';
+  document.getElementById('newProjForm').reset();
+  document.querySelector('#npType option[value="EOT Crane"]')?.remove();
+  document.getElementById('npFileStatus').hidden = true;
+  document.getElementById('npDeleteBtn').hidden = true;
+  document.getElementById('npTeam').value = 'Project Execution Team';
+  document.getElementById('npStart').value = new Date().toISOString().slice(0, 10);
+  loadPoCatalog();
+  document.getElementById('newProjModal').style.display = 'flex';
+}
+
+function openEditProjectModal(id) {
+  const p = _allProjects.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('npEditId').value = p.id;
+  document.getElementById('npPoDocId').value = p.poDocId || '';
+  document.getElementById('npModalTitle').textContent = `✏️ Edit Project — ${p.id}`;
+  document.getElementById('npSubmitBtn').textContent = 'Save Project Details';
+  document.getElementById('npPoPickWrap').style.display = 'none';
+  document.getElementById('npName').value = p.projectName || '';
+  document.getElementById('npClient').value = p.clientName || '';
+  document.getElementById('npPoNo').value = p.poNo || '';
+  selectRecordedProduct(HubProducts.normalize(p.productType || 'EOT Crane'));
+  document.getElementById('npBoughtOut').checked = p.boughtOut === true;
+  document.getElementById('npProjectStatus').value = p.status || 'Design Phase';
+  document.getElementById('npDeleteBtn').hidden = false;
+  document.getElementById('npProjectValue').value = p.recordedValueInr ?? '';
+  document.getElementById('npProjectFile').value = '';
+  document.getElementById('npFileStatus').hidden = true;
+  document.getElementById('npClientEmail').value = p.customerEmail || '';
+  document.getElementById('npProjectOwner').value = p.projectOwner || '';
+  document.getElementById('npTeam').value = p.assignedTeam || '';
+  document.getElementById('npQuoteRef').value = p.quoteRef || '';
+  document.getElementById('npStart').value = p.startDate || '';
+  document.getElementById('npDel').value = p.expectedDelivery || '';
+  document.getElementById('npNotes').value = p.notes || '';
+  document.getElementById('newProjModal').style.display = 'flex';
+}
+
+function closeNewProjectModal() {
+  document.getElementById('newProjModal').style.display = 'none';
+}
+document.getElementById('newProjForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const editId = document.getElementById('npEditId').value;
+  const user = sessionStorage.getItem('mg_user') || 'Project Team';
+  const payload = {
+    poDocId: document.getElementById('npPoDocId').value || undefined,
+    projectName: document.getElementById('npName').value.trim(),
+    clientName: document.getElementById('npClient').value.trim(),
+    poNo: document.getElementById('npPoNo').value.trim(),
+    productType: document.getElementById('npType').value,
+    boughtOut: document.getElementById('npBoughtOut').checked,
+    customerEmail: document.getElementById('npClientEmail').value.trim(),
+    projectOwner: document.getElementById('npProjectOwner').value.trim(),
+    projectValueInr: document.getElementById('npProjectValue').value,
+    assignedTeam: document.getElementById('npTeam').value.trim(),
+    quoteRef: document.getElementById('npQuoteRef').value.trim(),
+    startDate: document.getElementById('npStart').value,
+    expectedDelivery: document.getElementById('npDel').value,
+    status: document.getElementById('npProjectStatus').value,
+    notes: document.getElementById('npNotes').value.trim()
+  };
+
+  const button = document.getElementById('npSubmitBtn');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    if (!editId) {
+      payload.assignedBy = user;
+      payload.source = payload.poDocId ? 'Sales PO' : 'Direct';
+    }
+    const saved = await saveProjectRequest(editId ? `/api/projects/${encodeURIComponent(editId)}` : '/api/projects', {
+      method:editId ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+    });
+    if (!saved) return;
+    const id = editId || saved.project.id;
+    const file = document.getElementById('npProjectFile').files[0];
+    if (file && !(await attachExistingProjectFile(id,file))) {
+      document.getElementById('npEditId').value = id;
+      const status = document.getElementById('npFileStatus');
+      status.hidden = false;
+      status.textContent = `Project ${id} was saved. Retry the attachment.`;
+      await loadProjects();
+      return;
+    }
+    closeNewProjectModal();
+    document.getElementById('newProjForm').reset();
+  document.querySelector('#npType option[value="EOT Crane"]')?.remove();
+    await loadProjects();
+  } finally {
+    button.disabled = false;
+  }
+};
+
+function openActivitiesModal(projectId) {
+  _activeProjectId = projectId;
+  renderActivitiesModal();
+  document.getElementById('actModal').style.display = 'flex';
+}
+function closeActivitiesModal() {
+  _activeProjectId = null;
+  document.getElementById('actModal').style.display = 'none';
+}
+
+function renderActivitiesModal() {
+  const p = _allProjects.find(x => x.id === _activeProjectId);
+  if (!p) return;
+  document.getElementById('actTitle').textContent = `🔧 ${p.id} — ${p.projectName}`;
+  document.getElementById('actSub').textContent = `Client: ${p.clientName} · PO: ${p.poNo || '—'} · Team: ${p.assignedTeam} · Assigned by: ${p.assignedBy || 'Sales Team'}`;
+  document.getElementById('actProgPill').textContent = `${p.progress || 0}% Complete`;
+
+  const acts = Array.isArray(p.activities) ? p.activities : [];
+  document.getElementById('actTbody').innerHTML = acts.map((a, i) => `
+    <tr style="border-bottom:1px solid rgba(148,163,184,.12);">
+      <td style="padding:7px 6px;color:var(--txt3);font-family:var(--mono);">${i + 1}</td>
+      <td style="padding:7px 6px;"><span class="badge b-inq" style="font-size:.68rem;">${esc(a.stage)}</span></td>
+      <td style="padding:7px 6px;font-weight:600;">${esc(a.title)}</td>
+      <td style="padding:7px 6px;"><input value="${esc(a.owner)}" onchange="patchActivity('${esc(p.id)}','${esc(a.id)}',{owner:this.value})" style="width:120px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.73rem;"></td>
+      <td style="padding:7px 6px;"><input type="date" value="${esc(a.dueDate)}" onchange="patchActivity('${esc(p.id)}','${esc(a.id)}',{dueDate:this.value})" style="padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.73rem;"></td>
+      <td style="padding:7px 6px;">
+        <select onchange="patchActivity('${esc(p.id)}','${esc(a.id)}',{status:this.value})" style="padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:${a.status==='Done'?'#34d399':(a.status==='Blocked'?'#f87171':(a.status==='In Progress'?'#60a5fa':'#fbbf24'))};font-weight:700;font-size:.73rem;">
+          ${['Pending','In Progress','Done','Blocked'].map(s => `<option value="${s}" ${a.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td style="padding:7px 6px;"><input value="${esc(a.remarks)}" placeholder="Notes..." onchange="patchActivity('${esc(p.id)}','${esc(a.id)}',{remarks:this.value})" style="width:140px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.73rem;"></td>
+      <td style="padding:7px 6px;"><button type="button" onclick="removeActivity('${esc(p.id)}','${esc(a.id)}')" style="background:none;border:none;color:#f87171;cursor:pointer;" title="Remove Activity">✕</button></td>
+    </tr>`).join('');
+}
+
+async function patchActivity(projectId, actId, patch) {
+  await saveProjectRequest(`/api/projects/${encodeURIComponent(projectId)}/activities/${encodeURIComponent(actId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch)
+  });
+  await loadProjects();
+  renderActivitiesModal();
+}
+
+async function removeActivity(projectId, actId) {
+  const removed = await saveProjectRequest(`/api/projects/${encodeURIComponent(projectId)}/activities/${encodeURIComponent(actId)}`, { method: 'DELETE' });
+  if (!removed) return;
+  await loadProjects();
+  renderActivitiesModal();
+}
+
+document.getElementById('addActForm').onsubmit = async (e) => {
+  e.preventDefault();
+  if (!_activeProjectId) return;
+  const saved = await saveProjectRequest(`/api/projects/${encodeURIComponent(_activeProjectId)}/activities`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      stage: document.getElementById('newActStage').value,
+      title: document.getElementById('newActTitle').value.trim(),
+      owner: document.getElementById('newActOwner').value.trim(),
+      dueDate: document.getElementById('newActDue').value
+    })
+  });
+  document.getElementById('newActTitle').value = '';
+  if (!saved) return;
+  document.getElementById('newActOwner').value = '';
+  document.getElementById('newActDue').value = '';
+  await loadProjects();
+  renderActivitiesModal();
+};
+
+if (['register','dashboard'].includes(projectView)) {
+  loadProjects();
+  startCountdown(30, c => setV('cdown', c), loadProjects);
+}
+</script>
+<script type="module">
+import { mountProjectWorkflow } from './shared/project-workflow.js';
+import { mountProjectPlanning } from './shared/project-planning.js';
+if (projectView === 'workspace') mountProjectWorkflow('projects');
+if (projectView === 'planning') mountProjectPlanning();
+document.addEventListener('project-workflow-updated', loadProjects);
+</script>
+</body></html>

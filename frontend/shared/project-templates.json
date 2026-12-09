@@ -1,0 +1,1183 @@
+{
+  "templates": {
+    "EOT Crane": [
+      {
+        "key": "13",
+        "group": "Crane",
+        "label": "CRANE CAPACITY AND TYPE."
+      },
+      {
+        "key": "14",
+        "group": "Crane",
+        "label": "Span."
+      },
+      {
+        "key": "15",
+        "group": "Crane",
+        "label": "Bay length (LT)"
+      },
+      {
+        "key": "16",
+        "group": "Crane",
+        "label": "Class of Duty"
+      },
+      {
+        "key": "17",
+        "group": "Crane",
+        "label": "Operation"
+      },
+      {
+        "key": "18",
+        "group": "Crane",
+        "label": "Location"
+      },
+      {
+        "key": "19",
+        "group": "Crane",
+        "label": "Height of Lift."
+      },
+      {
+        "key": "21",
+        "group": "Hoisting",
+        "label": "Hoist type/make/model."
+      },
+      {
+        "key": "22",
+        "group": "Hoisting",
+        "label": "Height of Lift."
+      },
+      {
+        "key": "23",
+        "group": "Hoisting",
+        "label": "Main Hoisting Speed."
+      },
+      {
+        "key": "24",
+        "group": "Hoisting",
+        "label": "Main hoist motor rating."
+      },
+      {
+        "key": "25",
+        "group": "Hoisting",
+        "label": "Motor types"
+      },
+      {
+        "key": "26",
+        "group": "Hoisting",
+        "label": "Brake Type."
+      },
+      {
+        "key": "27",
+        "group": "Hoisting",
+        "label": "Main Hoist Wire Rope Diameter"
+      },
+      {
+        "key": "28",
+        "group": "Hoisting",
+        "label": "Main Hoist Number of Falls"
+      },
+      {
+        "key": "29",
+        "group": "Hoisting",
+        "label": "Wire Rope Construction"
+      },
+      {
+        "key": "30",
+        "group": "Hoisting",
+        "label": "Hook"
+      },
+      {
+        "key": "32",
+        "group": "Cross travel",
+        "label": "Cross travel Speed"
+      },
+      {
+        "key": "33",
+        "group": "Cross travel",
+        "label": "Cross travel motor rating"
+      },
+      {
+        "key": "34",
+        "group": "Cross travel",
+        "label": "Motor types"
+      },
+      {
+        "key": "35",
+        "group": "Cross travel",
+        "label": "Cross Travel Wheel Diameter"
+      },
+      {
+        "key": "36",
+        "group": "Cross travel",
+        "label": "Brake Type."
+      },
+      {
+        "key": "38",
+        "group": "Long travel",
+        "label": "Long travel Speed"
+      },
+      {
+        "key": "39",
+        "group": "Long travel",
+        "label": "Long travel motor rating"
+      },
+      {
+        "key": "40",
+        "group": "Long travel",
+        "label": "Motor types"
+      },
+      {
+        "key": "41",
+        "group": "Long travel",
+        "label": "Brake Type."
+      },
+      {
+        "key": "42",
+        "group": "Long travel",
+        "label": "Long Travel Wheel Diameter"
+      },
+      {
+        "key": "43",
+        "group": "Long travel",
+        "label": "Long Travel wheel load without impact"
+      },
+      {
+        "key": "45",
+        "group": "Structure",
+        "label": "Main girder"
+      },
+      {
+        "key": "46",
+        "group": "Structure",
+        "label": "End carriage"
+      },
+      {
+        "key": "47",
+        "group": "Structure",
+        "label": "Platforms"
+      },
+      {
+        "key": "48",
+        "group": "Structure",
+        "label": "CT rail size"
+      },
+      {
+        "key": "49",
+        "group": "Structure",
+        "label": "LT rail size"
+      },
+      {
+        "key": "50",
+        "group": "Structure",
+        "label": "Painting /QD or Epoxy"
+      },
+      {
+        "key": "51",
+        "group": "Structure",
+        "label": "Total crane weight approx."
+      },
+      {
+        "key": "53",
+        "group": "Electrical",
+        "label": "Power supply"
+      },
+      {
+        "key": "54",
+        "group": "Electrical",
+        "label": "Power and control voltage"
+      },
+      {
+        "key": "55",
+        "group": "Electrical",
+        "label": "LT power supply"
+      },
+      {
+        "key": "56",
+        "group": "Electrical",
+        "label": "CT power supply"
+      },
+      {
+        "key": "57",
+        "group": "Electrical",
+        "label": "Flood light"
+      },
+      {
+        "key": "58",
+        "group": "Electrical",
+        "label": "Anti-collision"
+      },
+      {
+        "key": "59",
+        "group": "Electrical",
+        "label": "Load cell"
+      },
+      {
+        "key": "60",
+        "group": "Electrical",
+        "label": "Cross lifting device"
+      },
+      {
+        "key": "61",
+        "group": "Electrical",
+        "label": "Limit switches, hoisting/CT/LT"
+      },
+      {
+        "key": "62",
+        "group": "Electrical",
+        "label": "Make of motors/vfd/switch gears."
+      },
+      {
+        "key": "63",
+        "group": "Electrical",
+        "label": "RRC"
+      },
+      {
+        "key": "64",
+        "group": "Electrical",
+        "label": "Pendent"
+      },
+      {
+        "key": "65",
+        "group": "Electrical",
+        "label": "Cables"
+      },
+      {
+        "key": "67",
+        "group": "Mounting and buffers",
+        "label": "GIRDER MOUNTING"
+      },
+      {
+        "key": "68",
+        "group": "Mounting and buffers",
+        "label": "LT PLATFORM MOUNTING"
+      },
+      {
+        "key": "69",
+        "group": "Mounting and buffers",
+        "label": "CT PLATFORM MOUNTING"
+      },
+      {
+        "key": "70",
+        "group": "Mounting and buffers",
+        "label": "LT BUFFERS"
+      },
+      {
+        "key": "71",
+        "group": "Mounting and buffers",
+        "label": "CT BUFFERS"
+      },
+      {
+        "key": "72",
+        "group": "Mounting and buffers",
+        "label": "LT ACTUATORS"
+      },
+      {
+        "key": "73",
+        "group": "Mounting and buffers",
+        "label": "CT ACTUATORS"
+      },
+      {
+        "key": "75",
+        "group": "Scope of supply",
+        "label": "EOT CRANE."
+      },
+      {
+        "key": "76",
+        "group": "Scope of supply",
+        "label": "BUS BAR."
+      },
+      {
+        "key": "77",
+        "group": "Scope of supply",
+        "label": "SQ. BAR RAILS."
+      },
+      {
+        "key": "78",
+        "group": "Scope of supply",
+        "label": "GANTRY GIRDERS."
+      },
+      {
+        "key": "79",
+        "group": "Scope of supply",
+        "label": "STRUCTURE"
+      },
+      {
+        "key": "80",
+        "group": "Scope of supply",
+        "label": "TRANSPORTS"
+      },
+      {
+        "key": "81",
+        "group": "Scope of supply",
+        "label": "UNLOADING"
+      },
+      {
+        "key": "82",
+        "group": "Scope of supply",
+        "label": "HYDRA CRANE FOR INSTALLATION"
+      },
+      {
+        "key": "83",
+        "group": "Scope of supply",
+        "label": "LOAD FOR LOAD TESTING"
+      },
+      {
+        "key": "85",
+        "group": "Bought-out components",
+        "label": "HOIST"
+      },
+      {
+        "key": "86",
+        "group": "Bought-out components",
+        "label": "PANEL"
+      },
+      {
+        "key": "87",
+        "group": "Bought-out components",
+        "label": "GEAR MOTORS"
+      },
+      {
+        "key": "88",
+        "group": "Bought-out components",
+        "label": "SENSORS"
+      },
+      {
+        "key": "89",
+        "group": "Bought-out components",
+        "label": "LOAD CELL"
+      },
+      {
+        "key": "90",
+        "group": "Bought-out components",
+        "label": "RRC"
+      }
+    ],
+    "Jib Crane": [
+      {
+        "key": "13",
+        "group": "Jib specifications",
+        "label": "Mounting type of Jib Crane"
+      },
+      {
+        "key": "14",
+        "group": "Jib specifications",
+        "label": "Capacity"
+      },
+      {
+        "key": "15",
+        "group": "Jib specifications",
+        "label": "Radius (Span)"
+      },
+      {
+        "key": "16",
+        "group": "Jib specifications",
+        "label": "Arm length"
+      },
+      {
+        "key": "17",
+        "group": "Jib specifications",
+        "label": "Height of Lift"
+      },
+      {
+        "key": "18",
+        "group": "Jib specifications",
+        "label": "Total Height"
+      },
+      {
+        "key": "19",
+        "group": "Jib specifications",
+        "label": "Clear Headroom"
+      },
+      {
+        "key": "20",
+        "group": "Jib specifications",
+        "label": "ARM/HORIZONTAL BEAM(IBEAM/BOX GIRDER/RAIL)"
+      },
+      {
+        "key": "21",
+        "group": "Jib specifications",
+        "label": "Rotation(MANUAL/MOTORIZED), Degree"
+      },
+      {
+        "key": "22",
+        "group": "Jib specifications",
+        "label": "Column Size"
+      },
+      {
+        "key": "23",
+        "group": "Jib specifications",
+        "label": "Jib Arm Section"
+      },
+      {
+        "key": "24",
+        "group": "Jib specifications",
+        "label": "Hoist"
+      },
+      {
+        "key": "25",
+        "group": "Jib specifications",
+        "label": "Hoist Type"
+      },
+      {
+        "key": "26",
+        "group": "Jib specifications",
+        "label": "Trolley Type"
+      },
+      {
+        "key": "27",
+        "group": "Jib specifications",
+        "label": "Control"
+      },
+      {
+        "key": "28",
+        "group": "Jib specifications",
+        "label": "Power Supply and control Voltage"
+      },
+      {
+        "key": "29",
+        "group": "Jib specifications",
+        "label": "CT Movement(Manual/Motozized)"
+      },
+      {
+        "key": "30",
+        "group": "Jib specifications",
+        "label": "Cross Travel & Rotation Travel Brake Type."
+      },
+      {
+        "key": "31",
+        "group": "Jib specifications",
+        "label": "Festoon System(Single/ Double Track)"
+      },
+      {
+        "key": "32",
+        "group": "Jib specifications",
+        "label": "Cable"
+      },
+      {
+        "key": "33",
+        "group": "Jib specifications",
+        "label": "Rotation Stopper"
+      },
+      {
+        "key": "34",
+        "group": "Jib specifications",
+        "label": "CT stopper"
+      },
+      {
+        "key": "35",
+        "group": "Jib specifications",
+        "label": "MPCB 3POLE MCB BOX"
+      },
+      {
+        "key": "36",
+        "group": "Jib specifications",
+        "label": "PCD"
+      },
+      {
+        "key": "37",
+        "group": "Jib specifications",
+        "label": "Painting RAL No."
+      },
+      {
+        "key": "38",
+        "group": "Jib specifications",
+        "label": "Reaction Load ( in kg) (1TON: 1,000 kg)"
+      },
+      {
+        "key": "39",
+        "group": "Jib specifications",
+        "label": "Ambient Temperature"
+      },
+      {
+        "key": "40",
+        "group": "Jib specifications",
+        "label": "Project Location"
+      },
+      {
+        "key": "41",
+        "group": "Jib specifications",
+        "label": "Template for Base Plate required"
+      },
+      {
+        "key": "43",
+        "group": "Supply scope",
+        "label": "Supply of Jib Crane (Arm, Column)"
+      },
+      {
+        "key": "44",
+        "group": "Supply scope",
+        "label": "Hoist"
+      },
+      {
+        "key": "45",
+        "group": "Supply scope",
+        "label": "Control"
+      },
+      {
+        "key": "46",
+        "group": "Supply scope",
+        "label": "MPCB / Power Box"
+      },
+      {
+        "key": "47",
+        "group": "Supply scope",
+        "label": "Chemical Anchor AND FASTNERS"
+      },
+      {
+        "key": "48",
+        "group": "Supply scope",
+        "label": "Painting (RAL NO: )"
+      },
+      {
+        "key": "49",
+        "group": "Supply scope",
+        "label": "Dispatch & Packing"
+      },
+      {
+        "key": "50",
+        "group": "Supply scope",
+        "label": "Transportation"
+      },
+      {
+        "key": "51",
+        "group": "Supply scope",
+        "label": "GA Drawing, O&M Manual, Test Certificate"
+      },
+      {
+        "key": "53",
+        "group": "Site scope",
+        "label": "Installation of Complete Jib Crane"
+      },
+      {
+        "key": "54",
+        "group": "Site scope",
+        "label": "Load for Load Test (Test Weights)"
+      },
+      {
+        "key": "55",
+        "group": "Site scope",
+        "label": "Forklifts, Cranes, Hydra, Manlift required for material movement / lifting"
+      },
+      {
+        "key": "56",
+        "group": "Site scope",
+        "label": "Civil Work – Foundation, RCC, PCC, Anchor Preparation"
+      },
+      {
+        "key": "57",
+        "group": "Site scope",
+        "label": "Unloading of Material at Site"
+      },
+      {
+        "key": "58",
+        "group": "Site scope",
+        "label": "Storage & Protection of Material"
+      },
+      {
+        "key": "59",
+        "group": "Site scope",
+        "label": "Electrical Power Source Provision (Near Crane Area)"
+      },
+      {
+        "key": "61",
+        "group": "Deliverables",
+        "label": "Jib Arm Assembly"
+      },
+      {
+        "key": "62",
+        "group": "Deliverables",
+        "label": "Column Assembly"
+      },
+      {
+        "key": "63",
+        "group": "Deliverables",
+        "label": "Hoist (as per model)"
+      },
+      {
+        "key": "64",
+        "group": "Deliverables",
+        "label": "Push/Pull Trolley"
+      },
+      {
+        "key": "65",
+        "group": "Deliverables",
+        "label": "Pendant Control"
+      },
+      {
+        "key": "66",
+        "group": "Deliverables",
+        "label": "MPCB Box"
+      },
+      {
+        "key": "67",
+        "group": "Deliverables",
+        "label": "Chemical Anchor Bolts"
+      },
+      {
+        "key": "68",
+        "group": "Deliverables",
+        "label": "Fasteners & Hardware"
+      },
+      {
+        "key": "69",
+        "group": "Deliverables",
+        "label": "Load Chart & Nameplate"
+      },
+      {
+        "key": "70",
+        "group": "Deliverables",
+        "label": "Inspection Report"
+      },
+      {
+        "key": "71",
+        "group": "Deliverables",
+        "label": "Test Certificates"
+      },
+      {
+        "key": "72",
+        "group": "Deliverables",
+        "label": "O&M Manual"
+      },
+      {
+        "key": "73",
+        "group": "Deliverables",
+        "label": "Packing List"
+      }
+    ],
+    "KBK / LCS": [
+      {
+        "key": "6",
+        "group": "System specifications",
+        "label": "CAPACITY"
+      },
+      {
+        "key": "7",
+        "group": "System specifications",
+        "label": "TOTAL TRAVEL LENGTH"
+      },
+      {
+        "key": "8",
+        "group": "System specifications",
+        "label": "HEIGHT OF LIFT"
+      },
+      {
+        "key": "9",
+        "group": "System specifications",
+        "label": "Column Height (If Applicable)"
+      },
+      {
+        "key": "10",
+        "group": "System specifications",
+        "label": "CLEAR HEADROON-(If Applicable)"
+      },
+      {
+        "key": "11",
+        "group": "System specifications",
+        "label": "LONG TRAVAL LENGTH"
+      },
+      {
+        "key": "12",
+        "group": "System specifications",
+        "label": "CROSS TRAVAL LENGTH"
+      },
+      {
+        "key": "13",
+        "group": "System specifications",
+        "label": "LONG TRAVAL-(MANUAL/MOTARIZED)"
+      },
+      {
+        "key": "14",
+        "group": "System specifications",
+        "label": "CROSS TRAVAL-(MANUAL/MOTARIZED)"
+      },
+      {
+        "key": "15",
+        "group": "System specifications",
+        "label": "NO OF CT"
+      },
+      {
+        "key": "16",
+        "group": "System specifications",
+        "label": "NO OF LT"
+      },
+      {
+        "key": "17",
+        "group": "System specifications",
+        "label": "CT AND LT TROLLEY(SINGLE/BOGGIE)"
+      },
+      {
+        "key": "18",
+        "group": "System specifications",
+        "label": "MPCP BOX-(IF APPLICABLE)"
+      },
+      {
+        "key": "19",
+        "group": "System specifications",
+        "label": "VERTICAL COLUMN TYPE-SQ.TUBE/ISMB"
+      },
+      {
+        "key": "20",
+        "group": "System specifications",
+        "label": "LT BEAM SIZE"
+      },
+      {
+        "key": "21",
+        "group": "System specifications",
+        "label": "CT BEAM SIZE"
+      },
+      {
+        "key": "22",
+        "group": "System specifications",
+        "label": "PAINTING(RAL.NO)"
+      },
+      {
+        "key": "23",
+        "group": "System specifications",
+        "label": "POWER SUPPLY(FESTOON/BUS BAR)"
+      },
+      {
+        "key": "26",
+        "group": "Electrical",
+        "label": "Hoist Type (Wire Rope/Chain)"
+      },
+      {
+        "key": "27",
+        "group": "Electrical",
+        "label": "Pendant - ____Way"
+      },
+      {
+        "key": "28",
+        "group": "Electrical",
+        "label": "RRC(IF APPLICABLE)"
+      },
+      {
+        "key": "29",
+        "group": "Electrical",
+        "label": "LIMIT SWICH WITH CABLE WITH BRAKET"
+      }
+    ]
+  },
+  "matrix": {
+    "EOT Crane": [
+      {
+        "key": "6",
+        "group": "Structure",
+        "label": "MAIN GIRDER"
+      },
+      {
+        "key": "7",
+        "group": "Structure",
+        "label": "END CARRIAGE"
+      },
+      {
+        "key": "8",
+        "group": "Structure",
+        "label": "PLATFORMS"
+      },
+      {
+        "key": "9",
+        "group": "Structure",
+        "label": "CT RAIL"
+      },
+      {
+        "key": "10",
+        "group": "Structure",
+        "label": "LT RAIL"
+      },
+      {
+        "key": "11",
+        "group": "Structure",
+        "label": "WHEEL BLOCK"
+      },
+      {
+        "key": "12",
+        "group": "Structure",
+        "label": "PAINT"
+      },
+      {
+        "key": "14",
+        "group": "Electrical and accessories",
+        "label": "FLOOD LIGHT"
+      },
+      {
+        "key": "15",
+        "group": "Electrical and accessories",
+        "label": "ANTI-COLLISION"
+      },
+      {
+        "key": "16",
+        "group": "Electrical and accessories",
+        "label": "LOAD CELL WITH DISPLAY"
+      },
+      {
+        "key": "17",
+        "group": "Electrical and accessories",
+        "label": "CROSS LIFTING DEVICE"
+      },
+      {
+        "key": "18",
+        "group": "Electrical and accessories",
+        "label": "LIMIT SWITCHES, HOISTING/CT/LT"
+      },
+      {
+        "key": "19",
+        "group": "Electrical and accessories",
+        "label": "GEAR MOTORS"
+      },
+      {
+        "key": "20",
+        "group": "Electrical and accessories",
+        "label": "RRC"
+      },
+      {
+        "key": "21",
+        "group": "Electrical and accessories",
+        "label": "PENDENT"
+      },
+      {
+        "key": "22",
+        "group": "Electrical and accessories",
+        "label": "DRAG CHAIN"
+      },
+      {
+        "key": "23",
+        "group": "Electrical and accessories",
+        "label": "CABLES"
+      },
+      {
+        "key": "24",
+        "group": "Electrical and accessories",
+        "label": "PANNEL"
+      },
+      {
+        "key": "25",
+        "group": "Electrical and accessories",
+        "label": "SENSORS"
+      },
+      {
+        "key": "26",
+        "group": "Electrical and accessories",
+        "label": "BUS BAR WITH ACESSORIES"
+      },
+      {
+        "key": "27",
+        "group": "Electrical and accessories",
+        "label": "WIRE ROPE"
+      },
+      {
+        "key": "28",
+        "group": "Electrical and accessories",
+        "label": "HOIST"
+      },
+      {
+        "key": "29",
+        "group": "Electrical and accessories",
+        "label": "GEAR MOTORS"
+      },
+      {
+        "key": "30",
+        "group": "Electrical and accessories",
+        "label": "FESTOON SYSTEM"
+      },
+      {
+        "key": "32",
+        "group": "Mechanical hardware",
+        "label": "GIRDER MOUNTING"
+      },
+      {
+        "key": "33",
+        "group": "Mechanical hardware",
+        "label": "LT PLATFORM MOUNTING"
+      },
+      {
+        "key": "34",
+        "group": "Mechanical hardware",
+        "label": "CT PLATFORM MOUNTING"
+      },
+      {
+        "key": "35",
+        "group": "Mechanical hardware",
+        "label": "LT BUFFERS"
+      },
+      {
+        "key": "36",
+        "group": "Mechanical hardware",
+        "label": "CT BUFFERS"
+      },
+      {
+        "key": "37",
+        "group": "Mechanical hardware",
+        "label": "LT ACTUATORS"
+      },
+      {
+        "key": "38",
+        "group": "Mechanical hardware",
+        "label": "CT ACTUATORS"
+      },
+      {
+        "key": "40",
+        "group": "Supply scope",
+        "label": "EOT CRANE."
+      },
+      {
+        "key": "41",
+        "group": "Supply scope",
+        "label": "BUS BAR."
+      },
+      {
+        "key": "42",
+        "group": "Supply scope",
+        "label": "SQ. BAR RAILS."
+      },
+      {
+        "key": "43",
+        "group": "Supply scope",
+        "label": "GANTRY GIRDERS."
+      },
+      {
+        "key": "44",
+        "group": "Supply scope",
+        "label": "STRUCTURE"
+      },
+      {
+        "key": "45",
+        "group": "Supply scope",
+        "label": "TRANSPORTS"
+      },
+      {
+        "key": "46",
+        "group": "Supply scope",
+        "label": "UNLOADING"
+      },
+      {
+        "key": "47",
+        "group": "Supply scope",
+        "label": "HYDRA CRANE FOR INSTALLATION"
+      },
+      {
+        "key": "48",
+        "group": "Supply scope",
+        "label": "LOAD FOR LOAD TESTING"
+      },
+      {
+        "key": "50",
+        "group": "Bought-out items",
+        "label": "HOIST"
+      },
+      {
+        "key": "51",
+        "group": "Bought-out items",
+        "label": "PANEL"
+      },
+      {
+        "key": "52",
+        "group": "Bought-out items",
+        "label": "GEAR MOTORS"
+      },
+      {
+        "key": "53",
+        "group": "Bought-out items",
+        "label": "SENSORS"
+      },
+      {
+        "key": "54",
+        "group": "Bought-out items",
+        "label": "LOAD CELL"
+      },
+      {
+        "key": "55",
+        "group": "Bought-out items",
+        "label": "RRC"
+      }
+    ],
+    "Jib Crane": [
+      {
+        "key": "4",
+        "group": "Production",
+        "label": "COLUMN"
+      },
+      {
+        "key": "5",
+        "group": "Production",
+        "label": "ARM(BOX, GIRDER, BEAM, LCS)"
+      },
+      {
+        "key": "6",
+        "group": "Production",
+        "label": "VERTICAL ARM"
+      },
+      {
+        "key": "7",
+        "group": "Production",
+        "label": "GEAR RING"
+      },
+      {
+        "key": "8",
+        "group": "Production",
+        "label": "HOUSING"
+      },
+      {
+        "key": "9",
+        "group": "Production",
+        "label": "ROTATION MOTOR"
+      },
+      {
+        "key": "10",
+        "group": "Production",
+        "label": "HOIST"
+      },
+      {
+        "key": "11",
+        "group": "Production",
+        "label": "PINION"
+      },
+      {
+        "key": "12",
+        "group": "Production",
+        "label": "PANNEL"
+      },
+      {
+        "key": "13",
+        "group": "Production",
+        "label": "LIMIT SWITCH"
+      },
+      {
+        "key": "14",
+        "group": "Production",
+        "label": "ROTATION STOPPER"
+      },
+      {
+        "key": "15",
+        "group": "Production",
+        "label": "CT STOPPER"
+      },
+      {
+        "key": "16",
+        "group": "Production",
+        "label": "RRC (TELERADIO)"
+      },
+      {
+        "key": "17",
+        "group": "Production",
+        "label": "FESTOONING SYSTEM"
+      },
+      {
+        "key": "18",
+        "group": "Production",
+        "label": "CABLE LOOPING"
+      }
+    ],
+    "KBK / LCS": [
+      {
+        "key": "6",
+        "group": "Production",
+        "label": "CAPACITY"
+      },
+      {
+        "key": "7",
+        "group": "Production",
+        "label": "TOTAL TRAVEL LENGTH"
+      },
+      {
+        "key": "8",
+        "group": "Production",
+        "label": "HEIGHT OF LIFT"
+      },
+      {
+        "key": "9",
+        "group": "Production",
+        "label": "Column Height (If Applicable)"
+      },
+      {
+        "key": "10",
+        "group": "Production",
+        "label": "CLEAR HEADROON-(If Applicable)"
+      },
+      {
+        "key": "11",
+        "group": "Production",
+        "label": "LONG TRAVAL LENGTH"
+      },
+      {
+        "key": "12",
+        "group": "Production",
+        "label": "CROSS TRAVAL LENGTH"
+      },
+      {
+        "key": "13",
+        "group": "Production",
+        "label": "LONG TRAVAL-(MANUAL/MOTARIZED)"
+      },
+      {
+        "key": "14",
+        "group": "Production",
+        "label": "CROSS TRAVAL-(MANUAL/MOTARIZED)"
+      },
+      {
+        "key": "15",
+        "group": "Production",
+        "label": "NO OF CT"
+      },
+      {
+        "key": "16",
+        "group": "Production",
+        "label": "NO OF LT"
+      },
+      {
+        "key": "17",
+        "group": "Production",
+        "label": "CT AND LT TROLLEY(SINGLE/BOGGIE)"
+      },
+      {
+        "key": "18",
+        "group": "Production",
+        "label": "MPCP BOX-(IF APPLICABLE)"
+      },
+      {
+        "key": "19",
+        "group": "Production",
+        "label": "VERTICAL COLUMN TYPE-SQ.TUBE/ISMB"
+      },
+      {
+        "key": "20",
+        "group": "Production",
+        "label": "LT BEAM SIZE"
+      },
+      {
+        "key": "21",
+        "group": "Production",
+        "label": "CT BEAM SIZE"
+      },
+      {
+        "key": "22",
+        "group": "Production",
+        "label": "PAINTING(RAL.NO)"
+      },
+      {
+        "key": "23",
+        "group": "Production",
+        "label": "POWER SUPPLY(FESTOON/BUS BAR)"
+      },
+      {
+        "key": "24",
+        "group": "Production",
+        "label": "Hoist Type (Wire Rope/Chain)"
+      },
+      {
+        "key": "25",
+        "group": "Production",
+        "label": "Pendant - ____Way"
+      },
+      {
+        "key": "26",
+        "group": "Production",
+        "label": "RRC(IF APPLICABLE)"
+      },
+      {
+        "key": "27",
+        "group": "Production",
+        "label": "LIMIT SWICH WITH CABLE WITH BRAKET"
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/jpeg" href="/shared/demo-mark.svg">
+<title>Design — DemoWorks BI Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/style.css">
+</head>
+<body>
+<script src="shared/nav.js"></script><script>initTheme();</script>
+<header class="header">
+  <div class="hdr-brand"><div class="hdr-logo">📐</div><div><div class="hdr-name">Design Jobs</div><div class="hdr-sub">Allocation & TAT Monitoring</div></div></div>
+  <nav class="hdr-nav" id="mainNav"></nav>
+  <div class="hdr-right">
+    <button class="btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    <div class="user-pill" onclick="doLogout()"><div class="user-av" id="userAv">A</div><span id="userNm">admin</span></div>
+  </div>
+</header>
+<main class="main">
+  <section id="projectWorkflow" class="project-workflow" aria-label="Design work queue"></section>
+</main>
+<script src="shared/product-categories.js"></script>
+<script>buildNav('design');</script>
+<script type="module">
+import { mountProjectWorkflow } from './shared/project-workflow.js';
+mountProjectWorkflow('design');
+</script>
+</body></html>
