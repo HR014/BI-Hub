@@ -6,8 +6,74 @@ const products = require('../frontend/shared/product-categories');
 
 const PROJECTS_FILE = path.join(__dirname, 'data', 'projects.json');
 const PROJ_ATTACH_DIR = path.join(__dirname, 'data', 'project_attachments');
+const PROJECT_DISPATCH_LEAD_DAYS = 56;
 if (!fs.existsSync(PROJ_ATTACH_DIR)) fs.mkdirSync(PROJ_ATTACH_DIR, { recursive: true });
-const projectFileTypes = new Set(['.pdf','.png','.jpg','.jpeg','.webp','.xlsx','.xlsm','.xls','.docx','.dwg','.dxf','.step','.stp','.zip']);
+const projectFileTypes = new Set(['.pdf','.png','.jpg','.jpeg','.webp','.xlsx','.xlsm','.xls','.doc','.docx','.csv','.txt','.dwg','.dxf','.step','.stp','.zip']);
+const projectStatuses = new Set([
+  'IN_DESIGN','DESIGN. GA DWG.','PROD. DWG PEND.','INTER. APPR. PEND','UNDER APPROVAL',
+  'DESIGN ISSUE','IN_PURCHASE','IN_PRODUCTION','DETAILS PENDING','NO UPDATE','CUSTOMER DELAY',
+  'ON HOLD','READY FOR DISPATCH','DISPATCHED','IN_SERVICE','COMPLETED','CRITICAL'
+]);
+const projectPriorities = new Set(['LOW','NORMAL','HIGH','URGENT']);
+const projectStatusAliases = new Map([
+  ['DESIGN PHASE','IN_DESIGN'],['IN PROGRESS','IN_PRODUCTION'],['DELAYED','CUSTOMER DELAY'],
+  ['DELIVERED','COMPLETED']
+]);
+
+function invalidProjectInput(message) {
+  return Object.assign(new Error(message), { statusCode: 400 });
+}
+
+function normalizeExpectedDelivery(value) {
+  const date = String(value || '').trim();
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00.000Z`) : null;
+  if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw invalidProjectInput('Expected delivery date is required for every project.');
+  }
+  return date;
+}
+
+function normalizeOptionalProjectDate(value, label) {
+  const date = String(value || '').trim();
+  if (!date) return '';
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00.000Z`) : null;
+  if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw invalidProjectInput(`${label} must be a valid date.`);
+  }
+  return date;
+}
+
+function calculateDispatchDate(poDate) {
+  const normalized = normalizeOptionalProjectDate(poDate, 'PO date');
+  if (!normalized) return '';
+  const dispatchDate = new Date(`${normalized}T00:00:00.000Z`);
+  dispatchDate.setUTCDate(dispatchDate.getUTCDate() + PROJECT_DISPATCH_LEAD_DAYS);
+  return dispatchDate.toISOString().slice(0, 10);
+}
+
+function normalizeDeliveryDateSource(value) {
+  const source = String(value || 'MANUAL').trim().toUpperCase();
+  if (source === 'AUTO' || source === 'MANUAL') return source;
+  throw invalidProjectInput('Dispatch date source must be AUTO or MANUAL.');
+}
+
+function normalizeProjectStatus(value, current) {
+  const status = String(value || '').trim();
+  const normalized = projectStatusAliases.get(status.toUpperCase()) || status.toUpperCase();
+  if (projectStatuses.has(normalized)) return normalized;
+  if (status && status === current) return status;
+  throw invalidProjectInput('Choose a valid project execution status.');
+}
+
+function normalizeProjectPriority(value) {
+  const priority = String(value || 'NORMAL').trim().toUpperCase();
+  if (!projectPriorities.has(priority)) throw invalidProjectInput('Choose a valid project priority.');
+  return priority;
+}
+
+function normalizeClientName(value) {
+  return String(value || '').trim().toUpperCase();
+}
 
 const DEFAULT_EXECUTION_ACTIVITIES = [
   { title: 'PO Review & Kickoff Handover (Sales → Engineering)', stage: 'Handover' },
@@ -67,10 +133,29 @@ function listProjects(withValues = false) {
   });
 }
 
+function workflowProjectStatus(project) {
+  const saved = project.workflow;
+  if (!saved) return project.status;
+  if (saved.closedAt) return 'COMPLETED';
+  if (project.statusOverride) return project.statusOverride;
+  const stages = (saved.equipment || []).map(item => item.stage);
+  if (!stages.length) return project.status;
+  if (stages.every(stage => stage === 'complete')) return 'READY FOR DISPATCH';
+  if (stages.includes('production')) return 'IN_PRODUCTION';
+  if (stages.some(stage => ['ga_review','ga_send','customer','drawing_review'].includes(stage))) return 'UNDER APPROVAL';
+  if (stages.some(stage => ['ga_design','drawing_design'].includes(stage))) return 'IN_DESIGN';
+  if (stages.includes('assign_drawing')) return 'PROD. DWG PEND.';
+  if (stages.includes('procurement')) return 'IN_PURCHASE';
+  return project.status;
+}
+
 function legacyProject({ workflow: savedWorkflow, projectValueInr, ...p }) {
   return {
     ...p,
+    clientName: normalizeClientName(p.clientName),
     productType: products.normalize(p.productType),
+    status: workflowProjectStatus({ ...p, workflow: savedWorkflow }),
+    priority: projectPriorities.has(String(p.priority || '').toUpperCase()) ? String(p.priority).toUpperCase() : 'NORMAL',
     workflowDepartments: [...new Set((savedWorkflow?.equipment || []).map(item => ({
       specification:'Projects',ga_design:'Design',ga_review:'Projects',ga_send:'Projects',customer:'Customer',
       assign_drawing:'Projects',drawing_design:'Design',drawing_review:'Projects',production:'Production',
@@ -82,6 +167,17 @@ function legacyProject({ workflow: savedWorkflow, projectValueInr, ...p }) {
 }
 
 function createProject(payload = {}) {
+  const poDate = normalizeOptionalProjectDate(payload.poDate, 'PO date');
+  const requestedDeliverySource = normalizeDeliveryDateSource(
+    payload.expectedDeliverySource || (payload.expectedDelivery ? 'MANUAL' : 'AUTO')
+  );
+  if (requestedDeliverySource === 'AUTO' && !poDate) {
+    throw invalidProjectInput('Enter a PO date or provide an expected delivery date.');
+  }
+  const expectedDeliverySource = requestedDeliverySource;
+  const expectedDelivery = normalizeExpectedDelivery(
+    expectedDeliverySource === 'AUTO' ? calculateDispatchDate(poDate) : payload.expectedDelivery
+  );
   const list = readProjects();
   if (payload.poDocId) {
     const existing = list.find(p => p.poDocId === payload.poDocId);
@@ -113,7 +209,7 @@ function createProject(payload = {}) {
     poNo: String(payload.poNo || '').trim(),
     quoteRef: String(payload.quoteRef || '').trim(),
     projectName: String(payload.projectName || 'New Crane / Engineering Project').trim(),
-    clientName: String(payload.clientName || '').trim(),
+    clientName: normalizeClientName(payload.clientName),
     customerEmail: String(payload.customerEmail || '').trim(),
     productType: products.normalize(payload.productType || 'EOT Crane'),
     boughtOut: payload.boughtOut === true,
@@ -124,8 +220,11 @@ function createProject(payload = {}) {
     assignedBy: String(payload.assignedBy || 'Sales Team').trim(),
     source: String(payload.source || (payload.poDocId ? 'Sales PO' : 'Direct')).trim(),
     startDate: String(payload.startDate || now.slice(0, 10)),
-    expectedDelivery: String(payload.expectedDelivery || ''),
-    status: String(payload.status || 'Design Phase'),
+    poDate,
+    expectedDelivery,
+    expectedDeliverySource,
+    status: normalizeProjectStatus(payload.status || 'IN_DESIGN'),
+    priority: normalizeProjectPriority(payload.priority),
     notes: String(payload.notes || '').trim(),
     attachmentFile: null,
     attachmentName: null,
@@ -145,12 +244,36 @@ function updateProject(id, patch = {}) {
   const idx = list.findIndex(p => p.id === id);
   if (idx === -1) return null;
 
-  const allowed = ['projectName', 'clientName', 'customerEmail', 'productType', 'boughtOut', 'state', 'assignedTeam', 'projectOwner', 'startDate', 'expectedDelivery', 'status', 'notes', 'poNo', 'quoteRef'];
+  const poDate = normalizeOptionalProjectDate(
+    Object.hasOwn(patch, 'poDate') ? patch.poDate : list[idx].poDate,
+    'PO date'
+  );
+  let expectedDeliverySource = normalizeDeliveryDateSource(
+    patch.expectedDeliverySource || list[idx].expectedDeliverySource || 'MANUAL'
+  );
+  if (expectedDeliverySource === 'AUTO' && !poDate) expectedDeliverySource = 'MANUAL';
+  const deliveryValue = expectedDeliverySource === 'AUTO'
+    ? calculateDispatchDate(poDate)
+    : Object.hasOwn(patch, 'expectedDelivery') ? patch.expectedDelivery : list[idx].expectedDelivery;
+  list[idx].poDate = poDate;
+  list[idx].expectedDelivery = normalizeExpectedDelivery(deliveryValue);
+  list[idx].expectedDeliverySource = expectedDeliverySource;
+  if (!projectPriorities.has(String(list[idx].priority || '').toUpperCase())) list[idx].priority = 'NORMAL';
+  const allowed = ['projectName', 'clientName', 'customerEmail', 'productType', 'boughtOut', 'state', 'assignedTeam', 'projectOwner', 'startDate', 'notes', 'poNo', 'quoteRef'];
   allowed.forEach(k => {
     if (patch[k] !== undefined) {
-      list[idx][k] = k === 'productType' ? products.normalize(patch[k]) : (k === 'boughtOut' ? patch[k] === true : patch[k]);
+      list[idx][k] = k === 'productType'
+        ? products.normalize(patch[k])
+        : k === 'clientName'
+          ? normalizeClientName(patch[k])
+          : k === 'boughtOut' ? patch[k] === true : patch[k];
     }
   });
+  if (patch.status !== undefined) {
+    list[idx].status = normalizeProjectStatus(patch.status, list[idx].status);
+    if (list[idx].workflow) list[idx].statusOverride = list[idx].status;
+  }
+  if (patch.priority !== undefined) list[idx].priority = normalizeProjectPriority(patch.priority);
   if (Object.hasOwn(patch,'projectValueInr')) list[idx].projectValueInr = normalizeProjectValue(patch.projectValueInr);
   list[idx].updatedAt = new Date().toISOString();
   list[idx].progress = calcProgress(list[idx].activities);
@@ -271,7 +394,7 @@ function workflowView(project, actor) {
     current.equipment = current.equipment.filter(item => item.history.some(event => event.stage === 'ga_design'));
   }
   return {
-    id: project.id, projectName: project.projectName, clientName: project.clientName, customerEmail: project.customerEmail,
+    id: project.id, projectName: project.projectName, clientName: normalizeClientName(project.clientName), customerEmail: project.customerEmail,
     assignedTeam: project.assignedTeam, projectOwner: project.projectOwner, poNo: project.poNo, quoteRef: project.quoteRef,
     startDate: project.startDate, expectedDelivery: project.expectedDelivery,
     productType: products.normalize(project.productType), boughtOut: project.boughtOut === true, ...current
@@ -291,7 +414,7 @@ function saveWorkflowAction(id, payload, actor) {
   let file;
   let contents;
   if (payload.file) {
-    if (['add', 'specs', 'time', 'discussion', 'kickoff', 'production', 'close', 'reopen'].includes(payload.action)) {
+    if (['add', 'time', 'discussion', 'kickoff', 'production', 'close', 'reopen'].includes(payload.action)) {
       throw Object.assign(new Error('Files must be attached to the equipment or to a review.'), {statusCode: 400});
     }
     const name = path.basename(String(payload.file.name || '')).slice(0, 180);
@@ -306,7 +429,13 @@ function saveWorkflowAction(id, payload, actor) {
     }
     file = { id: randomUUID(), name, ext };
   }
+  const stagesBefore = JSON.stringify((project.workflow?.equipment || []).map(item => [item.id, item.stage]));
+  const closedBefore = project.workflow?.closedAt || null;
   workflow.apply(project, payload, actor, file, now);
+  const stagesAfter = JSON.stringify((project.workflow?.equipment || []).map(item => [item.id, item.stage]));
+  if (stagesBefore !== stagesAfter || closedBefore !== (project.workflow?.closedAt || null)) {
+    delete project.statusOverride;
+  }
   const target = file ? path.join(PROJ_ATTACH_DIR, file.id + file.ext) : null;
   if (target) fs.writeFileSync(target, contents, {flag: 'wx'});
   project.updatedAt = now;
@@ -329,6 +458,7 @@ function workflowFile(id, fileId, actor) {
 module.exports = {
   listProjects,
   createProject,
+  calculateDispatchDate,
   updateProject,
   deleteProject,
   addActivity,

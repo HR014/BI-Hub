@@ -27,14 +27,18 @@
   <div class="fg"><label>📡 Source</label><select id="fSrc" onchange="applyFilters()"><option value="">All</option></select></div>
   <div class="fg"><label>🔁 Status</label><select id="fStatus" onchange="applyFilters()"><option value="">All</option></select></div>
   <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
+  <button id="generateProjectReportButton" type="button" class="btn-sm" onclick="generateProjectReport()" title="Generate a branded report for the filtered projects">📊 Generate Report</button>
   <button id="newProjectButton" class="btn-sm hub-primary" onclick="openNewProjectModal()" style="margin-left:auto;">+ New Project</button>
 </div>
 <main class="main">
 <nav class="project-module-tabs" aria-label="Project views">
-  <a href="projects.html" data-project-view="register">Tracker</a>
   <a href="projects.html?view=dashboard" data-project-view="dashboard">Dashboard</a>
+  <a href="projects.html?view=register" data-project-view="register">Tracker</a>
   <a href="projects.html?view=planning" data-project-view="planning">Planning</a>
 </nav>
+<div class="project-home-actions" id="projectHomeActions" hidden>
+  <button type="button" class="btn-sm hub-primary" onclick="openNewProjectModal()">+ New Project</button>
+</div>
 <p id="projectLogin" hidden>Sign in with Projects access to see order values and manage the technical handover. <button class="btn-sm" onclick="openAuthModal('login')">Sign in</button></p>
 <section id="projectWorkflow" class="project-workflow" aria-label="Project execution" hidden></section>
 <section id="projectPlanning" class="project-workflow" aria-label="Project planning" hidden></section>
@@ -66,23 +70,53 @@
       <thead>
         <tr>
           <th>Project</th>
-          <th>Customer</th>
+          <th>Product</th>
           <th>Department</th>
           <th>PO / Quotation</th>
-          <th>Delivery</th>
+          <th>PO Date</th>
+          <th>Expected Dispatch</th>
           <th>Stage</th>
+          <th>Priority</th>
           <th>Progress</th>
           <th>Value (₹)</th>
           <th>Actions</th>
         </tr>
       </thead>
       <tbody id="projTbody">
-        <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--txt3);">Loading projects...</td></tr>
+        <tr><td colspan="11" style="text-align:center;padding:24px;color:var(--txt3);">Loading projects...</td></tr>
       </tbody>
     </table>
   </div>
 </div>
 </main>
+
+<div id="projectReportModal" class="auth-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="projectReportTitle" onclick="if(event.target===this)closeProjectReportModal()" onkeydown="if(event.key==='Escape')closeProjectReportModal()">
+  <section class="auth-modal-card">
+    <header class="auth-modal-hdr">
+      <div class="auth-modal-title" id="projectReportTitle">📊 Project Execution Report</div>
+      <button type="button" class="auth-modal-close" aria-label="Close report dialog" onclick="closeProjectReportModal()">×</button>
+    </header>
+    <div class="auth-modal-body">
+      <p style="font-size:.82rem;color:var(--txt2);margin:0 0 12px;">Choose whether to include the filtered project register. The report uses the current tracker filters.</p>
+      <div style="display:grid;gap:9px;margin-bottom:12px;">
+        <label style="display:flex;align-items:flex-start;gap:9px;padding:11px;border:1px solid var(--bdr2);border-radius:9px;background:var(--s2);cursor:pointer;">
+          <input type="radio" name="projectReportScope" value="insights" checked>
+          <span><b>Insights only</b><small style="display:block;color:var(--txt3);margin-top:2px;">KPIs, delivery insights, status breakdown, and product mix.</small></span>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:9px;padding:11px;border:1px solid var(--bdr2);border-radius:9px;background:var(--s2);cursor:pointer;">
+          <input type="radio" name="projectReportScope" value="data">
+          <span><b>Insights + project data</b><small style="display:block;color:var(--txt3);margin-top:2px;">Includes a project register with PO date and expected dispatch.</small></span>
+        </label>
+      </div>
+      <p id="projectReportCount" role="status" style="font-size:.74rem;color:var(--txt3);margin:0 0 14px;"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" class="btn-sm" onclick="closeProjectReportModal()">Cancel</button>
+        <button type="button" id="projectReportWordButton" class="btn-sm" onclick="downloadProjectReport('word')">📝 Download Word</button>
+        <button type="button" id="projectReportPdfButton" class="btn-sm hub-primary" onclick="downloadProjectReport('pdf')">📄 Download PDF</button>
+      </div>
+    </div>
+  </section>
+</div>
 
 <!-- NEW PROJECT MODAL -->
 <div id="newProjModal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(2,6,23,.75);align-items:center;justify-content:center;padding:16px;">
@@ -99,15 +133,18 @@
         <select id="npPoPick" onchange="applyPoToProjectForm(this.value)" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.78rem;">
           <option value="">— Select a Sales PO to pre-fill details —</option>
         </select>
+        <p id="npPoStatus" role="status" hidden></p>
       </div>
       <input id="npName" required placeholder="Project / Equipment Name (e.g. 10T EOT Crane)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
-      <input id="npClient" required placeholder="Client Name" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
+      <input id="npClient" required placeholder="Client Name" oninput="this.value=this.value.toUpperCase()" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);text-transform:uppercase;">
       <label>Customer email <input type="email" id="npClientEmail" class="auth-input"></label>
       <label>Project owner <input id="npProjectOwner" class="auth-input" placeholder="Name of project owner"></label>
       <label>Execution status <select id="npProjectStatus" class="auth-select">
         <optgroup label="Engineering"><option>IN_DESIGN</option><option>DESIGN. GA DWG.</option><option>PROD. DWG PEND.</option><option>INTER. APPR. PEND</option><option>UNDER APPROVAL</option><option>DESIGN ISSUE</option></optgroup>
         <optgroup label="Execution"><option>IN_PURCHASE</option><option>IN_PRODUCTION</option><option>DETAILS PENDING</option><option>NO UPDATE</option><option>CUSTOMER DELAY</option><option>ON HOLD</option><option>READY FOR DISPATCH</option><option>DISPATCHED</option><option>IN_SERVICE</option><option>COMPLETED</option><option>CRITICAL</option></optgroup>
-        <optgroup label="Previous statuses"><option>Design Phase</option><option>In Progress</option><option>On Hold</option><option>Delayed</option><option>Dispatched</option><option>Delivered</option></optgroup>
+      </select></label>
+      <label>Project priority <select id="npPriority" class="auth-select">
+        <option value="URGENT">Urgent</option><option value="HIGH">High</option><option value="NORMAL" selected>Normal</option><option value="LOW">Low</option>
       </select></label>
       <label><input type="checkbox" id="npBoughtOut"> Bought-out project</label>
       <label>Project value before GST (₹) <input type="number" step="0.01" min="0" id="npProjectValue" class="auth-input" placeholder="Uses linked PO when blank"></label>
@@ -124,13 +161,15 @@
           <option value="Other">Other</option>
         </select>
       </div>
+      <div><label style="font-size:.7rem;color:var(--txt3);">PO Date (synced from Sales)</label><div id="npPoDateLabel" class="auth-input" aria-readonly="true" style="min-height:38px;">—</div><input id="npPoDate" type="hidden"></div>
+      <small style="color:var(--txt3);">When no dispatch date is entered, it defaults to 56 calendar days after the PO date.</small>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <input id="npTeam" required value="Project Execution Team" placeholder="Assigned Team" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
         <input id="npQuoteRef" placeholder="Quotation Ref No (optional)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);">
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div><label style="font-size:.7rem;color:var(--txt3);">Start Date</label><input id="npStart" type="date" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);"></div>
-        <div><label style="font-size:.7rem;color:var(--txt3);">Expected Delivery</label><input id="npDel" type="date" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);"></div>
+        <div><label style="font-size:.7rem;color:var(--txt3);">Expected Dispatch *</label><input id="npDel" type="date" required oninput="this.dataset.autoCalculated='false'" onchange="this.dataset.autoCalculated='false'" style="width:100%;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);"></div>
       </div>
       <textarea id="npNotes" rows="2" placeholder="Project scope / execution notes..." style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);"></textarea>
       <button id="npSubmitBtn" type="submit" class="btn-sm hub-primary">Create Project & Execution Checklist</button>
@@ -196,21 +235,23 @@
 <script src="shared/product-categories.js"></script>
 <script>
 buildNav('projects');
-const projectView = new URLSearchParams(location.search).get('view') || 'register';
-document.querySelector(`[data-project-view="${['register','dashboard','planning'].includes(projectView) ? projectView : 'register'}"]`)?.setAttribute('aria-current','page');
+const projectView = new URLSearchParams(location.search).get('view') || 'dashboard';
+document.querySelector(`[data-project-view="${['project','register','dashboard','planning'].includes(projectView) ? projectView : 'project'}"]`)?.setAttribute('aria-current','page');
+document.getElementById('generateProjectReportButton').hidden = projectView !== 'register';
 document.getElementById('projectInsights').hidden = projectView !== 'dashboard';
 document.getElementById('projectRegister').hidden = projectView !== 'register';
 document.getElementById('projectPlanning').hidden = projectView !== 'planning';
-document.getElementById('newProjectButton').hidden = projectView !== 'register';
-if (['planning','workspace'].includes(projectView)) document.querySelector('.filter-bar').hidden = true;
-document.getElementById('projectWorkflow').hidden = projectView !== 'workspace';
+document.getElementById('newProjectButton').hidden = !['register','dashboard'].includes(projectView);
+document.getElementById('projectHomeActions').hidden = projectView !== 'project';
+if (['project','planning','workspace'].includes(projectView)) document.querySelector('.filter-bar').hidden = true;
+document.getElementById('projectWorkflow').hidden = !['project','workspace'].includes(projectView);
 document.getElementById('npType').replaceChildren(...Object.entries(HubProducts.groups).map(([label, values]) => {
   const group = document.createElement('optgroup');
   group.label = label;
   for (const value of values) group.append(new Option(HubProducts.label(value), value));
   return group;
 }));
-
+// Preserve the recorded family when editing a legacy PO with no girder subtype.
 function selectRecordedProduct(value) {
   const select = document.getElementById('npType');
   const legacy = select.querySelector('option[value="EOT Crane"]');
@@ -223,9 +264,44 @@ let _allProjects = [];
 let _activeProjectId = null;
 let _statusChart = null;
 let _delChart = null;
+let _projectReportIds = [];
+let _projectReportFilterSummary = 'All Projects';
+const PROJECT_STATUS_OPTIONS = [
+  'IN_DESIGN','DESIGN. GA DWG.','PROD. DWG PEND.','INTER. APPR. PEND','UNDER APPROVAL',
+  'DESIGN ISSUE','IN_PURCHASE','IN_PRODUCTION','DETAILS PENDING','NO UPDATE','CUSTOMER DELAY',
+  'ON HOLD','READY FOR DISPATCH','DISPATCHED','IN_SERVICE','COMPLETED','CRITICAL'
+];
+const PROJECT_PRIORITY_OPTIONS = ['URGENT','HIGH','NORMAL','LOW'];
+const LEGACY_STATUS_ALIASES = {
+  'DESIGN PHASE':'IN_DESIGN',
+  'IN PROGRESS':'IN_PRODUCTION',
+  'DELAYED':'CUSTOMER DELAY',
+  'DELIVERED':'COMPLETED'
+};
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function canonicalProjectStatus(value) {
+  const status = String(value || 'IN_DESIGN').trim().toUpperCase();
+  return LEGACY_STATUS_ALIASES[status] || status;
+}
+
+function projectStatusOptions(value) {
+  const selected = canonicalProjectStatus(value);
+  const options = PROJECT_STATUS_OPTIONS.includes(selected) ? PROJECT_STATUS_OPTIONS : [selected, ...PROJECT_STATUS_OPTIONS];
+  return options.map(status => `<option value="${esc(status)}" ${status === selected ? 'selected' : ''}>${esc(status)}</option>`).join('');
+}
+
+function projectPriorityOptions(value) {
+  const selected = PROJECT_PRIORITY_OPTIONS.includes(String(value || '').toUpperCase()) ? String(value).toUpperCase() : 'NORMAL';
+  return PROJECT_PRIORITY_OPTIONS.map(priority => `<option value="${priority}" ${priority === selected ? 'selected' : ''}>${priority[0] + priority.slice(1).toLowerCase()}</option>`).join('');
+}
+
+function localDateKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 function fmtMoney(v) {
@@ -254,8 +330,34 @@ function projectDepartment(p) {
   return p.assignedTeam || 'Projects';
 }
 function projectStage(p) {
-  if (p.boughtOut && (!p.workflowPhase || p.workflowPhase === 'Open') && p.status === 'Design Phase') return 'Bought-out';
-  return p.workflowPhase && !['Open','Closed'].includes(p.workflowPhase) && p.status === 'Design Phase' ? p.workflowPhase : p.status;
+  if (p.statusOverride) return canonicalProjectStatus(p.statusOverride);
+  const status = canonicalProjectStatus(p.status);
+  if (p.boughtOut && (!p.workflowPhase || p.workflowPhase === 'Open') && status === 'IN_DESIGN') return 'Bought-out';
+  return p.workflowPhase && !['Open','Closed'].includes(p.workflowPhase) && status === 'IN_DESIGN' ? p.workflowPhase : status;
+}
+function projectOverdue(p) {
+  return Boolean(p.expectedDelivery && p.expectedDelivery < localDateKey() && projectDepartment(p) !== 'Completed');
+}
+function calculateProjectDispatchDate(poDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(poDate || ''))) return '';
+  const date = new Date(`${poDate}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== poDate) return '';
+  date.setUTCDate(date.getUTCDate() + 56);
+  return date.toISOString().slice(0, 10);
+}
+function projectDispatchLeadDays(project) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(project.poDate || '')) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(String(project.expectedDelivery || ''))) return null;
+  const days = Math.round((Date.parse(`${project.expectedDelivery}T00:00:00.000Z`) -
+    Date.parse(`${project.poDate}T00:00:00.000Z`)) / 86400000);
+  return Number.isFinite(days) ? days : null;
+}
+function projectDispatchLeadWeeks(days) {
+  const absolute = Math.abs(days);
+  const weeks = Math.floor(absolute / 7);
+  const remainder = absolute % 7;
+  const label = `${weeks} week${weeks === 1 ? '' : 's'}${remainder ? ` ${remainder} day${remainder === 1 ? '' : 's'}` : ''}`;
+  return days < 0 ? `${label} before PO date` : `${label} after PO date`;
 }
 async function loadProjects() {
   try {
@@ -275,7 +377,7 @@ async function loadProjects() {
     }
   } catch (e) {
     document.getElementById('projTbody').innerHTML =
-      `<tr><td colspan="7" style="text-align:center;padding:24px;color:#f87171;">Failed to load projects: ${esc(e.message)}</td></tr>`;
+      `<tr><td colspan="11" style="text-align:center;padding:24px;color:#f87171;">Failed to load projects: ${esc(e.message)}</td></tr>`;
   }
 }
 
@@ -315,6 +417,84 @@ function getFilteredProjects() {
     if (to && d && d > to) return false;
     return true;
   });
+}
+
+function projectReportFilterSummary() {
+  const filters = [
+    ['Search',document.getElementById('fSearch').value.trim()],
+    ['From',document.getElementById('fFrom').value],
+    ['To',document.getElementById('fTo').value],
+    ['Product',document.getElementById('fProd').value],
+    ['Team',document.getElementById('fOwner').value],
+    ['Source',document.getElementById('fSrc').value],
+    ['Status',document.getElementById('fStatus').value]
+  ].filter(([,value]) => value).map(([label,value]) => `${label}: ${value}`);
+  return filters.length ? filters.join(' · ') : 'All Projects';
+}
+
+function generateProjectReport() {
+  const list = getFilteredProjects();
+  if (!list.length) { alert('No projects match the current filters.'); return; }
+  _projectReportIds = list.map(project => String(project.id));
+  _projectReportFilterSummary = projectReportFilterSummary();
+  document.getElementById('projectReportCount').textContent =
+    `${list.length} filtered project${list.length === 1 ? '' : 's'} will be included.`;
+  document.querySelector('input[name="projectReportScope"][value="insights"]').checked = true;
+  document.getElementById('projectReportModal').classList.add('open');
+}
+
+function closeProjectReportModal() {
+  document.getElementById('projectReportModal').classList.remove('open');
+}
+
+async function downloadProjectReport(format) {
+  const buttons = [
+    document.getElementById('projectReportWordButton'),
+    document.getElementById('projectReportPdfButton')
+  ];
+  buttons.forEach(button => { button.disabled = true; });
+  const selectedScope = document.querySelector('input[name="projectReportScope"]:checked')?.value;
+  try {
+    const response = await fetch('/api/reports/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        projectIds: _projectReportIds,
+        filterSummary: _projectReportFilterSummary,
+        includeData: selectedScope === 'data',
+        format
+      })
+    });
+    if (!response.ok) {
+      let message = 'The project report could not be generated.';
+      try {
+        const error = await response.json();
+        message = error.message || error.error || message;
+      } catch {}
+      throw new Error(message);
+    }
+    const blob = await response.blob();
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const filename = /filename="([^"]+)"/i.exec(disposition)?.[1] ||
+      `DemoWorks_Project_Report.${format === 'word' ? 'doc' : 'pdf'}`;
+    const link = document.createElement('a');
+    const objectUrl = URL.createObjectURL(blob);
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    closeProjectReportModal();
+  } catch (error) {
+    if (typeof showToast === 'function') {
+      showToast({ type: 'error', title: 'Report Error', message: error.message });
+    } else {
+      alert(error.message);
+    }
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
 }
 
 function applyFilters() {
@@ -396,7 +576,7 @@ function renderTable(list) {
   document.getElementById('projCountLbl').textContent = `${list.length} project${list.length === 1 ? '' : 's'}`;
   const tbody = document.getElementById('projTbody');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="9">No projects match the filters.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11">No projects match the filters.</td></tr>';
     return;
   }
   const valueFormat = new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
@@ -408,12 +588,17 @@ function renderTable(list) {
 
     return `
       <tr class="desc-wrap">
-        <td><a class="project-number" href="projects.html?view=workspace&amp;workflow=${encodeURIComponent(p.id)}" title="${esc(p.orderDescription || p.projectName)}">${id}</a><small>${esc(p.productType)}</small></td>
-        <td>${esc(p.clientName)}</td>
+        <td><a class="project-number" href="projects.html?view=workspace&amp;workflow=${encodeURIComponent(p.id)}" title="${esc(p.projectName)}">${id}</a><small>${esc(p.clientName)}</small></td>
+        <td><span class="project-product">${esc(p.productType)}</span></td>
         <td><span class="hub-row-state">${dept}</span></td>
-        <td>${esc(p.poNo || '—')}${p.quoteRef ? `<small>${esc(p.quoteRef)}</small>` : ''}</td>
-        <td><time datetime="${esc(p.expectedDelivery)}">${p.expectedDelivery ? esc(fmtDateLabel(p.expectedDelivery)) : '—'}</time></td>
-        <td><span class="hub-row-state">${esc(stage)}</span></td>
+        <td class="project-po-quote-cell"><span class="project-po-ref" title="PO reference: ${esc(p.poNo || '—')}">${esc(p.poNo || '—')}</span>${p.quoteRef ? `<small class="project-quote-ref" title="Quotation reference: ${esc(p.quoteRef)}">Qtn: ${esc(p.quoteRef)}</small>` : ''}</td>
+            <td title="Synced from the linked Sales PO">${esc(p.poDate ? fmtDateLabel(p.poDate) : '—')}</td>
+            <td><input class="project-register-delivery" type="date" value="${esc(p.expectedDelivery || '')}" aria-label="Expected dispatch date for ${id}" title="Click to change expected dispatch date" onchange="updateProjectDelivery('${id}',this.value)" required>${projectDispatchLeadDays(p) !== null
+              ? `<small title="${esc(projectDispatchLeadWeeks(projectDispatchLeadDays(p)))}">${projectDispatchLeadDays(p)} days</small>` : ''}${!p.expectedDelivery
+              ? '<small style="color:#f87171;font-weight:700;">Dispatch date required</small>'
+              : projectOverdue(p) ? '<small style="color:#f87171;font-weight:700;">Overdue — prioritize this project</small>' : ''}</td>
+        <td><select class="project-register-status" onchange="updateProjectStatus('${id}',this.value)" aria-label="Execution status for ${id}" ${p.workflowPhase === 'Closed' ? 'disabled title="Closed workflow projects are completed"' : ''}>${projectStatusOptions(p.status)}</select>${stage !== canonicalProjectStatus(p.status) ? `<small>${esc(stage)}</small>` : ''}</td>
+        <td><select class="project-register-priority" onchange="updateProjectPriority('${id}',this.value)" aria-label="Priority for ${id}">${projectPriorityOptions(p.priority)}</select></td>
         <td class="hub-number"><span style="font-weight:700;color:var(--txt);">${prog}%</span></td>
         <td class="hub-number">${p.projectValueInr == null ? '—' : valueFormat.format(p.projectValueInr)}</td>
         <td class="project-row-actions"><div class="project-row-action-group">
@@ -441,10 +626,45 @@ async function saveProjectRequest(url, options) {
 }
 
 async function updateProjectStatus(id, status) {
+  const project = _allProjects.find(item => item.id === id);
+  if (!project?.expectedDelivery) {
+    alert('Set an expected delivery date in Edit Project before changing its status.');
+    await loadProjects();
+    return;
+  }
   await saveProjectRequest(`/api/projects/${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status })
+    body: JSON.stringify({ status, expectedDelivery: project.expectedDelivery, expectedDeliverySource: project.expectedDeliverySource || 'MANUAL' })
+  });
+  await loadProjects();
+}
+
+async function updateProjectDelivery(id, expectedDelivery) {
+  if (!expectedDelivery) {
+    alert('Expected delivery date is required for every project.');
+    await loadProjects();
+    return;
+  }
+  await saveProjectRequest(`/api/projects/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expectedDelivery, expectedDeliverySource: 'MANUAL' })
+  });
+  await loadProjects();
+}
+
+async function updateProjectPriority(id, priority) {
+  const project = _allProjects.find(item => item.id === id);
+  if (!project?.expectedDelivery) {
+    alert('Set an expected delivery date in Edit Project before changing its priority.');
+    await loadProjects();
+    return;
+  }
+  await saveProjectRequest(`/api/projects/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ priority, expectedDelivery: project.expectedDelivery, expectedDeliverySource: project.expectedDeliverySource || 'MANUAL' })
   });
   await loadProjects();
 }
@@ -459,17 +679,24 @@ async function deleteProjectItem(id) {
 
 let _poCatalog = [];
 async function loadPoCatalog() {
-  if (_poCatalog.length > 0) return;
+  const status = document.getElementById('npPoStatus');
   try {
     const r = await fetch('/api/sales/docs');
+    if (!r.ok) throw new Error('Sales POs could not be loaded.');
     const d = await r.json();
+    if (!d?.success || !Array.isArray(d.items)) throw new Error(d?.message || 'Sales POs could not be loaded.');
     _poCatalog = (d?.items || []).filter(x => x.docType === 'PO');
     const sel = document.getElementById('npPoPick');
     if (sel) {
       sel.innerHTML = '<option value="">— Select a Sales PO to pre-fill details —</option>' +
-        _poCatalog.map(po => `<option value="${esc(po.id)}">${esc(po.docNo)} · ${esc(po.customer || po.partyName || '')}</option>`).join('');
+        _poCatalog.map(po => `<option value="${esc(po.id)}">${esc(po.docNo)} · ${esc(po.customer || po.partyName || '')}${po.poStatus ? ` · ${esc(po.poStatus)}` : ''}</option>`).join('');
     }
-  } catch {}
+    status.hidden = !_poCatalog.length;
+    status.textContent = _poCatalog.length ? '' : 'No Sales POs are available to link. You can still create a project without a PO.';
+  } catch (error) {
+    status.hidden = false;
+    status.textContent = error.message;
+  }
 }
 
 function applyPoToProjectForm(poId) {
@@ -481,8 +708,31 @@ function applyPoToProjectForm(poId) {
   document.getElementById('npName').value = po.product || po.itemSummary || po.remarks || po.notes || (po.docNo ? `Order ${po.docNo}` : '');
   selectRecordedProduct(HubProducts.normalize(po.productCategory || po.product));
   document.getElementById('npQuoteRef').value = po.quoteRef || po.quotationRef || '';
-  if (po.date || po.docDate) document.getElementById('npStart').value = po.date || po.docDate;
+  const poDate = String(po.date || po.docDate || '').slice(0, 10);
+  document.getElementById('npPoDate').value = poDate;
+  document.getElementById('npPoDateLabel').textContent = poDate ? fmtDateLabel(poDate) : 'Not recorded in Sales';
+  if (poDate) document.getElementById('npStart').value = poDate;
+  updateProjectDispatchEstimate();
   document.getElementById('npNotes').value = po.remarks || po.notes || '';
+}
+
+function updateProjectDispatchEstimate() {
+  const poDate = document.getElementById('npPoDate').value;
+  const dispatchInput = document.getElementById('npDel');
+  if (!poDate) {
+    if (dispatchInput.dataset.autoCalculated === 'true') {
+      dispatchInput.value = '';
+      dispatchInput.dataset.autoCalculated = 'false';
+    }
+    return;
+  }
+  if (!dispatchInput.value || dispatchInput.dataset.autoCalculated === 'true') {
+    const estimated = calculateProjectDispatchDate(poDate);
+    if (estimated) {
+      dispatchInput.value = estimated;
+      dispatchInput.dataset.autoCalculated = 'true';
+    }
+  }
 }
 
 function uploadProjectAttachment(projectId) {
@@ -516,6 +766,7 @@ async function attachExistingProjectFile(id, file) {
 }
 
 function openNewProjectModal() {
+  document.querySelectorAll('#npProjectStatus option[data-legacy-status]').forEach(option => option.remove());
   document.getElementById('npEditId').value = '';
   document.getElementById('npPoDocId').value = '';
   document.getElementById('npModalTitle').textContent = '➕ Create / Assign Project';
@@ -526,7 +777,12 @@ function openNewProjectModal() {
   document.getElementById('npFileStatus').hidden = true;
   document.getElementById('npDeleteBtn').hidden = true;
   document.getElementById('npTeam').value = 'Project Execution Team';
+  document.getElementById('npProjectStatus').value = 'IN_DESIGN';
+  document.getElementById('npPriority').value = 'NORMAL';
   document.getElementById('npStart').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('npPoDate').value = '';
+  document.getElementById('npPoDateLabel').textContent = '—';
+  document.getElementById('npDel').dataset.autoCalculated = 'false';
   loadPoCatalog();
   document.getElementById('newProjModal').style.display = 'flex';
 }
@@ -544,7 +800,16 @@ function openEditProjectModal(id) {
   document.getElementById('npPoNo').value = p.poNo || '';
   selectRecordedProduct(HubProducts.normalize(p.productType || 'EOT Crane'));
   document.getElementById('npBoughtOut').checked = p.boughtOut === true;
-  document.getElementById('npProjectStatus').value = p.status || 'Design Phase';
+  const status = canonicalProjectStatus(p.status);
+  const statusSelect = document.getElementById('npProjectStatus');
+  statusSelect.querySelectorAll('option[data-legacy-status]').forEach(option => option.remove());
+  if (![...statusSelect.options].some(option => option.value === status)) {
+    const option = new Option(status, status);
+    option.dataset.legacyStatus = 'true';
+    statusSelect.add(option, 0);
+  }
+  statusSelect.value = status;
+  document.getElementById('npPriority').value = p.priority || 'NORMAL';
   document.getElementById('npDeleteBtn').hidden = false;
   document.getElementById('npProjectValue').value = p.recordedValueInr ?? '';
   document.getElementById('npProjectFile').value = '';
@@ -554,7 +819,11 @@ function openEditProjectModal(id) {
   document.getElementById('npTeam').value = p.assignedTeam || '';
   document.getElementById('npQuoteRef').value = p.quoteRef || '';
   document.getElementById('npStart').value = p.startDate || '';
+  document.getElementById('npPoDate').value = p.poDate || '';
+  document.getElementById('npPoDateLabel').textContent = p.poDate ? fmtDateLabel(p.poDate) : 'Not recorded in Sales';
   document.getElementById('npDel').value = p.expectedDelivery || '';
+  document.getElementById('npDel').dataset.autoCalculated = p.expectedDeliverySource === 'AUTO' ? 'true' : 'false';
+  updateProjectDispatchEstimate();
   document.getElementById('npNotes').value = p.notes || '';
   document.getElementById('newProjModal').style.display = 'flex';
 }
@@ -576,10 +845,13 @@ document.getElementById('newProjForm').onsubmit = async (e) => {
     customerEmail: document.getElementById('npClientEmail').value.trim(),
     projectOwner: document.getElementById('npProjectOwner').value.trim(),
     projectValueInr: document.getElementById('npProjectValue').value,
+    priority: document.getElementById('npPriority').value,
     assignedTeam: document.getElementById('npTeam').value.trim(),
     quoteRef: document.getElementById('npQuoteRef').value.trim(),
     startDate: document.getElementById('npStart').value,
+    poDate: document.getElementById('npPoDate').value,
     expectedDelivery: document.getElementById('npDel').value,
+    expectedDeliverySource: document.getElementById('npDel').dataset.autoCalculated === 'true' ? 'AUTO' : 'MANUAL',
     status: document.getElementById('npProjectStatus').value,
     notes: document.getElementById('npNotes').value.trim()
   };
@@ -696,7 +968,7 @@ if (['register','dashboard'].includes(projectView)) {
 <script type="module">
 import { mountProjectWorkflow } from './shared/project-workflow.js';
 import { mountProjectPlanning } from './shared/project-planning.js';
-if (projectView === 'workspace') mountProjectWorkflow('projects');
+if (['project','workspace'].includes(projectView)) mountProjectWorkflow('projects');
 if (projectView === 'planning') mountProjectPlanning();
 document.addEventListener('project-workflow-updated', loadProjects);
 </script>

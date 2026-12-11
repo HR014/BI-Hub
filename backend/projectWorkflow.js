@@ -102,13 +102,14 @@ function apply(project, payload, actor, file, now = new Date().toISOString()) {
     return;
   }
   if (action === 'specs') {
-    if (!can(actor, 'projects') || item.stage !== 'specification') reject('The technical sheet has already been handed to Design.', 409);
+    if (!can(actor, 'projects') || (item.stage !== 'specification' && !(item.boughtOut && item.stage === 'procurement'))) reject('The technical sheet has already been handed to Design.', 409);
     const fields = specifications(item.type).map(field => [field.key, text(payload.fields?.[field.key])]);
     item.fields = Object.fromEntries(fields);
+    if (file) item.files.push({ ...file, stage: item.stage, by: actor.name, at: now, note: 'Technical sheet' });
     return;
   }
   if (action === 'production') {
-    if (!can(actor, 'projects') || item.stage !== 'production') reject('Production tracking is available after drawing approval.', 409);
+    if (!can(actor, 'projects') || (item.stage !== 'production' && !(item.boughtOut && item.stage === 'procurement'))) reject('Checklist tracking is available during production or bought-out procurement.', 409);
     const keys = (matrix[templateKey(item.type)] || []).map(field => field.key);
     if (!keys.includes(String(payload.key))) reject('Production task not found.');
     item.production[payload.key] = { done: payload.done === true, at: now, by: actor.name };

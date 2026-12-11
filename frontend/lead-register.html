@@ -614,7 +614,7 @@ function renderRegisterKpis() {
   setV('rkNewWaSub', `${newCnt} New · ${waCnt} Contacted`);
   setV('rkProcess', procCnt.toLocaleString('en-IN'));
   setV('rkQuotReq', qReqCnt.toLocaleString('en-IN'));
-  setV('rkQuotShared', qShared.length.toLocaleString('en-IN'));
+  setV('rkQuotShared', qShared.filter(l => !isDirectQuoteReference(l)).length.toLocaleString('en-IN'));
   setV('rkQuotVal', fmtINR(qSharedVal));
   setV('rkWon', won.length.toLocaleString('en-IN'));
   setV('rkWonVal', fmtINR(wonVal));

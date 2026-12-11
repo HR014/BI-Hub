@@ -718,6 +718,7 @@
 
     let _allSalesDocs = [];
     let _assignedProjects = new Map();
+    let _projectsById = new Map();
     let _editingSalesDocId = null;
     let _sdFilePayload = {};
     const _esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -1362,6 +1363,7 @@
         const data = await res.json();
         _allSalesDocs = (data && Array.isArray(data.items)) ? data.items : [];
         if (Array.isArray(projects?.items)) {
+          _projectsById = new Map(projects.items.map(project => [project.id,project]));
           _assignedProjects = new Map(projects.items.filter(project => project.poDocId).map(project => [project.poDocId,project.id]));
           const directProjects = projects.items.filter(project => !project.poDocId && project.poNo);
           for (const po of _allSalesDocs.filter(doc => doc.docType === 'PO' && doc.docNo && doc.customer)) {
@@ -1370,6 +1372,9 @@
               quoteKey(project.clientName) === quoteKey(po.customer));
             if (matches.length === 1) _assignedProjects.set(po.id,matches[0].id);
           }
+        } else {
+          _projectsById = new Map();
+          _assignedProjects = new Map();
         }
         renderSalesDocs();
       } catch (e) {
@@ -1849,9 +1854,9 @@
                     ? `<button type="button" class="btn-sm" style="padding:2px 6px;font-size:.71rem;border-color:rgba(245,158,11,0.5);color:var(--amber);font-weight:700;" onclick="openSalesDocPreview('/api/sales/docs/${_esc(linkedPoWithFile.id)}/file','PO ${_esc(linkedPoWithFile.docNo)}','${_esc(linkedPoWithFile.id)}','PO')" title="View Linked PO PDF (${_esc(linkedPoWithFile.docNo)})">📑 PO</button>`
                     : '')}
               ${x.docType === 'PO'
-                ? projectId ? (mayOpenProject
-                  ? `<a class="hub-assigned-badge" href="projects.html?workflow=${encodeURIComponent(projectId)}">Assigned · ${_esc(projectId)}</a>`
-                  : `<span class="hub-assigned-badge">Assigned · ${_esc(projectId)}</span>`)
+                ? projectId ? `${mayOpenProject
+                  ? `<a class="hub-assigned-badge" href="projects.html?view=workspace&amp;workflow=${encodeURIComponent(projectId)}">Assigned · ${_esc(projectId)}</a>`
+                  : `<span class="hub-assigned-badge">Assigned · ${_esc(projectId)}</span>`}<button type="button" class="btn-sm" onclick="openAssignProjectModal('${_esc(x.id)}')" title="Change the assigned project team">Team</button>`
                   : `<button type="button" class="btn-sm" onclick="openAssignProjectModal('${_esc(x.id)}')" title="Assign this PO to Project Execution Team">Assign</button>`
                 : ''}
               <button type="button" class="btn-sm" style="border-color:${x.remarks ? 'rgba(239,68,68,0.55);color:#ef4444;background:rgba(239,68,68,0.08);' : 'rgba(148,163,184,0.4);color:var(--txt2);'}padding:2px 6px;font-size:.71rem;font-weight:700;" onclick="editPoNote('${_esc(x.id)}')" title="${x.remarks ? _esc(x.remarks) : 'Add / Edit PO Note (e.g. On Hold)'}">📝</button>
@@ -1890,9 +1895,18 @@
       }
     };
 
+    function calculateSalesProjectDispatchDate(poDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(poDate || ''))) return '';
+      const date = new Date(`${poDate}T00:00:00.000Z`);
+      if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== poDate) return '';
+      date.setUTCDate(date.getUTCDate() + 56);
+      return date.toISOString().slice(0, 10);
+    }
+
     window.openAssignProjectModal = function(poId) {
       const po = (_allSalesDocs || []).find(x => x.id === poId);
       if (!po) return;
+      const existingProject = _projectsById.get(_assignedProjects.get(po.id));
       let modal = document.getElementById('sdAssignProjModal');
       if (!modal) {
         modal = document.createElement('div');
@@ -1904,12 +1918,13 @@
               <h3 style="margin:0;font-size:1rem;">🔧 Assign PO to Project Execution Team</h3>
               <button type="button" onclick="document.getElementById('sdAssignProjModal').style.display='none'" style="background:none;border:none;color:inherit;font-size:1.15rem;cursor:pointer;">✕</button>
             </div>
-            <p style="margin:0 0 12px;font-size:.78rem;color:var(--txt3);">Creates a live project in <b>Projects</b> with technical/execution details only (PO amount is not shared with Project/Design).</p>
+            <p id="sdAssignDescription" style="margin:0 0 12px;font-size:.78rem;color:var(--txt3);">Creates a live project in <b>Projects</b> with technical/execution details only (PO amount is not shared with Project/Design).</p>
             <form id="sdAssignProjForm" style="display:flex;flex-direction:column;gap:9px;">
               <input type="hidden" id="apPoId">
               <input type="hidden" id="apStartDate">
+              <input type="hidden" id="apPoDate">
               <input id="apPoNo" readonly style="padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt3);font-family:var(--mono);font-size:.78rem;">
-              <input id="apClient" required placeholder="Client Name" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.82rem;">
+              <input id="apClient" required placeholder="Client Name" oninput="this.value=this.value.toUpperCase()" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.82rem;text-transform:uppercase;">
               <input id="apName" required placeholder="Project / Equipment Name (e.g. 10T EOT Crane)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.82rem;">
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                 <select id="apType" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.8rem;">
@@ -1919,7 +1934,7 @@
               </div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                 <input id="apQuoteRef" placeholder="Quotation Ref No (auto-fetched if linked)" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.8rem;">
-                <input id="apDelDate" type="date" title="Expected Delivery Date" style="padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.8rem;">
+                <label style="font-size:.7rem;color:var(--txt3);">Expected dispatch *<input id="apDelDate" type="date" aria-label="Expected dispatch date (required)" required oninput="this.dataset.autoCalculated='false'" onchange="this.dataset.autoCalculated='false'" style="width:100%;margin-top:3px;padding:8px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.8rem;"></label>
               </div>
               <div>
                 <label style="font-size:.72rem;color:var(--txt3);display:block;margin-bottom:3px;">📷 Attach Reference Image / Drawing (optional — can also attach later)</label>
@@ -1942,12 +1957,20 @@
           msg.style.color = '#93c5fd';
           msg.textContent = 'Assigning project & generating execution activities...';
           try {
+            const poId = document.getElementById('apPoId').value;
+            const projectId = _assignedProjects.get(poId);
+            const existing = _projectsById.get(projectId);
+            const isUpdate = Boolean(existing);
             const user = sessionStorage.getItem('mg_user') || 'Sales Team';
-            const res = await fetch('/api/projects', {
-              method: 'POST',
+            const res = await fetch(isUpdate ? `/api/projects/${encodeURIComponent(existing.id)}` : '/api/projects', {
+              method: isUpdate ? 'PUT' : 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                poDocId: document.getElementById('apPoId').value,
+              body: JSON.stringify(isUpdate ? {
+                assignedTeam: document.getElementById('apTeam').value.trim(),
+                expectedDelivery: document.getElementById('apDelDate').value,
+                expectedDeliverySource: document.getElementById('apDelDate').dataset.autoCalculated === 'true' ? 'AUTO' : 'MANUAL'
+              } : {
+                poDocId: poId,
                 poNo: document.getElementById('apPoNo').value,
                 quoteRef: document.getElementById('apQuoteRef').value.trim(),
                 clientName: document.getElementById('apClient').value.trim(),
@@ -1956,17 +1979,20 @@
                 assignedTeam: document.getElementById('apTeam').value.trim(),
                 assignedBy: user,
                 startDate: document.getElementById('apStartDate').value,
+                poDate: document.getElementById('apPoDate').value,
                 expectedDelivery: document.getElementById('apDelDate').value,
+                expectedDeliverySource: document.getElementById('apDelDate').dataset.autoCalculated === 'true' ? 'AUTO' : 'MANUAL',
                 notes: document.getElementById('apNotes').value.trim()
               })
             });
             const data = await res.json();
             if (res.ok && data.success) {
-              _assignedProjects.set(document.getElementById('apPoId').value, data.project.id);
+              _assignedProjects.set(poId, data.project.id);
+              _projectsById.set(data.project.id, data.project);
               renderSalesDocs();
               const fInput = document.getElementById('apAttachFile');
               const f = fInput && fInput.files && fInput.files[0];
-              if (f && data.project?.id) {
+              if (!isUpdate && f && data.project?.id) {
                 const b64 = await new Promise((resolve) => {
                   const r = new FileReader();
                   r.onload = () => resolve(String(r.result || ''));
@@ -1980,8 +2006,9 @@
               }
               msg.style.background = 'rgba(16,185,129,.18)';
               msg.style.color = '#34d399';
-              msg.innerHTML = (data.existed ? 'Already assigned: ' : 'Assigned: ') +
+              msg.innerHTML = (isUpdate ? 'Project team updated: ' : (data.existed ? 'Already assigned: ' : 'Assigned: ')) +
                 `<b>${_esc(data.project.id)}</b>${getAllowedPages().includes('projects') ? ` — <a href="projects.html?workflow=${encodeURIComponent(data.project.id)}">View project</a>` : ''}`;
+              if (isUpdate) await loadSalesDocs();
             } else {
               msg.style.background = 'rgba(239,68,68,.18)';
               msg.style.color = '#fca5a5';
@@ -1994,12 +2021,31 @@
           }
         };
       }
+      const title = modal.querySelector('h3');
+      if (title) title.textContent = existingProject ? `👥 Update Project Team — ${existingProject.id}` : '🔧 Assign PO to Project Execution Team';
+      const description = modal.querySelector('#sdAssignDescription');
+      if (description) description.textContent = existingProject
+        ? `Change the assigned team and delivery date for ${existingProject.projectName}. The update is saved directly to Projects.`
+        : 'Creates a live project in Projects with technical/execution details only (PO amount is not shared with Project/Design).';
+      const submit = modal.querySelector('#sdAssignProjForm [type="submit"]');
+      if (submit) submit.textContent = existingProject ? 'Update Team & Delivery Date' : 'Assign to Project Team';
+      for (const id of ['apClient','apName','apType','apQuoteRef','apAttachFile','apNotes']) {
+        const field = document.getElementById(id);
+        if (field) field.disabled = Boolean(existingProject);
+      }
       document.getElementById('apPoId').value = po.id || '';
+      const poDate = String(po.date || po.docDate || '').slice(0, 10);
+      document.getElementById('apPoDate').value = poDate;
       document.getElementById('apPoNo').value = po.docNo || '';
+      document.getElementById('apTeam').value = existingProject?.assignedTeam || 'Project Execution Team';
       document.getElementById('apType').value = HubProducts.normalize(po.productCategory || po.product);
       document.getElementById('apClient').value = po.customer || po.partyName || '';
       document.getElementById('apName').value = po.product || po.itemSummary || po.remarks || po.notes || (po.docNo ? `Order ${po.docNo}` : '');
       document.getElementById('apQuoteRef').value = po.quoteRef || po.quotationRef || '';
+      const dispatchInput = document.getElementById('apDelDate');
+      const autoDate = !existingProject || existingProject.expectedDeliverySource === 'AUTO';
+      dispatchInput.dataset.autoCalculated = autoDate ? 'true' : 'false';
+      dispatchInput.value = existingProject?.expectedDelivery || (autoDate ? calculateSalesProjectDispatchDate(poDate) : '');
       document.getElementById('apStartDate').value = po.date || po.docDate || new Date().toISOString().slice(0, 10);
       document.getElementById('apNotes').value = po.remarks || po.notes || '';
       if (document.getElementById('apAttachFile')) document.getElementById('apAttachFile').value = '';

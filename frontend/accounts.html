@@ -257,6 +257,8 @@ startCountdown(30, c => setV('cdown', c), () => loadAccountsFromSales());
 
 
 let _invItems = [{ hs: '84261100', desc: 'DESIGNING OF SUPPORT STRUCTURE FOR EOT CRANE', qty: 1, rate: 500 }];
+let _editingGeneratedInvoiceId = '';
+let _loadedInvoiceStatus = 'PENDING';
 
 function openInvoiceBuilder(poId = '') {
   let modal = document.getElementById('accInvModal');
@@ -268,7 +270,7 @@ function openInvoiceBuilder(poId = '') {
       <div style="background:var(--s1);color:var(--txt);border:1px solid var(--bdr);border-radius:14px;max-width:980px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.55);">
         <div style="padding:14px 18px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
-            <h3 style="margin:0;font-size:1.02rem;">🧾 Generate Invoice — International Export / Indian GST Format</h3>
+            <h3 id="invModalTitle" style="margin:0;font-size:1.02rem;">🧾 Generate Invoice — International Export / Indian GST Format</h3>
             <div style="font-size:.73rem;color:var(--txt3);margin-top:2px;">Pre-fill from any PO or enter client details manually, then Print / Save PDF</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;">
@@ -280,42 +282,63 @@ function openInvoiceBuilder(poId = '') {
           </div>
         </div>
         <div style="padding:14px 18px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px;">
+          <div id="invSavedInvoiceSearchWrap" style="position:relative;">
+            <label for="invSavedInvoiceSearch" style="font-size:.7rem;color:var(--txt3);">Load / Edit a Saved Invoice</label>
+            <input id="invSavedInvoiceSearch" type="search" autocomplete="off" placeholder="Type invoice number or customer" oninput="searchSavedInvoiceOptions(this.value)" onfocus="searchSavedInvoiceOptions(this.value)" onkeydown="handleSavedInvoiceSearchKeydown(event)" style="width:100%;padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.77rem;">
+            <div id="invSavedInvoiceOptions" role="listbox" aria-label="Saved invoices" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:30;max-height:230px;overflow:auto;border:1px solid var(--bdr2);border-radius:7px;background:var(--s1);box-shadow:0 12px 28px rgba(0,0,0,.25);"></div>
+            <div id="invSavedInvoiceModeNotice" style="display:none;margin-top:5px;font-size:.72rem;color:var(--amber);"></div>
+            <div id="invSavedInvoiceActions" style="display:none;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px;">
+              <b id="invSavedInvoiceStatus" style="margin-right:auto;font-size:.74rem;"></b>
+              <button type="button" class="btn-sm" onclick="printGeneratedInvoice()">👁 View / Print</button>
+              <button type="button" id="invApproveBtn" class="btn-sm" onclick="approveSavedInvoice()" style="border-color:rgba(16,185,129,.5);color:#34d399;">✅ Approve</button>
+              <button type="button" class="btn-sm" onclick="deleteSavedInvoice()" style="border-color:rgba(239,68,68,.45);color:#f87171;">🗑 Delete</button>
+            </div>
+          </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
-            <div><label style="font-size:.7rem;color:var(--txt3);">Link Sales PO (Optional)</label><select id="invPoPick" onchange="prefillInvFromPo(this.value)" style="width:100%;padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.77rem;"><option value="">— Manual Entry —</option></select></div>
-            <div><label style="font-size:.7rem;color:var(--txt3);">Entity</label><select id="invEntity" style="width:100%;padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.77rem;"><option value="MCE">DemoWorks Cranes &amp; Equipments Pvt. Ltd.</option><option value="MA">DemoWorks Associates</option></select></div>
-            <div><label style="font-size:.7rem;color:var(--txt3);">Invoice No</label><input id="invNo" value="" style="width:100%;padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.77rem;"></div>
+            <div id="invPoSearchWrap" style="position:relative;">
+              <label for="invPoSearch" style="font-size:.7rem;color:var(--txt3);">Link Sales PO (Optional)</label>
+              <input id="invPoSearch" type="search" autocomplete="off" placeholder="Type customer name or PO number" oninput="searchInvoicePoOptions(this.value,true)" onfocus="searchInvoicePoOptions(this.value)" onkeydown="handleInvoicePoSearchKeydown(event)" style="width:100%;padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.77rem;">
+              <input id="invPoPick" type="hidden" value="">
+              <div id="invPoOptions" role="listbox" aria-label="Matching Sales POs" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:20;max-height:230px;overflow:auto;border:1px solid var(--bdr2);border-radius:7px;background:var(--s1);box-shadow:0 12px 28px rgba(0,0,0,.25);"></div>
+            </div>
+            <div><label style="font-size:.7rem;color:var(--txt3);">Entity</label><select id="invEntity" onchange="setInvoiceSellerDefaults()" style="width:100%;padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.77rem;"><option value="MCE">DemoWorks Cranes &amp; Equipments Pvt. Ltd.</option><option value="MA">DemoWorks Associates</option></select></div>
+            <div><label style="font-size:.7rem;color:var(--txt3);">Invoice No</label><input id="invNo" value="DEMO/" style="width:100%;padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.77rem;"></div>
             <div><label style="font-size:.7rem;color:var(--txt3);">Invoice Date</label><input id="invDate" type="date" style="width:100%;padding:7px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.77rem;"></div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;">
             <div>
               <label style="font-size:.7rem;color:var(--txt3);">Notify / Buyer (Name &amp; Full Address)</label>
               <textarea id="invBuyer" rows="4" placeholder="Buyer Company Name&#10;Address, City, Country&#10;Tel / Email" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.77rem;"></textarea>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-              <div><label style="font-size:.7rem;color:var(--txt3);">PO No.</label><input id="invPoNo" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
-              <div><label style="font-size:.7rem;color:var(--txt3);">PO Date</label><input id="invPoDate" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
-              <div><label style="font-size:.7rem;color:var(--txt3);">Customer Code / Buyer GSTIN</label><input id="invCustCode" value="" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
-              <div><label style="font-size:.7rem;color:var(--txt3);">Customer Order Ref</label><input id="invOrderRef" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
-              <div><label style="font-size:.7rem;color:var(--txt3);">Shipment / Delivery Terms</label><input id="invTerms" value="" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
-              <div><label style="font-size:.7rem;color:var(--txt3);">Payment Terms</label><input id="invPayTerms" value="" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
+            <div>
+              <label for="invSellerDetails" style="font-size:.7rem;color:var(--txt3);">DemoWorks / Supplier Details (Name, Address, PAN &amp; GSTIN)</label>
+              <textarea id="invSellerDetails" rows="4" placeholder="Company Name&#10;Address&#10;PAN / GSTIN" style="width:100%;padding:7px 9px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.77rem;"></textarea>
             </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px;">
+            <div><label style="font-size:.7rem;color:var(--txt3);">PO No.</label><input id="invPoNo" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
+            <div><label style="font-size:.7rem;color:var(--txt3);">PO Date</label><input id="invPoDate" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
+            <div><label style="font-size:.7rem;color:var(--txt3);">Customer Code / Buyer GSTIN</label><input id="invCustCode" placeholder="DEMO001 or 27..." style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
+            <div><label style="font-size:.7rem;color:var(--txt3);">Customer Order Ref</label><input id="invOrderRef" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
+            <div><label for="invPortLoad" style="font-size:.7rem;color:var(--txt3);">Port of Loading</label><input id="invPortLoad" type="text" autocomplete="off" placeholder="e.g. Nhava Sheva, India" value="NA" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
+            <div><label style="font-size:.7rem;color:var(--txt3);">Shipment / Delivery Terms</label><input id="invTerms" value="EX WORKS" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
+            <div><label style="font-size:.7rem;color:var(--txt3);">Payment Terms</label><input id="invPayTerms" value="100% Against Invoice" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
           </div>
 
           <div id="invExportFields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;padding:10px;border-radius:8px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);">
             <div><label style="font-size:.68rem;color:var(--txt3);">Currency</label><select id="invCurrency" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="AED">AED</option><option value="GBP">GBP (£)</option></select></div>
             <div><label style="font-size:.68rem;color:var(--txt3);">Country of Destination</label><input id="invDestCountry" value="" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
-            <div><label style="font-size:.68rem;color:var(--txt3);">Shipped Per</label><input id="invShippedPer" value="" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
-            <div><label style="font-size:.68rem;color:var(--txt3);">Port of Loading</label><input id="invPortLoad" value="" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
-            <div><label style="font-size:.68rem;color:var(--txt3);">Port of Discharge</label><input id="invPortDis" value="" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
-            <div><label style="font-size:.68rem;color:var(--txt3);">I.E.C No.</label><input id="invIec" value="" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
+            <div><label style="font-size:.68rem;color:var(--txt3);">Shipped Per</label><input id="invShippedPer" value="NA" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
+            <div><label style="font-size:.68rem;color:var(--txt3);">Port of Discharge</label><input id="invPortDis" value="NA" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
+            <div><label style="font-size:.68rem;color:var(--txt3);">I.E.C No.</label><input id="invIec" value="NA" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
             <div><label style="font-size:.68rem;color:var(--txt3);">LUT ARN No.</label><input id="invLutArn" value="" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
           </div>
 
           <div id="invIndianFields" style="display:none;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;padding:10px;border-radius:8px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);">
             <div><label style="font-size:.68rem;color:var(--txt3);">GST Mode</label><select id="invGstMode" onchange="renderInvItemsTable()" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"><option value="CGST_SGST">CGST 9% + SGST 9% (Maharashtra)</option><option value="IGST">IGST 18% (Inter-State)</option><option value="NONE">0% / Exempt</option></select></div>
-            <div><label style="font-size:.68rem;color:var(--txt3);">Place of Supply / State</label><input id="invPlaceSupply" value="" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
-            <div><label style="font-size:.68rem;color:var(--txt3);">Transporter / E-Way Bill No.</label><input id="invEway" value="" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
+            <div><label style="font-size:.68rem;color:var(--txt3);">Place of Supply / State</label><input id="invPlaceSupply" value="Maharashtra (27)" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
+            <div><label style="font-size:.68rem;color:var(--txt3);">Transporter / E-Way Bill No.</label><input id="invEway" placeholder="Optional" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
           </div>
 
           <div>
@@ -332,21 +355,35 @@ function openInvoiceBuilder(poId = '') {
 
           <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid var(--bdr);">
             <button type="button" class="btn-sm" onclick="document.getElementById('accInvModal').style.display='none'">Cancel</button>
-            <button type="button" class="btn-sm" onclick="saveGeneratedInvoiceToSales()" style="border-color:rgba(16,185,129,.5);color:#34d399;font-weight:700;">💾 Save to Sales Register</button>
+            <button type="button" id="invSaveBtn" class="btn-sm" onclick="saveGeneratedInvoiceToSales()" style="border-color:rgba(16,185,129,.5);color:#34d399;font-weight:700;">💾 Save to Sales Register</button>
             <button type="button" class="btn-sm" onclick="printGeneratedInvoice()" style="background:#3b82f6;color:#fff;border-color:#3b82f6;font-weight:700;">🖨️ Print / Save PDF</button>
           </div>
         </div>
       </div>`;
     document.body.appendChild(modal);
+    modal.addEventListener('click', event => {
+      const option = event.target.closest('[data-inv-po-id]');
+      if (option) {
+        selectInvoicePo(option.dataset.invPoId);
+        return;
+      }
+      const savedInvoice = event.target.closest('[data-saved-invoice-id]');
+      if (savedInvoice) {
+        selectSavedInvoice(savedInvoice.dataset.savedInvoiceId);
+        return;
+      }
+      if (!event.target.closest('#invPoSearchWrap')) {
+        document.getElementById('invPoOptions').style.display = 'none';
+      }
+      if (!event.target.closest('#invSavedInvoiceSearchWrap')) {
+        document.getElementById('invSavedInvoiceOptions').style.display = 'none';
+      }
+    });
   }
 
-  document.getElementById('invDate').value = new Date().toISOString().slice(0, 10);
-  const poSel = document.getElementById('invPoPick');
-  const pos = (_accDocs || []).filter(x => x.docType === 'PO');
-  poSel.innerHTML = '<option value="">— Manual Entry —</option>' + pos.map(p => `<option value="${_esc(p.id)}">${_esc(p.docNo)} · ${_esc(p.customer)}</option>`).join('');
+  startNewInvoice();
   if (poId) {
-    poSel.value = poId;
-    prefillInvFromPo(poId);
+    selectInvoicePo(poId);
   }
   toggleInvFormatFields();
   renderInvItemsTable();
@@ -360,16 +397,307 @@ function toggleInvFormatFields() {
   renderInvItemsTable();
 }
 
+function invoiceSellerDefault(entity) {
+  const name = entity === 'MA' ? 'DemoWorks ASSOCIATES' : 'DemoWorks CRANES & EQUIPMENTS PVT. LTD.';
+  return name;
+}
+
+function startNewInvoice() {
+  _editingGeneratedInvoiceId = '';
+  _loadedInvoiceStatus = 'PENDING';
+  const setValue = (id, value) => { document.getElementById(id).value = value; };
+  setValue('invSavedInvoiceSearch', '');
+  document.getElementById('invSavedInvoiceOptions').style.display = 'none';
+  document.getElementById('invSavedInvoiceModeNotice').style.display = 'none';
+  document.getElementById('invSavedInvoiceActions').style.display = 'none';
+  document.getElementById('invModalTitle').textContent = '🧾 Generate Invoice — International Export / Indian GST Format';
+  document.getElementById('invSaveBtn').textContent = '💾 Save to Sales Register';
+  setValue('invFormat', 'INTERNATIONAL');
+  setValue('invEntity', 'MCE');
+  setValue('invNo', 'DEMO/');
+  setValue('invDate', new Date().toISOString().slice(0, 10));
+  setValue('invBuyer', '');
+  setValue('invPoPick', '');
+  setValue('invPoSearch', '');
+  document.getElementById('invPoOptions').style.display = 'none';
+  document.getElementById('invPoOptions').innerHTML = '<div style="padding:9px 10px;color:var(--txt3);font-size:.75rem;">Type a customer name or PO number to search.</div>';
+  setValue('invSellerDetails', invoiceSellerDefault('MCE'));
+  document.getElementById('invSellerDetails').dataset.defaultValue = invoiceSellerDefault('MCE');
+  setValue('invPoNo', '');
+  setValue('invPoDate', '');
+  setValue('invCustCode', '');
+  setValue('invOrderRef', '');
+  setValue('invTerms', 'EX WORKS');
+  setValue('invPayTerms', '100% Against Invoice');
+  setValue('invCurrency', 'USD');
+  setValue('invDestCountry', '');
+  setValue('invShippedPer', 'NA');
+  setValue('invPortLoad', 'NA');
+  setValue('invPortDis', 'NA');
+  setValue('invIec', 'NA');
+  setValue('invLutArn', '');
+  setValue('invGstMode', 'CGST_SGST');
+  setValue('invPlaceSupply', 'Maharashtra (27)');
+  setValue('invEway', '');
+  _invItems = [{ hs: '84261100', desc: '', qty: 1, rate: 0 }];
+  toggleInvFormatFields();
+  renderInvItemsTable();
+}
+
+function setInvoiceSellerDefaults() {
+  const field = document.getElementById('invSellerDetails');
+  if (!field) return;
+  const previousDefault = field.dataset.defaultValue || '';
+  if (!field.value.trim() || field.value === previousDefault) {
+    const details = invoiceSellerDefault(document.getElementById('invEntity').value);
+    field.value = details;
+    field.dataset.defaultValue = details;
+  }
+}
+
+function searchSavedInvoiceOptions(query) {
+  const list = document.getElementById('invSavedInvoiceOptions');
+  if (!list) return;
+  const normalize = value => String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const term = normalize(query);
+  const invoices = (_accDocs || [])
+    .filter(isGeneratedInvoice)
+    .filter(item => !term || normalize(`${item.docNo || ''} ${item.customer || ''}`).includes(term))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+    .slice(0, 40);
+  list.innerHTML = '<button type="button" data-saved-invoice-id="" style="display:block;width:100%;padding:8px 10px;text-align:left;border:0;border-bottom:1px solid var(--bdr);background:var(--s2);color:var(--txt2);cursor:pointer;font-size:.75rem;">＋ Start a new invoice</button>' +
+    (invoices.length
+      ? invoices.map(item => `<button type="button" role="option" data-saved-invoice-id="${_esc(item.id)}" style="display:block;width:100%;padding:8px 10px;text-align:left;border:0;border-bottom:1px solid var(--bdr);background:var(--s1);color:var(--txt);cursor:pointer;font-size:.75rem;">${_esc(item.docNo || 'Invoice')} · ${_esc(item.customer || 'Customer not recorded')} · ${_esc(item.date || '')} · ${item.invoiceStatus === 'DONE' ? 'APPROVED' : 'PENDING'}</button>`).join('')
+      : `<div style="padding:9px 10px;color:var(--txt3);font-size:.75rem;">${term ? 'No matching saved invoices.' : 'No saved invoices found.'}</div>`);
+  list.style.display = 'block';
+}
+
+function isGeneratedInvoice(item) {
+  if (!item || item.docType !== 'INVOICE' || item.file) return false;
+  return Boolean(
+    (item.invoiceDetails && typeof item.invoiceDetails === 'object' && !Array.isArray(item.invoiceDetails)) ||
+    /^(?:INTERNATIONAL|INDIAN)\s+INVOICE$/i.test(String(item.remarks || '').trim())
+  );
+}
+
+function handleSavedInvoiceSearchKeydown(event) {
+  const list = document.getElementById('invSavedInvoiceOptions');
+  if (event.key === 'Escape') {
+    list.style.display = 'none';
+  } else if (event.key === 'Enter' && list.style.display !== 'none') {
+    const firstOption = list.querySelector('[data-saved-invoice-id]:not([data-saved-invoice-id=""])');
+    if (firstOption) {
+      event.preventDefault();
+      firstOption.click();
+    }
+  }
+}
+
+function selectSavedInvoice(invoiceId) {
+  document.getElementById('invSavedInvoiceOptions').style.display = 'none';
+  if (!invoiceId) {
+    startNewInvoice();
+    return;
+  }
+  const invoice = (_accDocs || []).find(item => item.id === invoiceId && isGeneratedInvoice(item));
+  if (!invoice) {
+    alert('The selected invoice is no longer available. Refresh the Sales Register and try again.');
+    return;
+  }
+  loadSavedInvoice(invoice);
+}
+
+function loadSavedInvoice(invoice) {
+  const details = invoice.invoiceDetails && typeof invoice.invoiceDetails === 'object' ? invoice.invoiceDetails : {};
+  const legacy = !Array.isArray(details.items) || !details.items.length;
+  _editingGeneratedInvoiceId = invoice.id;
+  _loadedInvoiceStatus = invoice.invoiceStatus === 'DONE' ? 'DONE' : 'PENDING';
+  document.getElementById('invPoOptions').style.display = 'none';
+  document.getElementById('invSavedInvoiceSearch').value = `${invoice.docNo || 'Invoice'} · ${invoice.customer || ''}`;
+  document.getElementById('invModalTitle').textContent = `✏️ Edit Invoice — ${invoice.docNo || ''}`;
+  document.getElementById('invSaveBtn').textContent = '💾 Update Invoice in Sales Register';
+  const notice = document.getElementById('invSavedInvoiceModeNotice');
+  notice.textContent = legacy
+    ? 'This older invoice has only Sales Register summary data. Review the reconstructed details before updating.'
+    : 'Use View / Print to review. Edit the fields below, or approve/delete this saved invoice.';
+  notice.style.display = 'block';
+  updateSavedInvoiceActions();
+
+  const entity = invoice.entity === 'MA' ? 'MA' : 'MCE';
+  document.getElementById('invEntity').value = entity;
+  setInvoiceSellerDefaults();
+  document.getElementById('invFormat').value = details.format === 'INDIAN' || /INDIAN/i.test(invoice.remarks || '') ? 'INDIAN' : 'INTERNATIONAL';
+  document.getElementById('invNo').value = invoice.docNo || '';
+  document.getElementById('invDate').value = invoice.date || '';
+  document.getElementById('invBuyer').value = details.buyerDetails || invoice.customer || '';
+  document.getElementById('invSellerDetails').value = details.sellerDetails || invoiceSellerDefault(entity);
+  document.getElementById('invPoNo').value = invoice.poRef || '';
+  document.getElementById('invCustCode').value = details.customerCode || '';
+  document.getElementById('invOrderRef').value = details.orderRef || '';
+  document.getElementById('invTerms').value = details.terms || 'EX WORKS';
+  document.getElementById('invPayTerms').value = details.paymentTerms || '100% Against Invoice';
+  document.getElementById('invCurrency').value = details.currency || 'USD';
+  document.getElementById('invDestCountry').value = details.destinationCountry || '';
+  document.getElementById('invShippedPer').value = details.shippedPer || 'NA';
+  document.getElementById('invPortLoad').value = details.portOfLoading || 'NA';
+  document.getElementById('invPortDis').value = details.portOfDischarge || 'NA';
+  document.getElementById('invIec').value = details.iecNo || 'NA';
+  document.getElementById('invLutArn').value = details.lutArn || '';
+  document.getElementById('invGstMode').value = details.gstMode || 'CGST_SGST';
+  document.getElementById('invPlaceSupply').value = details.placeOfSupply || 'Maharashtra (27)';
+  document.getElementById('invEway').value = details.ewayBill || '';
+
+  const matchedPo = (_accDocs || []).find(item => item.docType === 'PO' &&
+    String(item.docNo || '').trim().toUpperCase() === String(invoice.poRef || '').trim().toUpperCase());
+  document.getElementById('invPoPick').value = matchedPo ? matchedPo.id : '';
+  document.getElementById('invPoSearch').value = matchedPo ? `${matchedPo.docNo || 'PO'} · ${matchedPo.customer || ''}` : '';
+  document.getElementById('invPoDate').value = details.poDate || (matchedPo && matchedPo.date) || '';
+  _invItems = !legacy
+    ? details.items.map(item => ({
+        hs: String(item.hs || ''),
+        desc: String(item.desc || ''),
+        qty: Number(item.qty) || 1,
+        rate: Number(item.rate) || 0
+      }))
+    : [{
+        hs: '84261100',
+        desc: invoice.product || '',
+        qty: Number(invoice.qty) || 1,
+        rate: (Number(invoice.basicValue) || 0) / (Number(invoice.qty) || 1)
+      }];
+  toggleInvFormatFields();
+  renderInvItemsTable();
+}
+
+function updateSavedInvoiceActions() {
+  const actions = document.getElementById('invSavedInvoiceActions');
+  if (!actions) return;
+  actions.style.display = _editingGeneratedInvoiceId ? 'flex' : 'none';
+  document.getElementById('invSavedInvoiceStatus').textContent =
+    `Status: ${_loadedInvoiceStatus === 'DONE' ? 'Approved' : 'Pending review'}`;
+  document.getElementById('invApproveBtn').disabled = _loadedInvoiceStatus === 'DONE';
+  document.getElementById('invApproveBtn').textContent =
+    _loadedInvoiceStatus === 'DONE' ? '✅ Approved' : '✅ Approve';
+}
+
+async function approveSavedInvoice() {
+  if (!_editingGeneratedInvoiceId || _loadedInvoiceStatus === 'DONE') return;
+  const invoice = (_accDocs || []).find(item => item.id === _editingGeneratedInvoiceId && isGeneratedInvoice(item));
+  if (!invoice) {
+    alert('The selected invoice is no longer available. Refresh the Sales Register and try again.');
+    return;
+  }
+  if (!confirm(`Approve invoice ${invoice.docNo || ''}?`)) return;
+  const button = document.getElementById('invApproveBtn');
+  button.disabled = true;
+  try {
+    const res = await fetch(`${DemoWorks.API}/sales/docs/${encodeURIComponent(invoice.id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ invoiceStatus: 'DONE' })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      alert(`Could not approve invoice: ${data.error || 'The Sales Register rejected the request.'}`);
+      return;
+    }
+    invoice.invoiceStatus = 'DONE';
+    _loadedInvoiceStatus = 'DONE';
+    document.getElementById('invSavedInvoiceModeNotice').textContent = 'Invoice approved. Any later edit will return it to Pending review.';
+    updateSavedInvoiceActions();
+    alert(`✅ Invoice ${invoice.docNo || ''} approved.`);
+  } catch (error) {
+    alert(`Could not approve invoice: ${error.message}`);
+  } finally {
+    button.disabled = _loadedInvoiceStatus === 'DONE';
+  }
+}
+
+async function deleteSavedInvoice() {
+  if (!_editingGeneratedInvoiceId) return;
+  const invoice = (_accDocs || []).find(item => item.id === _editingGeneratedInvoiceId && isGeneratedInvoice(item));
+  if (!invoice) {
+    alert('The selected invoice is no longer available. Refresh the Sales Register and try again.');
+    return;
+  }
+  if (!confirm(`Delete invoice ${invoice.docNo || ''} from the Sales Register? This cannot be undone.`)) return;
+  try {
+    const res = await fetch(`${DemoWorks.API}/sales/docs/${encodeURIComponent(invoice.id)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      alert(`Could not delete invoice: ${data.error || 'The Sales Register rejected the request.'}`);
+      return;
+    }
+    alert(`Invoice ${invoice.docNo || ''} deleted.`);
+    await loadAccountsFromSales();
+    startNewInvoice();
+  } catch (error) {
+    alert(`Could not delete invoice: ${error.message}`);
+  }
+}
+
 function prefillInvFromPo(poId) {
   const po = (_accDocs || []).find(x => x.id === poId);
   if (!po) return;
+  document.getElementById('invPoPick').value = po.id;
   document.getElementById('invEntity').value = po.entity === 'MA' ? 'MA' : 'MCE';
+  setInvoiceSellerDefaults();
   document.getElementById('invBuyer').value = po.customer || '';
   document.getElementById('invPoNo').value = po.docNo || '';
   document.getElementById('invPoDate').value = po.date || '';
   const amt = po.poStatus === 'PARTIALLY CLOSED' && po.pendingBasic !== undefined ? Number(po.pendingBasic) : Number(po.basicValue || po.grossValue || 0);
   _invItems = [{ hs: '84261100', desc: po.product || po.remarks || `Supply against PO ${po.docNo}`, qty: Number(po.qty) || 1, rate: amt }];
   renderInvItemsTable();
+}
+
+function searchInvoicePoOptions(query, clearSelection = false) {
+  const list = document.getElementById('invPoOptions');
+  const search = document.getElementById('invPoSearch');
+  const selected = document.getElementById('invPoPick');
+  if (!list || !search || !selected) return;
+  if (clearSelection) selected.value = '';
+  const normalize = value => String(value || '').toLowerCase().replace(/[·•]/g, ' ').replace(/\s+/g, ' ').trim();
+  const term = normalize(query);
+  const pos = (_accDocs || []).filter(po => po.docType === 'PO');
+  if (!term) {
+    list.innerHTML = '<div style="padding:9px 10px;color:var(--txt3);font-size:.75rem;">Type a customer name or PO number to search.</div>';
+  } else {
+    const matches = pos.filter(po => normalize(`${po.docNo || ''} ${po.customer || po.partyName || ''}`).includes(term)).slice(0, 40);
+    list.innerHTML = matches.length
+      ? `<button type="button" data-inv-po-id="" style="display:block;width:100%;padding:8px 10px;text-align:left;border:0;border-bottom:1px solid var(--bdr);background:var(--s2);color:var(--txt2);cursor:pointer;font-size:.75rem;">— Manual Entry (clear PO link) —</button>` +
+        matches.map(po => `<button type="button" role="option" data-inv-po-id="${_esc(po.id)}" style="display:block;width:100%;padding:8px 10px;text-align:left;border:0;border-bottom:1px solid var(--bdr);background:var(--s1);color:var(--txt);cursor:pointer;font-size:.75rem;">${_esc(po.docNo || 'PO')} · ${_esc(po.customer || po.partyName || 'Customer not recorded')}</button>`).join('')
+      : '<div style="padding:9px 10px;color:var(--txt3);font-size:.75rem;">No matching PO. You can continue with manual entry.</div>';
+  }
+  list.style.display = 'block';
+}
+
+function selectInvoicePo(poId) {
+  const po = (_accDocs || []).find(item => item.id === poId);
+  const search = document.getElementById('invPoSearch');
+  const list = document.getElementById('invPoOptions');
+  if (!po) {
+    document.getElementById('invPoPick').value = '';
+    search.value = '';
+    list.style.display = 'none';
+    return;
+  }
+  search.value = `${po.docNo || 'PO'} · ${po.customer || po.partyName || ''}`;
+  document.getElementById('invPoPick').value = po.id;
+  list.style.display = 'none';
+  prefillInvFromPo(po.id);
+}
+
+function handleInvoicePoSearchKeydown(event) {
+  const list = document.getElementById('invPoOptions');
+  if (event.key === 'Escape') {
+    list.style.display = 'none';
+  } else if (event.key === 'Enter' && list.style.display !== 'none') {
+    const firstOption = list.querySelector('[data-inv-po-id]:not([data-inv-po-id=""])');
+    if (firstOption) {
+      event.preventDefault();
+      firstOption.click();
+    }
+  }
 }
 
 function renderInvItemsTable() {
@@ -399,33 +727,94 @@ async function saveGeneratedInvoiceToSales() {
   const fmt = document.getElementById('invFormat').value;
   const sub = _invItems.reduce((s, it) => s + (Number(it.qty)||0)*(Number(it.rate)||0), 0);
   const gst = fmt === 'INDIAN' && document.getElementById('invGstMode').value !== 'NONE' ? sub * 0.18 : 0;
+  const isUpdate = Boolean(_editingGeneratedInvoiceId);
+  const items = _invItems.map(item => ({
+    hs: String(item.hs || ''),
+    desc: String(item.desc || ''),
+    qty: Number(item.qty) || 1,
+    rate: Number(item.rate) || 0
+  }));
+  const buyerDetails = document.getElementById('invBuyer').value;
   const body = {
     docType: 'INVOICE',
     entity: document.getElementById('invEntity').value,
     date: document.getElementById('invDate').value,
     docNo: document.getElementById('invNo').value.trim(),
     poRef: document.getElementById('invPoNo').value.trim(),
-    customer: (document.getElementById('invBuyer').value.split('\n')[0] || '').trim(),
-    product: _invItems.map(i => i.desc).filter(Boolean).join('; ').slice(0, 120),
+    customer: (buyerDetails.split('\n')[0] || '').trim(),
+    product: items.map(item => item.desc).filter(Boolean).join('; ').slice(0, 120),
+    qty: items.reduce((sum, item) => sum + item.qty, 0) || 1,
     basicValue: Math.round(sub * 100) / 100,
     gstValue: Math.round(gst * 100) / 100,
     grossValue: Math.round((sub + gst) * 100) / 100,
-    invoiceStatus: 'DONE',
-    remarks: `${fmt} Invoice`
+    invoiceStatus: 'PENDING',
+    remarks: `${fmt} Invoice`,
+    invoiceDetails: {
+      format: fmt,
+      sellerDetails: document.getElementById('invSellerDetails').value,
+      buyerDetails,
+      customerCode: document.getElementById('invCustCode').value,
+      orderRef: document.getElementById('invOrderRef').value,
+      terms: document.getElementById('invTerms').value,
+      paymentTerms: document.getElementById('invPayTerms').value,
+      currency: document.getElementById('invCurrency').value,
+      gstMode: document.getElementById('invGstMode').value,
+      placeOfSupply: document.getElementById('invPlaceSupply').value,
+      ewayBill: document.getElementById('invEway').value,
+      destinationCountry: document.getElementById('invDestCountry').value,
+      shippedPer: document.getElementById('invShippedPer').value,
+      portOfLoading: document.getElementById('invPortLoad').value,
+      portOfDischarge: document.getElementById('invPortDis').value,
+      iecNo: document.getElementById('invIec').value,
+      lutArn: document.getElementById('invLutArn').value,
+      poDate: document.getElementById('invPoDate').value,
+      items
+    }
   };
-  const res = await fetch(`${DemoWorks.API}/sales/docs`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (res.ok) {
-    alert('✅ Invoice saved to Sales Register!');
-    loadAccountsFromSales();
-  } else {
-    alert('❌ Could not save invoice.');
+  const button = document.getElementById('invSaveBtn');
+  button.disabled = true;
+  button.textContent = isUpdate ? 'Updating invoice…' : 'Saving invoice…';
+  try {
+    const url = isUpdate
+      ? `${DemoWorks.API}/sales/docs/${encodeURIComponent(_editingGeneratedInvoiceId)}`
+      : `${DemoWorks.API}/sales/docs`;
+    const res = await fetch(url, {
+      method: isUpdate ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      alert(`Could not ${isUpdate ? 'update' : 'save'} invoice: ${data.error || 'The Sales Register rejected the request.'}`);
+      return;
+    }
+    _editingGeneratedInvoiceId = data.item.id;
+    _loadedInvoiceStatus = 'PENDING';
+    document.getElementById('invSavedInvoiceSearch').value = `${data.item.docNo || 'Invoice'} · ${data.item.customer || ''}`;
+    document.getElementById('invModalTitle').textContent = `✏️ Edit Invoice — ${data.item.docNo || ''}`;
+    document.getElementById('invSavedInvoiceModeNotice').textContent = 'Saved invoice is Pending review. View / Print it, approve it, or edit the fields below.';
+    document.getElementById('invSavedInvoiceModeNotice').style.display = 'block';
+    updateSavedInvoiceActions();
+    alert(`✅ Invoice ${isUpdate ? 'updated' : 'saved'} in Sales Register.`);
+    await loadAccountsFromSales();
+  } catch (error) {
+    alert(`Could not ${isUpdate ? 'update' : 'save'} invoice: ${error.message}`);
+  } finally {
+    button.disabled = false;
+    button.textContent = _editingGeneratedInvoiceId ? '💾 Update Invoice in Sales Register' : '💾 Save to Sales Register';
   }
 }
 
 function printGeneratedInvoice() {
   const fmt = document.getElementById('invFormat').value;
   const entity = document.getElementById('invEntity').value;
-  const orgName = entity === 'MA' ? 'DemoWorks ASSOCIATES' : 'DemoWorks CRANES AND EQUIPMENTS PVT LTD';
+  const sellerDetailsLines = (document.getElementById('invSellerDetails').value || invoiceSellerDefault(entity))
+    .split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const orgName = sellerDetailsLines[0] || (entity === 'MA' ? 'DemoWorks ASSOCIATES' : 'DemoWorks CRANES & EQUIPMENTS PVT. LTD.');
+  const sellerDetailLabel = /\b(?:PAN(?:\s*NO)?|GSTIN|GST|UDYAM|CIN|MICR|IFSC|SWIFT|IEC|TAN|TIN|UIN|STATE\s*(?:NAME|CODE)|CUSTOMER\s*CODE|E-?MAIL|TEL(?:EPHONE)?|FAX)\b\s*[:#-]?/i;
+  const letterheadAddressHtml = sellerDetailsLines.slice(1).filter(line => !sellerDetailLabel.test(line)).map(line => _esc(line)).join('<br>');
+  const consignorDetailsHtml = [orgName, ...sellerDetailsLines.slice(1)].map(line => _esc(line)).join('<br>');
+  const sellerBlockHtml = `<b style="font-size:15px;">${_esc(orgName)}</b>${letterheadAddressHtml ? `<br>${letterheadAddressHtml}` : ''}`;
   const invNo = document.getElementById('invNo').value.trim();
   const invDate = document.getElementById('invDate').value;
   const buyer = _esc(document.getElementById('invBuyer').value).replace(/\n/g, '<br>');
@@ -443,21 +832,29 @@ function printGeneratedInvoice() {
 
   const win = window.open('', '_blank', 'width=950,height=780');
   win.document.write(`<!DOCTYPE html><html><head><title>${_esc(invNo)}</title><style>
-    body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#111;margin:18px;}
-    table{width:100%;border-collapse:collapse;} td,th{border:1px solid #222;padding:5px 7px;vertical-align:top;}
-    .hdr{display:flex;justify-content:space-between;align-items:center;border:1px solid #222;padding:8px 12px;border-bottom:none;}
+    @page{size:A4 portrait;margin:8mm;}
+    *{box-sizing:border-box;}
+    body{font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.25;color:#111;margin:0;}
+    table{width:100%;table-layout:fixed;border-collapse:collapse;}
+    td,th{border:1px solid #222;padding:5px 6px;vertical-align:top;overflow-wrap:anywhere;}
+    .hdr{display:grid;grid-template-columns:100px minmax(0,1fr) 76px;gap:8px;align-items:center;border:1px solid #222;padding:8px 10px;border-bottom:none;}
+    .hdr-logo{display:block;width:100%;max-height:46px;object-fit:contain;}
+    .hdr-seller{min-width:0;text-align:center;font-size:9.5px;line-height:1.25;overflow-wrap:anywhere;}
+    .hdr-kind{text-align:right;font-size:9px;font-weight:700;overflow-wrap:anywhere;}
+    tr{break-inside:avoid;page-break-inside:avoid;}
     .no-print{margin-bottom:10px;text-align:right;} @media print{.no-print{display:none;}}
   </style></head><body>
   <div class="no-print"><button onclick="window.print()" style="padding:7px 14px;background:#2563eb;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:700;">🖨️ Print / Save as PDF</button></div>
   <div class="hdr">
-    <img src="${location.origin}//shared/demo-mark.svg" style="height:46px;">
-    <div style="text-align:center;"><b style="font-size:15px;">${orgName}</b><br>100 Example Avenue</div>
-    <div style="text-align:right;font-weight:700;">ORIGINAL<br>${fmt === 'INDIAN' ? 'TAX INVOICE' : 'EXPORT INVOICE'}</div>
+    <img class="hdr-logo" src="${location.origin}/shared/DemoWorks_logo.jpg">
+    <div class="hdr-seller">${sellerBlockHtml}</div>
+    <div class="hdr-kind">ORIGINAL<br>${fmt === 'INDIAN' ? 'TAX INVOICE' : 'EXPORT INVOICE'}</div>
   </div>
   <table>
-    <tr><td colspan="2"><b>${fmt === 'INDIAN' ? 'TAX INVOICE' : 'INVOICE'}</b></td><td colspan="2"><b>PAN NO:</b> DEMO-ID<br><b>GSTIN:</b> DEMO-ID</td><td colspan="2"><b>INVOICE NO:</b> ${_esc(invNo)}<br><b>DATE:</b> ${_esc(invDate)}</td></tr>
+    <colgroup><col style="width:8%;"><col style="width:12%;"><col style="width:34%;"><col style="width:11%;"><col style="width:17%;"><col style="width:18%;"></colgroup>
+    <tr><td colspan="3"><b>${fmt === 'INDIAN' ? 'TAX INVOICE' : 'INVOICE'}</b></td><td colspan="3"><b>INVOICE NO:</b> ${_esc(invNo)}<br><b>DATE:</b> ${_esc(invDate)}</td></tr>
     <tr><td colspan="3"><b>NOTIFY / BUYER:</b><br>${buyer}<br>${custCode ? `<b>Code / GSTIN:</b> ${custCode}` : ''}</td>
-        <td colspan="3"><b>CONSIGNOR: MANUFACTURER / BENEFICIARY</b><br>${orgName}<br>PO No.: ${poNo} &nbsp;|&nbsp; PO Date: ${poDate}<br>${orderRef ? `Customer Order Ref: ${orderRef}` : ''}</td></tr>
+        <td colspan="3"><b>CONSIGNOR: MANUFACTURER / BENEFICIARY</b><br>${consignorDetailsHtml}<br>PO No.: ${poNo} &nbsp;|&nbsp; PO Date: ${poDate}<br>${orderRef ? `Customer Order Ref: ${orderRef}` : ''}</td></tr>
     ${fmt === 'INTERNATIONAL' ? `
     <tr><td><b>SHIPPED PER</b></td><td colspan="2">${_esc(document.getElementById('invShippedPer').value)}</td><td><b>COUNTRY OF ORIGIN</b></td><td colspan="2">INDIA</td></tr>
     <tr><td><b>PORT OF LOADING</b></td><td colspan="2">${_esc(document.getElementById('invPortLoad').value)}</td><td><b>COUNTRY OF DESTINATION</b></td><td colspan="2">${_esc(document.getElementById('invDestCountry').value)}</td></tr>
@@ -465,23 +862,23 @@ function printGeneratedInvoice() {
     <tr><td><b>PLACE OF SUPPLY</b></td><td colspan="2">${_esc(document.getElementById('invPlaceSupply').value)}</td><td><b>E-WAY BILL / TRANSPORT</b></td><td colspan="2">${_esc(document.getElementById('invEway').value || 'NA')}</td></tr>`}
     <tr><td><b>SHIPMENT TERMS</b></td><td colspan="2">${terms}</td><td><b>PAYMENT TERMS</b></td><td colspan="2">${payTerms}</td></tr>
     <tr style="background:#f3f4f6;font-weight:700;text-align:center;">
-      <th style="width:45px;">SR. NO</th><th style="width:90px;">HS / HSN CODE</th><th colspan="2">DESCRIPTION OF GOODS / SERVICES</th><th style="width:75px;">QTY</th><th style="width:110px;">UNIT PRICE (${cur})</th><th style="width:115px;">TOTAL (${cur})</th>
+      <th>SR. NO</th><th>HS / HSN CODE</th><th>DESCRIPTION OF GOODS / SERVICES</th><th>QTY</th><th>UNIT PRICE (${cur})</th><th>TOTAL (${cur})</th>
     </tr>
     ${_invItems.map((it, idx) => `<tr>
       <td style="text-align:center;">${idx + 1}</td>
       <td style="text-align:center;">${_esc(it.hs)}</td>
-      <td colspan="2">${_esc(it.desc).replace(/\n/g, '<br>')}</td>
+      <td>${_esc(it.desc).replace(/\n/g, '<br>')}</td>
       <td style="text-align:center;">${it.qty} NOS</td>
       <td style="text-align:right;">${Number(it.rate||0).toFixed(2)}</td>
       <td style="text-align:right;font-weight:700;">${((Number(it.qty)||0)*(Number(it.rate)||0)).toFixed(2)}</td>
     </tr>`).join('')}
     ${fmt === 'INDIAN' && gst > 0 ? (gstMode === 'CGST_SGST'
-      ? `<tr><td colspan="6" style="text-align:right;">CGST @ 9%</td><td style="text-align:right;">${(gst/2).toFixed(2)}</td></tr><tr><td colspan="6" style="text-align:right;">SGST @ 9%</td><td style="text-align:right;">${(gst/2).toFixed(2)}</td></tr>`
-      : `<tr><td colspan="6" style="text-align:right;">IGST @ 18%</td><td style="text-align:right;">${gst.toFixed(2)}</td></tr>`) : ''}
-    <tr style="font-weight:700;background:#f8fafc;"><td colspan="6" style="text-align:right;">TOTAL (${cur})</td><td style="text-align:right;">${grand.toFixed(2)}</td></tr>
-    <tr><td colspan="4">Demo invoice · No payment details</td>
-        <td colspan="3" rowspan="2" style="text-align:center;vertical-align:bottom;height:90px;"><b>FOR ${orgName}</b><br><br><br>AUTHORISED SIGNATORY</td></tr>
-    <tr><td colspan="4" style="font-size:9.5px;"><b>Declarations:</b><br>
+      ? `<tr><td colspan="5" style="text-align:right;">CGST @ 9%</td><td style="text-align:right;">${(gst/2).toFixed(2)}</td></tr><tr><td colspan="5" style="text-align:right;">SGST @ 9%</td><td style="text-align:right;">${(gst/2).toFixed(2)}</td></tr>`
+      : `<tr><td colspan="5" style="text-align:right;">IGST @ 18%</td><td style="text-align:right;">${gst.toFixed(2)}</td></tr>`) : ''}
+    <tr style="font-weight:700;background:#f8fafc;"><td colspan="5" style="text-align:right;">TOTAL (${cur})</td><td style="text-align:right;">${grand.toFixed(2)}</td></tr>
+    <tr><td colspan="3"><b>Beneficiary Bank:</b> Demo account</td></tr>
+        <td colspan="3" rowspan="2" style="text-align:center;vertical-align:bottom;height:90px;"><b>FOR ${_esc(orgName)}</b><br><br><br>AUTHORISED SIGNATORY</td></tr>
+    <tr><td colspan="3" style="font-size:9.5px;"><b>Declarations:</b><br>
       ${fmt === 'INTERNATIONAL'
         ? `1) We intend to claim rewards under Remission of Duties and Taxes on Export Products "RODTEP".<br>2) Supply Meant For Export Under Letter Of Undertaking vide ARN No.: ${_esc(document.getElementById('invLutArn').value)} without Payment Of Integrated Tax.<br>3) I/We undertake to abide by provisions of FEMA, 1999.<br>4) We hereby declare that the goods mentioned in this invoice are of Indian Origin and manufacture.`
         : `1) We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.<br>2) Subject to Pune Jurisdiction.`}

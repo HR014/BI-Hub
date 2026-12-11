@@ -1332,7 +1332,7 @@ function renderCharts() {
   const O = getChartOpts();
   const won  = leads.filter(l => isWonStatus(l['Inquiry Status']));
   const lost = leads.filter(l => isLostStatus(l['Inquiry Status']));
-  const quots= leads.filter(l => l['Quotation No']&&String(l['Quotation No']).trim());
+  const quots= leads.filter(l => !isDirectQuoteReference(l) && l['Quotation No']&&String(l['Quotation No']).trim());
   const quotReq = leads.filter(l => isQuotationRequiredStatus(l['Inquiry Status']));
   const rev  = typeof sumUniqueQuoteValue === 'function'
     ? sumUniqueQuoteValue(kpiLeads, orderValue)
@@ -1365,7 +1365,7 @@ function renderCharts() {
   const monthLeads = kpiLeads.filter(l => ymd(l.Date).startsWith(curMonth));
   setV('vMonth', monthLeads.length);
   const mCurQuotReq = monthLeads.filter(l => /QUOTATION\s*REQ/i.test(l['Inquiry Status'] || '')).length;
-  const mCurQuotSh  = monthLeads.filter(l => /QUOTATION\s*SHARED|PO\s*EXPECTED/i.test(l['Inquiry Status'] || '')).length;
+  const mCurQuotSh  = monthLeads.filter(l => !isDirectQuoteReference(l) && /QUOTATION\s*SHARED|PO\s*EXPECTED/i.test(l['Inquiry Status'] || '')).length;
   const mCurWon     = monthLeads.filter(l => /WIN|WON/i.test(l['Inquiry Status'] || '')).length;
   setV('vMonthSub', `${mCurQuotReq} Q.Req · ${mCurQuotSh} Shared · ${mCurWon} Won`);
 

@@ -308,6 +308,9 @@ function addSalesDoc(payload = {}) {
     poStatus,
     invoiceStatus,
     remarks: String(payload.remarks || '').trim(),
+    ...(docType === 'INVOICE' && payload.invoiceDetails && typeof payload.invoiceDetails === 'object' && !Array.isArray(payload.invoiceDetails)
+      ? { invoiceDetails: payload.invoiceDetails }
+      : {}),
     file: savedFileName,
     fileName: payload.fileName || savedFileName,
     createdAt: new Date().toISOString()

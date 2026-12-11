@@ -491,8 +491,340 @@ function renderLeadReportWordHtml({ leads = [], fy = '2026-2027', filterSummary 
 </html>`;
 }
 
+function computeProjectReportAnalytics(projects = [], today = new Date().toISOString().slice(0, 10)) {
+  const completed = project => ['COMPLETED', 'DELIVERED', 'DISPATCHED'].includes(
+    String(project.statusOverride || project.status || '').trim().toUpperCase()
+  ) || project.workflowPhase === 'Closed';
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || '').slice(0, 10));
+  const activeProjects = projects.filter(project => !completed(project));
+  const overdueProjects = activeProjects.filter(project =>
+    validDate(project.expectedDelivery) && String(project.expectedDelivery).slice(0, 10) < today
+  );
+  const dueSoonProjects = activeProjects.filter(project => {
+    const delivery = String(project.expectedDelivery || '').slice(0, 10);
+    if (!validDate(delivery) || delivery < today) return false;
+    const limit = new Date(`${today}T00:00:00.000Z`);
+    limit.setUTCDate(limit.getUTCDate() + 30);
+    return delivery <= limit.toISOString().slice(0, 10);
+  });
+  const missingDeliveryCount = projects.filter(project => !validDate(project.expectedDelivery)).length;
+  const progressValues = projects.map(project => Number(project.progress)).filter(Number.isFinite);
+  const averageProgress = progressValues.length
+    ? Math.round(progressValues.reduce((sum, value) => sum + value, 0) / progressValues.length)
+    : 0;
+  const countBy = selector => {
+    const map = new Map();
+    projects.forEach(project => {
+      const key = String(selector(project) || 'Unspecified').trim() || 'Unspecified';
+      map.set(key, (map.get(key) || 0) + 1);
+    });
+    return [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  };
+  const statusList = countBy(project => project.statusOverride || project.status || 'Unspecified');
+  const productList = countBy(project => project.productType);
+  const urgentCount = activeProjects.filter(project => ['URGENT', 'HIGH'].includes(String(project.priority || '').toUpperCase())).length;
+  const insights = [
+    `${projects.length} projects are in this report: ${activeProjects.length} active and ${projects.length - activeProjects.length} completed.`,
+    overdueProjects.length
+      ? `${overdueProjects.length} active project(s) are past the expected dispatch date. Prioritize a delivery review.`
+      : 'No active projects are past their expected dispatch date.',
+    dueSoonProjects.length ? `${dueSoonProjects.length} active project(s) are due within the next 30 days.` : '',
+    missingDeliveryCount ? `${missingDeliveryCount} project(s) have no expected dispatch date recorded.` : '',
+    urgentCount ? `${urgentCount} active project(s) are marked Urgent or High priority.` : '',
+    productList[0] ? `Most represented product: ${productList[0][0]} (${productList[0][1]} project${productList[0][1] === 1 ? '' : 's'}).` : ''
+  ].filter(Boolean);
+
+  return {
+    total: projects.length,
+    active: activeProjects.length,
+    completed: projects.length - activeProjects.length,
+    overdue: overdueProjects.length,
+    dueSoon: dueSoonProjects.length,
+    averageProgress,
+    statusList,
+    productList,
+    insights
+  };
+}
+
+function renderProjectReportPdfBuffer({ projects = [], filterSummary = 'All Projects', includeData = false } = {}) {
+  return new Promise((resolve, reject) => {
+    const analytics = computeProjectReportAnalytics(projects);
+    const doc = new PDFDocument({
+      size: 'A4',
+      layout: 'landscape',
+      margins: { top: 28, bottom: 30, left: 30, right: 30 },
+      bufferPages: true
+    });
+    const chunks = [];
+    doc.on('data', chunk => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    const left = 30;
+    const right = doc.page.width - 30;
+    const contentW = right - left;
+    const bottom = doc.page.height - 34;
+    const generated = fmtPrettyDate(new Date().toISOString().slice(0, 10));
+    const showValue = projects.some(project => project.projectValueInr != null);
+
+    const drawHeader = (scope, subtitle = '') => {
+      let textX = left;
+      if (fs.existsSync(LOGO_PATH)) {
+        doc.image(LOGO_PATH, left, 20, { fit: [46, 42] });
+        textX += 54;
+      }
+      doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(13)
+        .text('DemoWorks CRANES & EQUIPMENTS PVT. LTD.', textX, 20, { width: right - textX, lineBreak: false });
+      doc.fillColor('#1e3a8a').font('Helvetica-Bold').fontSize(9)
+        .text('Project Execution Report', textX, 38, { width: right - textX, lineBreak: false });
+      doc.fillColor('#64748b').font('Helvetica').fontSize(7.5)
+        .text(`Scope: ${filterSummary}  |  ${scope}  |  Generated: ${generated}`, textX, 52, { width: right - textX, lineBreak: false, ellipsis: true });
+      if (subtitle) {
+        doc.fillColor('#334155').font('Helvetica-Bold').fontSize(8)
+          .text(subtitle, left, 72, { width: contentW, lineBreak: false });
+      }
+      doc.moveTo(left, subtitle ? 88 : 68).lineTo(right, subtitle ? 88 : 68).lineWidth(1.2).strokeColor('#1e3a8a').stroke();
+      return subtitle ? 98 : 78;
+    };
+
+    let y = drawHeader(includeData ? 'Insights + Project Data' : 'Insights Only');
+    const kpis = [
+      { label: 'TOTAL PROJECTS', value: analytics.total, color: '#2563eb' },
+      { label: 'ACTIVE', value: analytics.active, color: '#0891b2' },
+      { label: 'COMPLETED', value: analytics.completed, color: '#059669' },
+      { label: 'OVERDUE', value: analytics.overdue, color: '#dc2626' },
+      { label: 'AVG. PROGRESS', value: `${analytics.averageProgress}%`, color: '#7c3aed' }
+    ];
+    const gap = 7;
+    const cardW = (contentW - gap * (kpis.length - 1)) / kpis.length;
+    kpis.forEach((card, index) => {
+      const x = left + index * (cardW + gap);
+      doc.roundedRect(x, y, cardW, 47, 5).fillAndStroke('#f8fafc', '#cbd5e1');
+      doc.rect(x, y, cardW, 4).fill(card.color);
+      doc.fillColor('#64748b').font('Helvetica-Bold').fontSize(6.5)
+        .text(card.label, x + 7, y + 10, { width: cardW - 14, lineBreak: false });
+      doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(14)
+        .text(String(card.value), x + 7, y + 23, { width: cardW - 14, lineBreak: false });
+    });
+    y += 59;
+
+    const insightH = 25 + analytics.insights.length * 13;
+    doc.roundedRect(left, y, contentW, insightH, 5).fillAndStroke('#eff6ff', '#bfdbfe');
+    doc.fillColor('#1e3a8a').font('Helvetica-Bold').fontSize(8.5)
+      .text('KEY INSIGHTS & DELIVERY HIGHLIGHTS', left + 10, y + 7, { lineBreak: false });
+    analytics.insights.forEach((line, index) => {
+      doc.fillColor('#1e293b').font('Helvetica').fontSize(7.4)
+        .text(`•  ${line}`, left + 12, y + 21 + index * 13, { width: contentW - 24, lineBreak: false, ellipsis: true });
+    });
+    y += insightH + 10;
+
+    const drawBreakdown = (x, boxY, width, title, rows, color) => {
+      const visibleRows = rows.slice(0, 7);
+      const boxH = 25 + Math.max(1, visibleRows.length) * 17;
+      doc.roundedRect(x, boxY, width, boxH, 5).fillAndStroke('#ffffff', '#cbd5e1');
+      doc.rect(x, boxY, width, 18).fill('#f1f5f9');
+      doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(7.5)
+        .text(title, x + 8, boxY + 5, { width: width - 16, lineBreak: false });
+      const max = Math.max(1, ...visibleRows.map(([, count]) => count));
+      visibleRows.forEach(([label, count], index) => {
+        const rowY = boxY + 24 + index * 17;
+        const labelW = Math.min(115, width * 0.38);
+        const barW = width - labelW - 36;
+        doc.fillColor('#334155').font('Helvetica').fontSize(6.8)
+          .text(label, x + 8, rowY, { width: labelW - 4, lineBreak: false, ellipsis: true });
+        doc.roundedRect(x + labelW + 4, rowY + 2, barW, 7, 3).fill('#e2e8f0');
+        doc.roundedRect(x + labelW + 4, rowY + 2, Math.max(3, (count / max) * barW), 7, 3).fill(color);
+        doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(6.8)
+          .text(String(count), x + width - 24, rowY, { width: 16, align: 'right', lineBreak: false });
+      });
+      return boxH;
+    };
+
+    if (y + 130 > bottom) {
+      doc.addPage();
+      y = drawHeader(includeData ? 'Insights + Project Data' : 'Insights Only', 'PROJECT OVERVIEW');
+    }
+    const breakdownGap = 12;
+    const breakdownW = (contentW - breakdownGap) / 2;
+    const statusH = drawBreakdown(left, y, breakdownW, 'PROJECT STATUS', analytics.statusList, '#2563eb');
+    const productH = drawBreakdown(left + breakdownW + breakdownGap, y, breakdownW, 'PRODUCT MIX', analytics.productList, '#7c3aed');
+    y += Math.max(statusH, productH) + 10;
+
+    if (includeData) {
+      doc.addPage();
+      y = drawHeader('Insights + Project Data', 'PROJECT REGISTER DATA');
+      const columns = [
+        { label: 'PROJECT / CUSTOMER', width: 145 },
+        { label: 'PRODUCT', width: 84 },
+        { label: 'TEAM / DEPT.', width: 85 },
+        { label: 'PO DATE', width: 58 },
+        { label: 'DISPATCH', width: 65 },
+        { label: 'STATUS / STAGE', width: 90 },
+        { label: 'PRIORITY', width: 52 },
+        { label: 'PROGRESS', width: 48 },
+        { label: 'PO / QUOTATION', width: 93 },
+        ...(showValue ? [{ label: 'VALUE (INR)', width: 61 }] : [])
+      ];
+      const tableW = columns.reduce((sum, column) => sum + column.width, 0);
+      const drawTableHeader = () => {
+        doc.rect(left, y, tableW, 20).fill('#1e3a8a');
+        let x = left;
+        columns.forEach(column => {
+          doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(6.1)
+            .text(column.label, x + 3, y + 6, { width: column.width - 6, lineBreak: false, ellipsis: true });
+          x += column.width;
+        });
+        y += 20;
+      };
+      drawTableHeader();
+      projects.forEach((project, index) => {
+        if (y + 31 > bottom) {
+          doc.addPage();
+          y = drawHeader('Insights + Project Data', 'PROJECT REGISTER DATA — CONTINUED');
+          drawTableHeader();
+        }
+        const rowY = y;
+        const rowH = 31;
+        if (index % 2 === 1) doc.rect(left, rowY, tableW, rowH).fill('#f8fafc');
+        doc.moveTo(left, rowY + rowH).lineTo(left + tableW, rowY + rowH).lineWidth(0.35).strokeColor('#cbd5e1').stroke();
+        const projectInfo = [
+          { main: project.projectName || '-', sub: `${project.id || ''} · ${project.clientName || ''}` },
+          { main: project.productType || '-' },
+          { main: project.assignedTeam || projectDepartmentForReport(project) },
+          { main: fmtPrettyDate(project.poDate) },
+          { main: fmtPrettyDate(project.expectedDelivery) },
+          { main: project.statusOverride || project.status || '-' },
+          { main: project.priority || 'NORMAL' },
+          { main: `${Math.max(0, Math.min(100, Number(project.progress) || 0))}%` },
+          { main: [project.poNo, project.quoteRef].filter(Boolean).join(' / ') || '-' },
+          ...(showValue ? [{ main: project.projectValueInr == null ? '-' : fmtInrPlain(project.projectValueInr) }] : [])
+        ];
+        let x = left;
+        projectInfo.forEach((cell, cellIndex) => {
+          const width = columns[cellIndex].width;
+          doc.fillColor('#0f172a').font(cellIndex === 0 ? 'Helvetica-Bold' : 'Helvetica').fontSize(cellIndex === 0 ? 6.2 : 6.1)
+            .text(cell.main, x + 3, rowY + 4, { width: width - 6, lineBreak: false, ellipsis: true });
+          if (cell.sub) {
+            doc.fillColor('#64748b').font('Helvetica').fontSize(5.5)
+              .text(cell.sub, x + 3, rowY + 16, { width: width - 6, lineBreak: false, ellipsis: true });
+          }
+          x += width;
+        });
+        y += rowH;
+      });
+    }
+
+    const range = doc.bufferedPageRange();
+    for (let index = range.start; index < range.start + range.count; index++) {
+      doc.switchToPage(index);
+      doc.fillColor('#64748b').font('Helvetica').fontSize(7)
+        .text(`DemoWorks Cranes & Equipments Pvt. Ltd.  |  Page ${index + 1} of ${range.count}`,
+          left, doc.page.height - 20, { width: contentW, align: 'center', lineBreak: false });
+    }
+    doc.end();
+  });
+}
+
+function projectDepartmentForReport(project) {
+  if (project.workflowDepartments?.length) return project.workflowDepartments.join(' / ');
+  const status = String(project.statusOverride || project.status || '').toUpperCase();
+  if (['COMPLETED', 'DELIVERED', 'DISPATCHED'].includes(status) || project.workflowPhase === 'Closed') return 'Completed';
+  if (project.boughtOut || status === 'IN_PURCHASE') return 'Purchase';
+  if (status.includes('DESIGN') || status.includes('DWG')) return 'Design';
+  if (status.includes('PRODUCTION')) return 'Production';
+  if (status.includes('DISPATCH')) return 'Dispatch';
+  return project.assignedTeam || 'Projects';
+}
+
+function renderProjectReportWordHtml({ projects = [], filterSummary = 'All Projects', includeData = false } = {}) {
+  const analytics = computeProjectReportAnalytics(projects);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+  const summaryTable = (heading, rows) => `
+    <h3>${esc(heading)}</h3>
+    <table class="summary-table"><tr><th>Category</th><th>Projects</th></tr>
+      ${rows.slice(0, 10).map(([label, count]) => `<tr><td>${esc(label)}</td><td>${count}</td></tr>`).join('')}
+    </table>`;
+  const showValue = projects.some(project => project.projectValueInr != null);
+  const dataTable = includeData ? `
+    <h2>Project Register Data</h2>
+    <table class="project-table">
+      <thead><tr>
+        <th>Project / Customer</th><th>Product</th><th>Team / Department</th><th>PO Date</th>
+        <th>Expected Dispatch</th><th>Status / Stage</th><th>Priority</th><th>Progress</th><th>PO / Quotation</th>
+        ${showValue ? '<th>Value (INR)</th>' : ''}
+      </tr></thead>
+      <tbody>${projects.map(project => `<tr>
+        <td><b>${esc(project.projectName || '-')}</b><br><span>${esc(project.id || '')} · ${esc(project.clientName || '')}</span></td>
+        <td>${esc(project.productType || '-')}</td>
+        <td>${esc(project.assignedTeam || projectDepartmentForReport(project))}</td>
+        <td>${esc(fmtPrettyDate(project.poDate))}</td>
+        <td>${esc(fmtPrettyDate(project.expectedDelivery))}</td>
+        <td>${esc(project.statusOverride || project.status || '-')}</td>
+        <td>${esc(project.priority || 'NORMAL')}</td>
+        <td>${Math.max(0, Math.min(100, Number(project.progress) || 0))}%</td>
+        <td>${esc([project.poNo, project.quoteRef].filter(Boolean).join(' / ') || '-')}</td>
+        ${showValue ? `<td>${project.projectValueInr == null ? '-' : esc(fmtInrPlain(project.projectValueInr))}</td>` : ''}
+      </tr>`).join('')}</tbody>
+    </table>` : '';
+
+  return `
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>Project Execution Report</title>
+<style>
+  @page { size: landscape; margin: 18mm; }
+  body { font-family: Calibri, Arial, sans-serif; color: #0f172a; margin: 24px; }
+  h2 { color: #1e3a8a; font-size: 15pt; margin: 20px 0 8px; }
+  h3 { color: #1e3a8a; font-size: 11pt; margin: 14px 0 6px; }
+  .header { border-bottom: 3px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 14px; }
+  .header h1 { margin: 0; color: #0f172a; font-size: 18pt; }
+  .header p { margin: 4px 0 0; color: #475569; font-size: 9.5pt; }
+  .kpis { width: 100%; margin: 10px 0; border-collapse: separate; border-spacing: 6px; }
+  .kpis td { padding: 10px; border: 1px solid #cbd5e1; background: #f8fafc; width: 20%; }
+  .kpis span { display: block; color: #64748b; font-size: 8pt; font-weight: bold; }
+  .kpis strong { display: block; color: #1e3a8a; font-size: 16pt; margin-top: 3px; }
+  .insights { background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #2563eb; padding: 12px; }
+  .insights ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
+  .summary-table, .project-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  .summary-table th, .summary-table td, .project-table th, .project-table td { border: 1px solid #cbd5e1; padding: 5px; text-align: left; vertical-align: top; }
+  .summary-table th, .project-table th { background: #1e3a8a; color: #fff; }
+  .project-table { font-size: 7.5pt; }
+  .project-table tbody tr:nth-child(even) { background: #f8fafc; }
+  .project-table span { color: #64748b; font-size: 7pt; }
+</style></head>
+<body>
+  <div class="header">
+    <h1>DemoWorks CRANES &amp; EQUIPMENTS PVT. LTD.</h1>
+    <p><b>Project Execution Report</b> | Scope: ${esc(filterSummary)} | Generated: ${esc(generatedDate())}</p>
+    <p>Report type: ${includeData ? 'Insights + Project Data' : 'Insights Only'}</p>
+  </div>
+  <table class="kpis"><tr>
+    <td><span>TOTAL PROJECTS</span><strong>${analytics.total}</strong></td>
+    <td><span>ACTIVE</span><strong>${analytics.active}</strong></td>
+    <td><span>COMPLETED</span><strong>${analytics.completed}</strong></td>
+    <td><span>OVERDUE</span><strong>${analytics.overdue}</strong></td>
+    <td><span>AVG. PROGRESS</span><strong>${analytics.averageProgress}%</strong></td>
+  </tr></table>
+  <div class="insights"><b>Key Insights &amp; Delivery Highlights</b><ul>
+    ${analytics.insights.map(line => `<li>${esc(line)}</li>`).join('')}
+  </ul></div>
+  ${summaryTable('Project Status Breakdown', analytics.statusList)}
+  ${summaryTable('Product Mix', analytics.productList)}
+  ${dataTable}
+</body></html>`;
+}
+
+function generatedDate() {
+  return fmtPrettyDate(new Date().toISOString().slice(0, 10));
+}
+
 module.exports = {
   computeReportAnalytics,
+  computeProjectReportAnalytics,
   renderLeadReportPdfBuffer,
-  renderLeadReportWordHtml
+  renderLeadReportWordHtml,
+  renderProjectReportPdfBuffer,
+  renderProjectReportWordHtml
 };

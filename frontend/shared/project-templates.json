@@ -755,6 +755,104 @@
         "group": "Electrical",
         "label": "LIMIT SWICH WITH CABLE WITH BRAKET"
       }
+    ],
+    "Portable Gantry Crane": [
+      {"key":"capacity","group":"Crane","label":"Rated capacity"},
+      {"key":"span","group":"Crane","label":"Clear span"},
+      {"key":"lift","group":"Crane","label":"Height of lift"},
+      {"key":"overallHeight","group":"Crane","label":"Overall height"},
+      {"key":"travel","group":"Crane","label":"Long travel arrangement and length"},
+      {"key":"hoist","group":"Hoisting","label":"Hoist make, model and type"},
+      {"key":"speeds","group":"Hoisting","label":"Hoisting and travel speeds"},
+      {"key":"power","group":"Electrical","label":"Power supply and control voltage"},
+      {"key":"controls","group":"Electrical","label":"Control method"},
+      {"key":"wheels","group":"Structure","label":"Wheel and rail details"},
+      {"key":"duty","group":"Application","label":"Duty class and operating environment"},
+      {"key":"installationSite","group":"Handover","label":"Installation site"}
+    ],
+    "Monorail": [
+      {"key":"capacity","group":"System","label":"Rated capacity"},
+      {"key":"route","group":"System","label":"Track route and total length"},
+      {"key":"lift","group":"Hoisting","label":"Height of lift"},
+      {"key":"beam","group":"Structure","label":"Track beam size and material"},
+      {"key":"suspension","group":"Structure","label":"Suspension and support details"},
+      {"key":"hoist","group":"Hoisting","label":"Hoist make, model and type"},
+      {"key":"trolley","group":"Hoisting","label":"Trolley type"},
+      {"key":"speeds","group":"Hoisting","label":"Hoisting and travel speeds"},
+      {"key":"power","group":"Electrical","label":"Power supply and control voltage"},
+      {"key":"controls","group":"Electrical","label":"Control method"},
+      {"key":"duty","group":"Application","label":"Duty class and operating environment"},
+      {"key":"installationSite","group":"Handover","label":"Installation site and layout reference"}
+    ],
+    "Underslung": [
+      {"key":"capacity","group":"Crane","label":"Rated capacity"},
+      {"key":"span","group":"Crane","label":"Crane span"},
+      {"key":"lift","group":"Hoisting","label":"Height of lift"},
+      {"key":"runway","group":"Structure","label":"Runway length and support details"},
+      {"key":"beam","group":"Structure","label":"Bridge and runway beam details"},
+      {"key":"hoist","group":"Hoisting","label":"Hoist make, model and type"},
+      {"key":"speeds","group":"Hoisting","label":"Hoisting, cross and long travel speeds"},
+      {"key":"power","group":"Electrical","label":"Power supply and control voltage"},
+      {"key":"controls","group":"Electrical","label":"Control method"},
+      {"key":"duty","group":"Application","label":"Duty class and operating environment"},
+      {"key":"clearance","group":"Application","label":"Building clearance and obstructions"},
+      {"key":"installationSite","group":"Handover","label":"Installation site"}
+    ],
+    "Goliath": [
+      {"key":"capacity","group":"Crane","label":"Rated capacity"},
+      {"key":"span","group":"Crane","label":"Clear span"},
+      {"key":"lift","group":"Crane","label":"Height of lift"},
+      {"key":"gantry","group":"Structure","label":"Leg and gantry arrangement"},
+      {"key":"rail","group":"Structure","label":"Runway rail and wheel details"},
+      {"key":"hoist","group":"Hoisting","label":"Hoist make, model and type"},
+      {"key":"speeds","group":"Hoisting","label":"Hoisting, cross and long travel speeds"},
+      {"key":"power","group":"Electrical","label":"Power supply and control voltage"},
+      {"key":"controls","group":"Electrical","label":"Control method and safety devices"},
+      {"key":"wind","group":"Application","label":"Wind and outdoor operating requirements"},
+      {"key":"duty","group":"Application","label":"Duty class"},
+      {"key":"installationSite","group":"Handover","label":"Installation site"}
+    ],
+    "Hoist": [
+      {"key":"type","group":"Hoisting","label":"Hoist type, make and model"},
+      {"key":"capacity","group":"Hoisting","label":"Rated capacity"},
+      {"key":"lift","group":"Hoisting","label":"Height of lift"},
+      {"key":"duty","group":"Hoisting","label":"Duty class"},
+      {"key":"speeds","group":"Hoisting","label":"Hoisting speed(s)"},
+      {"key":"trolley","group":"Travel","label":"Trolley and travel arrangement"},
+      {"key":"supply","group":"Electrical","label":"Power supply and control voltage"},
+      {"key":"controls","group":"Electrical","label":"Control method"},
+      {"key":"rope","group":"Hoisting","label":"Rope/chain, falls and hook details"},
+      {"key":"limits","group":"Safety","label":"Limit switches and safety devices"},
+      {"key":"environment","group":"Application","label":"Operating environment"},
+      {"key":"installationSite","group":"Handover","label":"Installation site"}
+    ],
+    "Manipulator": [
+      {"key":"type","group":"System","label":"Manipulator type and model"},
+      {"key":"capacity","group":"System","label":"Rated payload"},
+      {"key":"reach","group":"System","label":"Working reach and movement envelope"},
+      {"key":"tool","group":"End effector","label":"Gripper/tooling type"},
+      {"key":"workpiece","group":"End effector","label":"Workpiece dimensions and handling points"},
+      {"key":"application","group":"Application","label":"Application and operation sequence"},
+      {"key":"mounting","group":"Structure","label":"Mounting and foundation details"},
+      {"key":"supply","group":"Utilities","label":"Power/air supply requirements"},
+      {"key":"controls","group":"Controls","label":"Control and safety interface"},
+      {"key":"interface","group":"Controls","label":"Machine/PLC interface"},
+      {"key":"environment","group":"Application","label":"Operating environment"},
+      {"key":"installationSite","group":"Handover","label":"Installation site"}
+    ],
+    "Others": [
+      {"key":"description","group":"Equipment","label":"Equipment description and model"},
+      {"key":"capacity","group":"Equipment","label":"Capacity or rated duty"},
+      {"key":"dimensions","group":"Equipment","label":"Overall dimensions and envelope"},
+      {"key":"materials","group":"Equipment","label":"Materials and construction"},
+      {"key":"performance","group":"Performance","label":"Performance requirements"},
+      {"key":"supply","group":"Utilities","label":"Power and utility requirements"},
+      {"key":"controls","group":"Controls","label":"Controls and safety requirements"},
+      {"key":"interface","group":"Interfaces","label":"Mounting and equipment interfaces"},
+      {"key":"standards","group":"Compliance","label":"Applicable standards and certificates"},
+      {"key":"supplyScope","group":"Handover","label":"Scope of supply and exclusions"},
+      {"key":"environment","group":"Application","label":"Operating environment"},
+      {"key":"installationSite","group":"Handover","label":"Installation site"}
     ]
   },
   "matrix": {
@@ -1178,6 +1276,76 @@
         "group": "Production",
         "label": "LIMIT SWICH WITH CABLE WITH BRAKET"
       }
+    ],
+    "Portable Gantry Crane": [
+      {"key":"gantry","group":"Fabrication","label":"Gantry frame and legs fabricated"},
+      {"key":"bridge","group":"Fabrication","label":"Bridge structure and end connections completed"},
+      {"key":"wheels","group":"Travel","label":"Wheels, bearings and travel mechanism fitted"},
+      {"key":"hoist","group":"Hoisting","label":"Hoist and trolley installed"},
+      {"key":"electrical","group":"Electrical","label":"Electrical and control equipment installed"},
+      {"key":"limits","group":"Safety","label":"Travel limits and safety stops verified"},
+      {"key":"loadtest","group":"Testing","label":"Load test and inspection completed"},
+      {"key":"finish","group":"Dispatch","label":"Finish, documentation and dispatch checked"}
+    ],
+    "Monorail": [
+      {"key":"track","group":"Structure","label":"Track sections and joints checked"},
+      {"key":"supports","group":"Structure","label":"Hangers and support connections secured"},
+      {"key":"trolley","group":"Travel","label":"Trolley movement and end stops checked"},
+      {"key":"hoist","group":"Hoisting","label":"Hoist and hook assembly inspected"},
+      {"key":"power","group":"Electrical","label":"Power feed and control system tested"},
+      {"key":"limits","group":"Safety","label":"Limits and safety devices verified"},
+      {"key":"loadtest","group":"Testing","label":"Load test and inspection completed"},
+      {"key":"handover","group":"Handover","label":"Drawings, certificates and handover documents ready"}
+    ],
+    "Underslung": [
+      {"key":"bridge","group":"Structure","label":"Bridge and end carriages completed"},
+      {"key":"runway","group":"Structure","label":"Runway supports and clearances verified"},
+      {"key":"wheels","group":"Travel","label":"Wheels and travel drives fitted"},
+      {"key":"hoist","group":"Hoisting","label":"Hoist and trolley installed"},
+      {"key":"power","group":"Electrical","label":"Power feed and control system tested"},
+      {"key":"safety","group":"Safety","label":"Limits, buffers and safety devices verified"},
+      {"key":"loadtest","group":"Testing","label":"Load test and inspection completed"},
+      {"key":"handover","group":"Handover","label":"Drawings, certificates and handover documents ready"}
+    ],
+    "Goliath": [
+      {"key":"legs","group":"Structure","label":"Gantry legs and bracing completed"},
+      {"key":"girder","group":"Structure","label":"Main girder and end connections completed"},
+      {"key":"travel","group":"Travel","label":"Rail wheels and long travel drives checked"},
+      {"key":"hoist","group":"Hoisting","label":"Hoist and cross travel assembly installed"},
+      {"key":"power","group":"Electrical","label":"Power feed and controls tested"},
+      {"key":"safety","group":"Safety","label":"Buffers, limits and wind safety provisions checked"},
+      {"key":"loadtest","group":"Testing","label":"Load test and inspection completed"},
+      {"key":"handover","group":"Handover","label":"Documentation and dispatch readiness verified"}
+    ],
+    "Hoist": [
+      {"key":"body","group":"Inspection","label":"Hoist body and nameplate inspected"},
+      {"key":"rope","group":"Hoisting","label":"Rope/chain, hook and reeving checked"},
+      {"key":"brake","group":"Hoisting","label":"Brake and drive operation tested"},
+      {"key":"trolley","group":"Travel","label":"Trolley and travel operation checked"},
+      {"key":"electrical","group":"Electrical","label":"Wiring and control pendant checked"},
+      {"key":"limits","group":"Safety","label":"Limit switches and safety devices verified"},
+      {"key":"loadtest","group":"Testing","label":"Load test and inspection completed"},
+      {"key":"documents","group":"Handover","label":"Certificates and operating manual received"}
+    ],
+    "Manipulator": [
+      {"key":"structure","group":"Structure","label":"Structure and mounting inspected"},
+      {"key":"motion","group":"Assembly","label":"Axes and movement range verified"},
+      {"key":"tool","group":"Tooling","label":"Gripper/tooling fitted and checked"},
+      {"key":"utilities","group":"Utilities","label":"Power and air connections verified"},
+      {"key":"controls","group":"Controls","label":"Controls and machine interface tested"},
+      {"key":"safety","group":"Safety","label":"Safety functions and interlocks tested"},
+      {"key":"trial","group":"Testing","label":"Workpiece handling trial completed"},
+      {"key":"handover","group":"Handover","label":"Training and documentation completed"}
+    ],
+    "Others": [
+      {"key":"material","group":"Inspection","label":"Materials and supplied components verified"},
+      {"key":"assembly","group":"Assembly","label":"Assembly and mounting completed"},
+      {"key":"utilities","group":"Utilities","label":"Power and utility connections checked"},
+      {"key":"controls","group":"Controls","label":"Controls and interfaces tested"},
+      {"key":"safety","group":"Safety","label":"Safety provisions verified"},
+      {"key":"performance","group":"Testing","label":"Functional/performance test completed"},
+      {"key":"documents","group":"Handover","label":"Certificates and documentation collected"},
+      {"key":"handover","group":"Handover","label":"Customer/site handover completed"}
     ]
   }
 }

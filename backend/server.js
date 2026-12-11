@@ -603,21 +603,42 @@ app.get('/api/project-workflow/:id/files/:fileId', workflowActor, (req, res) => 
   res.download(file.path, file.name);
 });
 
-app.get('/api/projects', (req, res) => {
-  try {
-    const user = sessionUser(req);
-    const canSeeValues = user && hubUsersDb.getUsersMap()[user]?.pages?.includes('projects');
-    const items = projectsDb.listProjects(canSeeValues);
-    if (canSeeValues) {
-      const orders = salesDocs.loadSalesDocs().filter(doc => doc.docType === 'PO');
-      for (const item of items) {
-        const matches = orders.filter(order => item.poDocId ? order.id === item.poDocId :
-          item.poNo && String(order.docNo || '').trim().toUpperCase() === item.poNo.trim().toUpperCase()
-          && String(order.customer || '').trim().toUpperCase() === String(item.clientName || '').trim().toUpperCase());
-        item.orderDescription = matches.length === 1 ? matches[0].product : item.projectName;
-        item.projectValueInr = item.recordedValueInr ?? (matches.length === 1 ? Number(matches[0].basicValue) || null : null);
+function findLinkedProjectPo(project, orders) {
+  if (project.poDocId) {
+    const linked = orders.filter(order => order.id === project.poDocId);
+    if (linked.length === 1) return linked[0];
+  }
+  if (!project.poNo) return null;
+  const matches = orders.filter(order =>
+    String(order.docNo || '').trim().toUpperCase() === String(project.poNo || '').trim().toUpperCase()
+    && String(order.customer || '').trim().toUpperCase() === String(project.clientName || '').trim().toUpperCase()
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function projectItemsForUser(username) {
+  const canSeeValues = Boolean(username && hubUsersDb.getUsersMap()[username]?.pages?.includes('projects'));
+  const items = projectsDb.listProjects(canSeeValues);
+  const orders = salesDocs.loadSalesDocs().filter(doc => doc.docType === 'PO');
+  for (const item of items) {
+    const order = findLinkedProjectPo(item, orders);
+    if (order) {
+      item.poDate = String(order.date || order.docDate || '').slice(0, 10);
+      if (item.expectedDeliverySource === 'AUTO' && item.poDate) {
+        item.expectedDelivery = projectsDb.calculateDispatchDate(item.poDate);
       }
     }
+    if (canSeeValues) {
+      item.orderDescription = order ? order.product : item.projectName;
+      item.projectValueInr = item.recordedValueInr ?? (order ? Number(order.basicValue) || null : null);
+    }
+  }
+  return items;
+}
+
+app.get('/api/projects', (req, res) => {
+  try {
+    const items = projectItemsForUser(sessionUser(req));
     res.json({ success: true, count: items.length, items });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -627,23 +648,32 @@ app.get('/api/projects', (req, res) => {
 app.post('/api/projects', (req, res) => {
   try {
     const payload = {...req.body};
+    const orders = salesDocs.loadSalesDocs().filter(doc => doc.docType === 'PO');
+    const linkedPo = findLinkedProjectPo(payload, orders);
+    payload.poDate = linkedPo ? String(linkedPo.date || linkedPo.docDate || '').slice(0, 10) : '';
     if (!hubUsersDb.getUsersMap()[sessionUser(req)]?.pages?.includes('projects')) delete payload.projectValueInr;
     const result = projectsDb.createProject(payload);
     res.json({ success: true, ...result });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.statusCode || 500).json({ success: false, message: err.message });
   }
 });
 
 app.put('/api/projects/:id', (req, res) => {
   try {
     const payload = {...req.body};
+    const existing = projectsDb.listProjects(false).find(project => project.id === req.params.id);
+    const orders = salesDocs.loadSalesDocs().filter(doc => doc.docType === 'PO');
+    const linkedPo = existing && findLinkedProjectPo(existing, orders);
+    payload.poDate = linkedPo
+      ? String(linkedPo.date || linkedPo.docDate || '').slice(0, 10)
+      : existing?.poDate || '';
     if (!hubUsersDb.getUsersMap()[sessionUser(req)]?.pages?.includes('projects')) delete payload.projectValueInr;
     const updated = projectsDb.updateProject(req.params.id, payload);
     if (!updated) return res.status(404).json({ success: false, message: 'Project not found' });
     res.json({ success: true, project: updated });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.statusCode || 500).json({ success: false, message: err.message });
   }
 });
 
@@ -656,6 +686,45 @@ app.delete('/api/projects/:id', (req, res) => {
     res.json({ success: true });
   } catch (err) {
     res.status(err.statusCode || 500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/reports/projects', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const format = String(req.query.format || body.format || 'pdf').toLowerCase();
+    if (!['pdf', 'word', 'doc', 'docx'].includes(format)) {
+      return res.status(400).json({ message: 'Choose PDF or Word format.' });
+    }
+    if (!Array.isArray(body.projectIds) || body.projectIds.length > 5000) {
+      return res.status(400).json({ message: 'Select projects from the current tracker results.' });
+    }
+    const projectIds = new Set(body.projectIds.filter(id => typeof id === 'string').map(id => id.trim()).filter(Boolean));
+    if (!projectIds.size) return res.status(400).json({ message: 'No projects were selected for this report.' });
+
+    const projects = projectItemsForUser(sessionUser(req)).filter(project => projectIds.has(String(project.id)));
+    if (!projects.length) return res.status(404).json({ message: 'The selected projects could not be found.' });
+
+    const options = {
+      projects,
+      filterSummary: String(body.filterSummary || 'Current tracker filters').slice(0, 500),
+      includeData: body.includeData === true
+    };
+    const dateTag = new Date().toISOString().slice(0, 10);
+    if (['word', 'doc', 'docx'].includes(format)) {
+      const html = reportGen.renderProjectReportWordHtml(options);
+      res.setHeader('Content-Type', 'application/msword; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="DemoWorks_Project_Report_${dateTag}.doc"`);
+      return res.send(Buffer.from('\uFEFF' + html, 'utf8'));
+    }
+
+    const pdf = await reportGen.renderProjectReportPdfBuffer(options);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="DemoWorks_Project_Report_${dateTag}.pdf"`);
+    res.send(pdf);
+  } catch (err) {
+    console.error('[API] Error generating Project Report:', err);
+    res.status(500).json({ message: err.message || 'The project report could not be generated.' });
   }
 });
 

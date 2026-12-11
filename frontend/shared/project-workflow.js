@@ -25,6 +25,7 @@ export async function mountProjectWorkflow(page) {
   let busy = false;
   const views = ['Overview', 'Open', 'Closed', 'In Design', 'In Production', 'Bought-out'];
   const url = '/api/project-workflow';
+  let unsavedChanges = false;
 
   const request = async (path, body) => {
     const response = await fetch(url + path, {
@@ -60,15 +61,98 @@ export async function mountProjectWorkflow(page) {
   const statusEl = () => host.querySelector('[data-workflow-status]');
   const setStatus = message => { if (statusEl()) statusEl().textContent = message; };
 
-  function printSheet(title, entries, sections) {
+  function sheetDocument(title, entries, sections, options = {}) {
+    const rows = pairs => pairs.map(([label,value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(removePrices(value))}</td></tr>`).join('');
+    const letterhead = options.letterhead
+      ? `<table class="letterhead"><tr><td class="letterhead-logo"><img src="${escapeHtml(options.letterhead.logo)}" alt="DemoWorks Associates logo"></td><td class="letterhead-brand"><strong>DemoWorks ASSOCIATES</strong><span>Project Execution</span></td><td class="letterhead-meta"><strong>Minutes of Meeting</strong><span>Prepared: ${escapeHtml(options.letterhead.date)}</span></td></tr></table>`
+      : '';
+    return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+      <style>@page{size:A4;margin:16mm}body{font:11pt Arial,sans-serif;margin:24px;color:#172033}h1{font-size:21pt;margin:0 0 12px}h2{font-size:13pt;margin:18px 0 6px;color:#263448}table{border-collapse:collapse;width:100%;margin:8px 0 18px}tr{break-inside:avoid}th,td{border:1px solid #bec7d4;text-align:left;vertical-align:top;padding:7px;white-space:pre-wrap}th{width:30%;background:#eef2f8}.letterhead{margin:0 0 20px;border-bottom:3px solid #b4232b}.letterhead td{border:0;vertical-align:middle;padding:0 0 12px}.letterhead-logo{width:72px}.letterhead-logo img{width:58px;height:58px;object-fit:contain}.letterhead-brand strong{display:block;font-size:16pt;letter-spacing:.04em}.letterhead-brand span,.letterhead-meta span{display:block;margin-top:4px;color:#566174;font-size:9pt}.letterhead-meta{text-align:right}.letterhead-meta strong{font-size:11pt;color:#b4232b}</style>
+      <body>${letterhead}<h1>${escapeHtml(title)}</h1>${options.heading ? `<h2>${escapeHtml(options.heading)}</h2>` : ''}<table>${rows(entries)}</table>${sections.map(([heading,pairs]) => `<h2>${escapeHtml(heading)}</h2><table>${rows(pairs)}</table>`).join('')}</body></html>`;
+  }
+
+  function printHtml(html) {
     const preview = window.open('', '_blank');
     if (!preview) { setStatus('Allow pop-ups to open the print preview.'); return; }
-    const rows = pairs => pairs.map(([label,value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(removePrices(value))}</td></tr>`).join('');
-    preview.document.write(`<!doctype html><html lang="en"><meta charset="utf-8"><title>${escapeHtml(title)}</title>
-      <style>body{font:12pt Arial,sans-serif;margin:24px;color:#172033}h1{font-size:21pt}table{border-collapse:collapse;width:100%;margin:10px 0 22px}tr{break-inside:avoid}th,td{border:1px solid #bec7d4;text-align:left;padding:6px;white-space:pre-wrap}th{width:35%;background:#eef2f8}</style>
-      <h1>${escapeHtml(title)}</h1><table>${rows(entries)}</table>${sections.map(([heading,pairs]) => `<h2>${escapeHtml(heading)}</h2><table>${rows(pairs)}</table>`).join('')}</html>`);
+    preview.document.write(html);
     preview.document.close();
     preview.print();
+  }
+
+  function printSheet(title, entries, sections) {
+    printHtml(sheetDocument(title, entries, sections));
+  }
+
+  function downloadHtml(title, html) {
+    const blob = new Blob(['\ufeff', html], {type:'application/msword;charset=utf-8'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${title.replace(/[^a-z0-9_-]+/gi,'_')}.doc`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  function downloadSheet(title, entries, sections) {
+    downloadHtml(title, sheetDocument(title, entries, sections));
+  }
+
+  async function assetDataUrl(path) {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error('The company letterhead logo could not be loaded.');
+    const blob = await response.blob();
+    return new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('The company letterhead logo could not be read.'));
+      reader.onerror = () => reject(reader.error || new Error('The company letterhead logo could not be read.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function kickoffProjectDetails(p) {
+    return [
+      ['Project number',p.id],['Project',p.projectName],['Customer',p.clientName],['Product',p.productType],
+      ['PO reference',p.poNo],['Quotation reference',p.quoteRef],['Project owner',p.projectOwner],
+      ['Assigned team',p.assignedTeam],['Workflow phase',p.phase],['Start date',p.startDate],['Target delivery',p.expectedDelivery]
+    ];
+  }
+
+  function kickoffSections(p) {
+    const formatDate = value => value ? (window.fmtDateLabel?.(value) || value) : '';
+    const equipment = (p.equipment || []).map(item => {
+      const specs = Object.entries(item.fields || {})
+        .filter(([key,value]) => String(value || '').trim() && !commercialLine.test(key) && !commercialLine.test(value))
+        .map(([key,value]) => {
+          const label = specRows(item).find(field => field.key === key)?.label || key;
+          return `${label}: ${value}`;
+        });
+      return [item.number, [
+        item.label,
+        item.type,
+        item.boughtOut ? 'Bought-out' : '',
+        `Stage: ${item.stage}`,
+        item.designer ? `Designer: ${item.designer}` : '',
+        ...specs
+      ].filter(Boolean).join('\n')];
+    });
+    return [
+      ['Meeting', [
+        ['Meeting date',formatDate(p.kickoff?.date)],
+        ['Participants',p.kickoff?.participants],
+        ['Discussion, decisions and actions',kickoffNotes(p.kickoff?.notes) || '—']
+      ]],
+      ['Equipment and technical scope',equipment.length ? equipment : [['Equipment','No equipment items recorded.']]]
+    ];
+  }
+
+  async function kickoffDocument(p) {
+    const logo = await assetDataUrl('shared/demo-mark.svg');
+    const preparedDate = new Intl.DateTimeFormat('en-IN', {day:'2-digit',month:'long',year:'numeric'}).format(new Date());
+    return sheetDocument('Kickoff Meeting Minutes', kickoffProjectDetails(p), kickoffSections(p), {
+      heading:'Project information',
+      letterhead:{logo,date:preparedDate}
+    });
   }
 
   function projectDetails(p) {
@@ -93,7 +177,7 @@ export async function mountProjectWorkflow(page) {
     if (canProject) {
       host.dataset.panel = requestedPanel;
       const tabs = [['specs','Technical sheet'],['mom','Kickoff MoM'],['design','Design & approvals'],['discussion','Project notes']];
-      host.innerHTML = `<div class="project-workflow-heading"><h2>${escapeHtml(projectId)} · Project workspace</h2><a class="btn-sm" href="projects.html">Back to tracker</a></div>
+      host.innerHTML = `<div class="project-workflow-heading"><h2>${escapeHtml(projectId)} · Project workspace</h2><a class="btn-sm" href="projects.html?view=register">Back to tracker</a></div>
         <nav class="project-module-tabs" aria-label="Project workspace">${tabs.map(([key,label]) => `<button type="button" class="btn-sm" data-panel="${key}" aria-pressed="${requestedPanel === key}">${label}</button>`).join('')}</nav>
         <p role="status" data-workflow-status></p>${p ? renderProject(p,equipment) : ''}`;
       return;
@@ -109,10 +193,9 @@ export async function mountProjectWorkflow(page) {
   }
 
   function draftTemplate(type, boughtOut) {
-    if (boughtOut) return '';
     const rows = specRows({type});
     const matrix = catalog.matrix[templateType(type)] || [];
-    return `${matrix.length ? `<details class="project-matrix"><summary>Production matrix · ${matrix.length} checks</summary><ol>${matrix.map(field => `<li>${escapeHtml(field.label)}</li>`).join('')}</ol></details>` : '<p>No production matrix supplied for this product.</p>'}<details open><summary>Fill technical sheet · ${escapeHtml(type)}</summary><div class="project-workflow-grid">
+    return `${matrix.length ? `<details class="project-matrix"><summary>Execution checklist · ${matrix.length} checks</summary><div class="project-workflow-grid">${matrix.map(field => `<label class="workflow-checkbox"><input type="checkbox" disabled>${escapeHtml(field.label)}</label>`).join('')}</div></details>` : ''}<details open><summary>Fill technical sheet · ${escapeHtml(type)}</summary><div class="project-workflow-grid">
       ${rows.map((field,i) => `${!i || rows[i-1].group !== field.group ? `<h5 class="workflow-wide">${escapeHtml(field.group)}</h5>` : ''}<label>${escapeHtml(field.label)}<input data-spec-key="${escapeHtml(field.key)}"></label>`).join('')}
       </div></details>`;
 
@@ -131,7 +214,7 @@ export async function mountProjectWorkflow(page) {
         <div class="project-workflow-heading"><h3>${escapeHtml(p.projectName)}</h3></div>
         <p>${escapeHtml([p.clientName,p.assignedTeam,p.expectedDelivery && (window.fmtDateLabel?.(p.expectedDelivery) || p.expectedDelivery)].filter(Boolean).join(' · '))}</p>
         <p>${p.equipment.length} equipment · Projects ${total('projects')} min logged · Design ${total('design')} min logged</p>
-        ${canProject ? `<div class="project-workflow-tabs"><button type="button" class="btn-sm" data-workflow="mom" ${p.kickoff ? '' : 'disabled'}>Print kickoff MoM</button></div>
+        ${canProject ? `<div class="project-workflow-tabs"><button type="button" class="btn-sm" data-workflow="mom" ${p.kickoff ? '' : 'disabled'}>Print kickoff MoM</button><button type="button" class="btn-sm" data-workflow="momDownload" ${p.kickoff ? '' : 'disabled'}>Download MoM (.doc)</button></div>
           ${p.closedAt ? '' : `<details open class="project-workflow-section kickoff-form"><summary>Kickoff meeting</summary>
           <form class="project-workflow-grid" data-form="kickoff">
             <label>Meeting date<input type="date" name="date" required value="${escapeHtml(p.kickoff?.date || '')}"></label>
@@ -157,7 +240,8 @@ export async function mountProjectWorkflow(page) {
 
   function renderEquipment(p, item) {
     const fields = specRows(item);
-    const mayEditSheet = canProject && !p.closedAt && item.stage === 'specification';
+    const mayEditSheet = canProject && !p.closedAt &&
+      (item.stage === 'specification' || (item.boughtOut && item.stage === 'procurement'));
     const actions = !p.closedAt && (canProject ? !reviewsByDesign.has(item.stage) : reviewsByDesign.has(item.stage)) ? item.actions : [];
     const prodRows = catalog.matrix[templateType(item.type)] || [];
     const downloads = item.files.map(file => `<li><button type="button" class="btn-sm" data-file="${escapeHtml(file.id)}">${escapeHtml(file.name)}</button> <small>${escapeHtml([file.by,safeDate(file.at),file.note].filter(Boolean).join(' · '))}</small></li>`).join('');
@@ -167,15 +251,17 @@ export async function mountProjectWorkflow(page) {
         <h4>${escapeHtml(item.number)} · ${escapeHtml(item.label)}${item.boughtOut ? ' · Bought-out' : ''}</h4>
         ${item.designer ? `<p>Designer: ${escapeHtml(item.designer)}</p>` : ''}
         <p>Projects ${asHours(item.elapsed.projects)} elapsed · ${item.minutes.projects} min logged<br>Design ${asHours(item.elapsed.design)} elapsed · ${item.minutes.design} min logged${Number.isFinite(item.totalElapsed) ? `<br>Total turnaround ${asHours(item.totalElapsed)}` : ''}</p>
-        ${prodRows.length && !item.boughtOut ? `<details class="project-matrix"><summary>Production matrix · ${prodRows.length} checks</summary>
-           <div class="project-workflow-grid">${prodRows.map(field => `<label class="workflow-checkbox"><input type="checkbox" data-production="${escapeHtml(field.key)}" ${item.production[field.key]?.done ? 'checked' : ''} ${canProject && item.stage === 'production' && !p.closedAt ? '' : 'disabled'}>${escapeHtml(field.label)}${item.production[field.key]?.at ? ` · ${escapeHtml(safeDate(item.production[field.key].at))}` : ''}</label>`).join('')}</div>
+        ${prodRows.length ? `<details class="project-matrix"><summary>Execution checklist · ${prodRows.filter(field => item.production[field.key]?.done).length}/${prodRows.length} complete</summary>
+           <div class="project-workflow-grid">${prodRows.map(field => `<label class="workflow-checkbox"><input type="checkbox" data-production="${escapeHtml(field.key)}" ${item.production[field.key]?.done ? 'checked' : ''} ${canProject && ['production','procurement'].includes(item.stage) && !p.closedAt ? '' : 'disabled'}>${escapeHtml(field.label)}${item.production[field.key]?.at ? ` · ${escapeHtml(safeDate(item.production[field.key].at))}` : ''}</label>`).join('')}</div>
         </details>` : ''}
-        ${item.boughtOut ? '' : `<details open class="technical-fields"><summary>${mayEditSheet ? 'Fill technical sheet' : 'View technical sheet'}</summary>
+        <details open class="technical-fields"><summary>${mayEditSheet ? 'Fill technical sheet' : 'View technical sheet'}</summary>
           <form class="project-workflow-grid" data-form="specs">
+            ${mayEditSheet ? `<div class="workflow-wide technical-sheet-import"><label>Paste technical-sheet values<textarea data-spec-paste rows="4" placeholder="Paste label/value rows from ERP or Excel (for example: Capacity&#9;5 ton)"></textarea></label><div class="project-workflow-tabs"><button type="button" class="btn-sm" data-workflow="applyPastedSpecs">Apply pasted values</button><label class="btn-sm">Upload technical sheet<input type="file" name="sheetFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.csv,.txt,.png,.jpg,.jpeg,.webp" hidden></label></div><small>Paste tab-separated columns or “Field: value” lines, then review and save.</small></div>` : ''}
             ${fields.map((field, i) => `${i === 0 || fields[i-1].group !== field.group ? `<h5 class="workflow-wide">${escapeHtml(field.group)}</h5>` : ''}<label>${escapeHtml(field.label)}<input name="${escapeHtml(field.key)}" value="${escapeHtml(item.fields[field.key] || '')}" ${mayEditSheet ? '' : 'readonly'}></label>`).join('')}
             ${mayEditSheet ? '<button class="btn-sm" type="submit">Save technical sheet</button>' : ''}
+            <button class="btn-sm" type="button" data-workflow="specDownload">Download technical sheet (.doc)</button>
             <button class="btn-sm" type="button" data-workflow="specPrint">Print technical sheet</button>
-          </form></details>`}
+          </form></details>
         ${actions.length || !p.closedAt ? `<form class="project-workflow-grid project-workflow-section" data-form="transition">
           <label class="workflow-wide">Change note or approval reference<textarea name="note" rows="2"></textarea></label>
           ${actions.includes('Assign to Design') || actions.includes('Send to Design') ? `<label>Assigned designer<input name="designer" maxlength="100" value="${escapeHtml(item.designer || '')}"></label>` : ''}
@@ -201,6 +287,31 @@ export async function mountProjectWorkflow(page) {
     render();
   }
 
+  function applyPastedSpecs(form) {
+    const pasted = form.querySelector('[data-spec-paste]')?.value.trim();
+    if (!pasted) { setStatus('Paste technical-sheet values first.'); return; }
+    const normalize = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+      .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    const inputs = [...form.querySelectorAll('[name]')].filter(input => input.type !== 'file');
+    const lookup = new Map();
+    for (const input of inputs) {
+      lookup.set(normalize(input.name),input);
+      lookup.set(normalize(input.closest('label')?.firstChild?.textContent),input);
+    }
+    let applied = 0;
+    for (const line of pasted.split(/\r?\n/)) {
+      const pair = line.includes('\t') ? line.split('\t') : line.match(/^(.+?)\s*[:=]\s*(.*)$/);
+      if (!pair || pair.length < 2) continue;
+      const input = lookup.get(normalize(pair[0]));
+      const value = pair.slice(1).join('\t').trim();
+      if (input && value) { input.value = value; applied++; }
+    }
+    if (applied) {
+      unsavedChanges = true;
+      setStatus(`${applied} technical-sheet value${applied === 1 ? '' : 's'} applied. Review and save the sheet.`);
+    } else setStatus('No pasted field labels matched this product. Use “Field: value” lines or two-column rows.');
+  }
+
   async function save(payload) {
     if (busy || !projectId) return;
     busy = true;
@@ -216,6 +327,7 @@ export async function mountProjectWorkflow(page) {
         } catch (error) { sheetError = error.message; }
       }
       projects = projects.map(p => p.id === saved.id ? saved : p);
+      unsavedChanges = false;
       if (payload.action === 'add') selectedEquipment = saved.equipment.at(-1).id;
       render();
       if (payload.action === 'add') revealPanel();
@@ -298,13 +410,21 @@ export async function mountProjectWorkflow(page) {
     }
     const action = button.dataset.workflow;
     if (action === 'refresh') return reload().catch(error => setStatus(error.message));
+    if (action === 'applyPastedSpecs') return applyPastedSpecs(button.closest('form'));
     const p = project();
     if (!p) return;
     if (action === 'close' || action === 'reopen') return save({action});
-    if (action === 'mom') return printSheet('Kickoff Meeting Minutes', projectDetails(p), [
-      ['Meeting', [['Date',p.kickoff.date],['Participants',p.kickoff.participants],['Decisions and actions',kickoffNotes(p.kickoff.notes)]]],
-      ['Equipment', p.equipment.map(item => [item.number,`${item.type}${item.boughtOut ? ' · Bought-out' : ''}`])]
-    ]);
+    if (action === 'mom' || action === 'momDownload') {
+      if (!p.kickoff) { setStatus('Save kickoff meeting details before creating the MoM.'); return; }
+      try {
+        const html = await kickoffDocument(p);
+        if (action === 'mom') printHtml(html);
+        else downloadHtml('Kickoff_Meeting_Minutes', html);
+      } catch (error) {
+        setStatus(error.message);
+      }
+      return;
+    }
     const item = currentItem();
     if (action === 'customerDraft' && item) {
       const subject = `GA drawing approval — ${p.id} / ${item.number}`;
@@ -314,14 +434,18 @@ export async function mountProjectWorkflow(page) {
       link.click();
       setStatus('Attach the approved GA before sending the draft.');
     }
-    if (action === 'specPrint' && item) {
+    if (['specPrint','specDownload'].includes(action) && item) {
       const inputs = new FormData(button.closest('form'));
-      printSheet('Technical Specification Sheet', [...projectDetails(p), ['Equipment',item.number], ['Type',item.type]],
-        [['Technical specifications',specRows(item).map(field => [`${field.group} / ${field.label}`,inputs.get(field.key)])]]);
+      const title = `Technical_Specification_${item.number}`;
+      const entries = [...projectDetails(p), ['Equipment',item.number], ['Type',item.type]];
+      const sections = [['Technical specifications',specRows(item).map(field => [`${field.group} / ${field.label}`,inputs.get(field.key)])]];
+      if (action === 'specDownload') downloadSheet(title, entries, sections);
+      else printSheet('Technical Specification Sheet', entries, sections);
     }
   });
 
   host.addEventListener('change', event => {
+    if (event.target.closest('form[data-form]')) unsavedChanges = true;
     if (event.target.matches('[data-form="add"] [name="type"],[data-form="add"] [name="boughtOut"]')) {
       const form = event.target.form;
       const preview = form.querySelector('.project-template-preview');
@@ -351,7 +475,16 @@ export async function mountProjectWorkflow(page) {
     const fields = new FormData(form);
     const action = form.dataset.form;
     const payload = { action, equipmentId:selectedEquipment };
-    if (action === 'specs') payload.fields = Object.fromEntries(fields);
+    if (action === 'specs') {
+      payload.fields = Object.fromEntries([...fields].filter(([key]) => key !== 'sheetFile'));
+      const file = fields.get('sheetFile');
+      if (file?.size) {
+        if (file.size > 15 * 1024 * 1024) return setStatus('Choose a technical-sheet file under 15 MB.');
+        try {
+          payload.file = {name:file.name,data:await fileDataUrl(file)};
+        } catch { return setStatus('The technical-sheet file could not be read.'); }
+      }
+    }
     else if (action === 'add') Object.assign(payload, {number:fields.get('number'), type:fields.get('type'), boughtOut:fields.has('boughtOut'),draftFields:Object.fromEntries([...form.querySelectorAll('[data-spec-key]')].map(input => [input.dataset.specKey,input.value]))});
     else if (action === 'kickoff' || action === 'time' || action === 'discussion') Object.assign(payload, Object.fromEntries(fields));
     else {
@@ -362,19 +495,34 @@ export async function mountProjectWorkflow(page) {
       const file = fields.get('file');
       if (file?.size) {
         if (file.size > 15 * 1024 * 1024) return setStatus('Choose a file under 15 MB.');
-        try {
-          const data = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          });
-          payload.file = {name:file.name, data};
-        } catch { return setStatus('The attachment could not be read.'); }
+        try { payload.file = {name:file.name, data:await fileDataUrl(file)}; }
+        catch { return setStatus('The attachment could not be read.'); }
       }
     }
     save(payload);
   });
+
+  function fileDataUrl(file) {
+    return new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  host.addEventListener('input', event => {
+    if (event.target.closest('form[data-form]')) unsavedChanges = true;
+  });
+
+  if (canProject) {
+    const refreshVisibleWorkflow = () => {
+      if (document.visibilityState !== 'visible' || unsavedChanges) return;
+      reload().catch(error => setStatus(error.message));
+    };
+    window.setInterval(refreshVisibleWorkflow, 30000);
+    document.addEventListener('visibilitychange', refreshVisibleWorkflow);
+  }
 
   render();
   setStatus('Loading project workflow…');

@@ -4007,6 +4007,7 @@ function sumUniqueLeadMetric(leads, getValFn) {
   for (const v of byKey.values()) total += v;
   return total;
 }
+window.isDirectQuoteReference = row => /^direct(?:-|$)/i.test(String(row['Quotation No'] || '').trim());
 window.sumUniqueQuoteValue = sumUniqueLeadMetric;
 window.sumUniqueOrderValue = sumUniqueLeadMetric;
 
