@@ -814,76 +814,331 @@ function printGeneratedInvoice() {
   const sellerDetailLabel = /\b(?:PAN(?:\s*NO)?|GSTIN|GST|UDYAM|CIN|MICR|IFSC|SWIFT|IEC|TAN|TIN|UIN|STATE\s*(?:NAME|CODE)|CUSTOMER\s*CODE|E-?MAIL|TEL(?:EPHONE)?|FAX)\b\s*[:#-]?/i;
   const letterheadAddressHtml = sellerDetailsLines.slice(1).filter(line => !sellerDetailLabel.test(line)).map(line => _esc(line)).join('<br>');
   const consignorDetailsHtml = [orgName, ...sellerDetailsLines.slice(1)].map(line => _esc(line)).join('<br>');
-  const sellerBlockHtml = `<b style="font-size:15px;">${_esc(orgName)}</b>${letterheadAddressHtml ? `<br>${letterheadAddressHtml}` : ''}`;
   const invNo = document.getElementById('invNo').value.trim();
   const invDate = document.getElementById('invDate').value;
-  const buyer = _esc(document.getElementById('invBuyer').value).replace(/\n/g, '<br>');
+  const buyerRaw = document.getElementById('invBuyer').value;
+  const buyer = _esc(buyerRaw).replace(/\n/g, '<br>');
   const poNo = _esc(document.getElementById('invPoNo').value);
   const poDate = _esc(document.getElementById('invPoDate').value);
   const custCode = _esc(document.getElementById('invCustCode').value);
   const orderRef = _esc(document.getElementById('invOrderRef').value);
   const terms = _esc(document.getElementById('invTerms').value);
   const payTerms = _esc(document.getElementById('invPayTerms').value);
-  const sub = _invItems.reduce((s, it) => s + (Number(it.qty)||0)*(Number(it.rate)||0), 0);
+  const sub = _invItems.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
   const cur = fmt === 'INDIAN' ? 'INR ₹' : document.getElementById('invCurrency').value;
   const gstMode = document.getElementById('invGstMode').value;
   const gst = fmt === 'INDIAN' && gstMode !== 'NONE' ? sub * 0.18 : 0;
   const grand = sub + gst;
 
-  const win = window.open('', '_blank', 'width=950,height=780');
-  win.document.write(`<!DOCTYPE html><html><head><title>${_esc(invNo)}</title><style>
-    @page{size:A4 portrait;margin:8mm;}
-    *{box-sizing:border-box;}
-    body{font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.25;color:#111;margin:0;}
-    table{width:100%;table-layout:fixed;border-collapse:collapse;}
-    td,th{border:1px solid #222;padding:5px 6px;vertical-align:top;overflow-wrap:anywhere;}
-    .hdr{display:grid;grid-template-columns:100px minmax(0,1fr) 76px;gap:8px;align-items:center;border:1px solid #222;padding:8px 10px;border-bottom:none;}
-    .hdr-logo{display:block;width:100%;max-height:46px;object-fit:contain;}
-    .hdr-seller{min-width:0;text-align:center;font-size:9.5px;line-height:1.25;overflow-wrap:anywhere;}
-    .hdr-kind{text-align:right;font-size:9px;font-weight:700;overflow-wrap:anywhere;}
-    tr{break-inside:avoid;page-break-inside:avoid;}
-    .no-print{margin-bottom:10px;text-align:right;} @media print{.no-print{display:none;}}
+  const safeCustomer = (buyerRaw.split('\n')[0] || '').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_');
+  const shortEntity = entity || 'Demo';
+  const docTitle = [invNo || 'Invoice', shortEntity, safeCustomer].filter(Boolean).join('_');
+
+  const win = window.open('', '_blank', 'width=950,height=850');
+  win.document.write(`<!DOCTYPE html><html><head><title>${_esc(docTitle)}</title><style>
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #111;
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .no-print {
+      padding: 10px 14px;
+      background: #f1f5f9;
+      border-bottom: 1px solid #cbd5e1;
+      text-align: right;
+    }
+    .sheet {
+      width: 100%;
+      max-width: 190mm;
+      min-height: 274mm;
+      margin: 10px auto;
+      border: 2px solid #000;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      overflow: hidden;
+    }
+    .hdr {
+      display: grid;
+      grid-template-columns: 110px 1fr 110px;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1.5px solid #111;
+    }
+    .hdr-logo { width: 100%; max-height: 52px; object-fit: contain; display: block; }
+    .hdr-seller { text-align: center; }
+    .hdr-org { font-size: 16px; font-weight: 800; letter-spacing: 0.3px; color: #000; }
+    .hdr-addr { font-size: 10.5px; color: #222; margin-top: 2px; }
+    .hdr-kind {
+      text-align: right;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #222;
+    }
+    .title-bar {
+      background: #e2e8f0;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      padding: 6px 10px;
+      border-bottom: 1.5px solid #111;
+      text-transform: uppercase;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    td, th {
+      border: 1px solid #222;
+      padding: 6px 8px;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+    .meta-tbl { border-top: none; }
+    .meta-tbl tr:first-child td { border-top: none; }
+    .meta-tbl td:first-child, .items-tbl th:first-child, .items-tbl td:first-child, .foot-tbl td:first-child { border-left: none; }
+    .meta-tbl td:last-child, .items-tbl th:last-child, .items-tbl td:last-child, .foot-tbl td:last-child { border-right: none; }
+    .lbl {
+      font-weight: 700;
+      font-size: 10px;
+      background: #f8fafc;
+      color: #111;
+      white-space: nowrap;
+    }
+    .inv-highlight {
+      font-size: 12px;
+      font-weight: 800;
+      color: #000;
+    }
+    .items-wrap {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .items-tbl {
+      height: 100%;
+      border-top: none;
+    }
+    .items-tbl th {
+      background: #e2e8f0;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-align: center;
+      padding: 7px 6px;
+      border-top: none;
+    }
+    .items-tbl td {
+      border-top: none;
+      border-bottom: none;
+      padding: 7px 8px;
+    }
+    .items-tbl tr.item-row td {
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .items-tbl tr.spacer-row {
+      height: 100%;
+    }
+    .items-tbl tr.spacer-row td {
+      padding: 0;
+      border-bottom: none;
+    }
+    .items-tbl tr.total-row td {
+      border-top: 1.5px solid #111;
+      border-bottom: none;
+      background: #f1f5f9;
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 7px 8px;
+    }
+    .items-tbl tr.gst-row td {
+      border-top: 1px solid #cbd5e1;
+      padding: 5px 8px;
+    }
+    .foot-tbl {
+      margin-top: auto;
+      border-top: 1.5px solid #111;
+    }
+    .foot-tbl tr:first-child td { border-top: none; }
+    .foot-tbl tr:last-child td,
+    .foot-tbl td.sig-box { border-bottom: none; }
+    .sig-box {
+      text-align: center;
+      vertical-align: top;
+      padding: 8px;
+    }
+    .sig-inner {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 115px;
+      height: 100%;
+    }
+    @media print {
+      .no-print {
+        display: none;
+      }
+      .sheet {
+        width: 100%;
+        max-width: none;
+        min-height: 274mm;
+        max-height: 276mm;
+        margin: 0;
+      }
+    }
   </style></head><body>
-  <div class="no-print"><button onclick="window.print()" style="padding:7px 14px;background:#2563eb;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:700;">🖨️ Print / Save as PDF</button></div>
-  <div class="hdr">
-    <img class="hdr-logo" src="${location.origin}/shared/DemoWorks_logo.jpg">
-    <div class="hdr-seller">${sellerBlockHtml}</div>
-    <div class="hdr-kind">ORIGINAL<br>${fmt === 'INDIAN' ? 'TAX INVOICE' : 'EXPORT INVOICE'}</div>
+  <div class="no-print">
+    <button onclick="window.print()" style="padding:8px 16px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px;">🖨️ Print / Save as PDF</button>
   </div>
-  <table>
-    <colgroup><col style="width:8%;"><col style="width:12%;"><col style="width:34%;"><col style="width:11%;"><col style="width:17%;"><col style="width:18%;"></colgroup>
-    <tr><td colspan="3"><b>${fmt === 'INDIAN' ? 'TAX INVOICE' : 'INVOICE'}</b></td><td colspan="3"><b>INVOICE NO:</b> ${_esc(invNo)}<br><b>DATE:</b> ${_esc(invDate)}</td></tr>
-    <tr><td colspan="3"><b>NOTIFY / BUYER:</b><br>${buyer}<br>${custCode ? `<b>Code / GSTIN:</b> ${custCode}` : ''}</td>
-        <td colspan="3"><b>CONSIGNOR: MANUFACTURER / BENEFICIARY</b><br>${consignorDetailsHtml}<br>PO No.: ${poNo} &nbsp;|&nbsp; PO Date: ${poDate}<br>${orderRef ? `Customer Order Ref: ${orderRef}` : ''}</td></tr>
-    ${fmt === 'INTERNATIONAL' ? `
-    <tr><td><b>SHIPPED PER</b></td><td colspan="2">${_esc(document.getElementById('invShippedPer').value)}</td><td><b>COUNTRY OF ORIGIN</b></td><td colspan="2">INDIA</td></tr>
-    <tr><td><b>PORT OF LOADING</b></td><td colspan="2">${_esc(document.getElementById('invPortLoad').value)}</td><td><b>COUNTRY OF DESTINATION</b></td><td colspan="2">${_esc(document.getElementById('invDestCountry').value)}</td></tr>
-    <tr><td><b>PORT OF DISCHARGE</b></td><td colspan="2">${_esc(document.getElementById('invPortDis').value)}</td><td><b>I.E.C NO.</b></td><td colspan="2">${_esc(document.getElementById('invIec').value)}</td></tr>` : `
-    <tr><td><b>PLACE OF SUPPLY</b></td><td colspan="2">${_esc(document.getElementById('invPlaceSupply').value)}</td><td><b>E-WAY BILL / TRANSPORT</b></td><td colspan="2">${_esc(document.getElementById('invEway').value || 'NA')}</td></tr>`}
-    <tr><td><b>SHIPMENT TERMS</b></td><td colspan="2">${terms}</td><td><b>PAYMENT TERMS</b></td><td colspan="2">${payTerms}</td></tr>
-    <tr style="background:#f3f4f6;font-weight:700;text-align:center;">
-      <th>SR. NO</th><th>HS / HSN CODE</th><th>DESCRIPTION OF GOODS / SERVICES</th><th>QTY</th><th>UNIT PRICE (${cur})</th><th>TOTAL (${cur})</th>
-    </tr>
-    ${_invItems.map((it, idx) => `<tr>
-      <td style="text-align:center;">${idx + 1}</td>
-      <td style="text-align:center;">${_esc(it.hs)}</td>
-      <td>${_esc(it.desc).replace(/\n/g, '<br>')}</td>
-      <td style="text-align:center;">${it.qty} NOS</td>
-      <td style="text-align:right;">${Number(it.rate||0).toFixed(2)}</td>
-      <td style="text-align:right;font-weight:700;">${((Number(it.qty)||0)*(Number(it.rate)||0)).toFixed(2)}</td>
-    </tr>`).join('')}
-    ${fmt === 'INDIAN' && gst > 0 ? (gstMode === 'CGST_SGST'
-      ? `<tr><td colspan="5" style="text-align:right;">CGST @ 9%</td><td style="text-align:right;">${(gst/2).toFixed(2)}</td></tr><tr><td colspan="5" style="text-align:right;">SGST @ 9%</td><td style="text-align:right;">${(gst/2).toFixed(2)}</td></tr>`
-      : `<tr><td colspan="5" style="text-align:right;">IGST @ 18%</td><td style="text-align:right;">${gst.toFixed(2)}</td></tr>`) : ''}
-    <tr style="font-weight:700;background:#f8fafc;"><td colspan="5" style="text-align:right;">TOTAL (${cur})</td><td style="text-align:right;">${grand.toFixed(2)}</td></tr>
-    <tr><td colspan="3"><b>Beneficiary Bank:</b> Demo account</td></tr>
-        <td colspan="3" rowspan="2" style="text-align:center;vertical-align:bottom;height:90px;"><b>FOR ${_esc(orgName)}</b><br><br><br>AUTHORISED SIGNATORY</td></tr>
-    <tr><td colspan="3" style="font-size:9.5px;"><b>Declarations:</b><br>
-      ${fmt === 'INTERNATIONAL'
-        ? `1) We intend to claim rewards under Remission of Duties and Taxes on Export Products "RODTEP".<br>2) Supply Meant For Export Under Letter Of Undertaking vide ARN No.: ${_esc(document.getElementById('invLutArn').value)} without Payment Of Integrated Tax.<br>3) I/We undertake to abide by provisions of FEMA, 1999.<br>4) We hereby declare that the goods mentioned in this invoice are of Indian Origin and manufacture.`
-        : `1) We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.<br>2) Subject to Pune Jurisdiction.`}
-    </td></tr>
-  </table></body></html>`);
+  <div class="sheet">
+    <div class="hdr">
+      <img class="hdr-logo" src="${location.origin}/shared/demo-mark.svg" alt="Logo">
+      <div class="hdr-seller">
+        <div class="hdr-org">${_esc(orgName)}</div>
+        ${letterheadAddressHtml ? `<div class="hdr-addr">${letterheadAddressHtml}</div>` : ''}
+      </div>
+      <div class="hdr-kind">ORIGINAL FOR RECIPIENT<br>${fmt === 'INDIAN' ? 'TAX INVOICE' : 'INVOICE'}</div>
+    </div>
+
+    <div class="title-bar">${fmt === 'INDIAN' ? 'TAX INVOICE' : 'INVOICE'}</div>
+
+    <table class="meta-tbl">
+      <colgroup>
+        <col style="width:18%;"><col style="width:32%;">
+        <col style="width:18%;"><col style="width:32%;">
+      </colgroup>
+      <tr>
+        <td class="lbl">INVOICE NO.</td>
+        <td class="inv-highlight">${_esc(invNo)}</td>
+        <td class="lbl">INVOICE DATE</td>
+        <td class="inv-highlight">${_esc(invDate)}</td>
+      </tr>
+      <tr>
+        <td class="lbl">PO NO.</td>
+        <td><b>${poNo || '—'}</b>${orderRef ? `<br><span style="font-size:10px;color:#333;">Ref: ${orderRef}</span>` : ''}</td>
+        <td class="lbl">PO DATE</td>
+        <td><b>${poDate || '—'}</b></td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          <div style="font-weight:700;font-size:10px;margin-bottom:3px;text-transform:uppercase;">Notify / Buyer:</div>
+          ${buyer || '—'}
+          ${custCode ? `<div style="margin-top:4px;"><b>Code / GSTIN:</b> ${custCode}</div>` : ''}
+        </td>
+        <td colspan="2">
+          <div style="font-weight:700;font-size:10px;margin-bottom:3px;text-transform:uppercase;">Consignor (Manufacturer / Beneficiary):</div>
+          ${consignorDetailsHtml}
+        </td>
+      </tr>
+      ${fmt === 'INTERNATIONAL' ? `
+      <tr>
+        <td class="lbl">SHIPPED PER</td><td>${_esc(document.getElementById('invShippedPer').value)}</td>
+        <td class="lbl">COUNTRY OF ORIGIN</td><td>INDIA</td>
+      </tr>
+      <tr>
+        <td class="lbl">PORT OF LOADING</td><td>${_esc(document.getElementById('invPortLoad').value)}</td>
+        <td class="lbl">COUNTRY OF DEST.</td><td>${_esc(document.getElementById('invDestCountry').value)}</td>
+      </tr>
+      <tr>
+        <td class="lbl">PORT OF DISCHARGE</td><td>${_esc(document.getElementById('invPortDis').value)}</td>
+        <td class="lbl">I.E.C NO.</td><td>${_esc(document.getElementById('invIec').value)}</td>
+      </tr>` : `
+      <tr>
+        <td class="lbl">PLACE OF SUPPLY</td><td>${_esc(document.getElementById('invPlaceSupply').value)}</td>
+        <td class="lbl">E-WAY BILL / TRANS.</td><td>${_esc(document.getElementById('invEway').value || 'NA')}</td>
+      </tr>`}
+      <tr>
+        <td class="lbl">SHIPMENT TERMS</td><td>${terms}</td>
+        <td class="lbl">PAYMENT TERMS</td><td>${payTerms}</td>
+      </tr>
+    </table>
+
+    <div class="items-wrap">
+      <table class="items-tbl">
+        <colgroup>
+          <col style="width:7%;">
+          <col style="width:13%;">
+          <col style="width:40%;">
+          <col style="width:10%;">
+          <col style="width:15%;">
+          <col style="width:15%;">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>SR. NO</th>
+            <th>HS / HSN CODE</th>
+            <th>DESCRIPTION OF GOODS / SERVICES</th>
+            <th>QTY</th>
+            <th>UNIT PRICE (${cur})</th>
+            <th>TOTAL (${cur})</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${_invItems.map((it, idx) => `<tr class="item-row">
+            <td style="text-align:center;">${idx + 1}</td>
+            <td style="text-align:center;">${_esc(it.hs)}</td>
+            <td>${_esc(it.desc).replace(/\n/g, '<br>')}</td>
+            <td style="text-align:center;">${it.qty} NOS</td>
+            <td style="text-align:right;">${Number(it.rate || 0).toFixed(2)}</td>
+            <td style="text-align:right;font-weight:700;">${((Number(it.qty) || 0) * (Number(it.rate) || 0)).toFixed(2)}</td>
+          </tr>`).join('')}
+          <tr class="spacer-row"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          ${fmt === 'INDIAN' && gst > 0 ? (gstMode === 'CGST_SGST'
+            ? `<tr class="gst-row"><td colspan="5" style="text-align:right;font-weight:600;">CGST @ 9%</td><td style="text-align:right;">${(gst / 2).toFixed(2)}</td></tr>
+               <tr class="gst-row"><td colspan="5" style="text-align:right;font-weight:600;">SGST @ 9%</td><td style="text-align:right;">${(gst / 2).toFixed(2)}</td></tr>`
+            : `<tr class="gst-row"><td colspan="5" style="text-align:right;font-weight:600;">IGST @ 18%</td><td style="text-align:right;">${gst.toFixed(2)}</td></tr>`) : ''}
+          <tr class="total-row">
+            <td colspan="5" style="text-align:right;">TOTAL (${cur})</td>
+            <td style="text-align:right;">${grand.toFixed(2)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <table class="foot-tbl">
+      <colgroup><col style="width:58%;"><col style="width:42%;"></colgroup>
+      <tr>
+        <td>
+          <b>Beneficiary Bank:</b> Demo Bank<br>Sample account for demonstration only.
+        </td>
+        <td rowspan="2" class="sig-box">
+          <div class="sig-inner">
+            <div style="font-weight:800;">FOR ${_esc(orgName)}</div>
+            <div style="font-weight:700;font-size:10px;border-top:1px solid #444;padding-top:3px;min-width:160px;">AUTHORISED SIGNATORY</div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td style="font-size:9.5px;line-height:1.35;">
+          <b>Declarations:</b><br>
+          ${fmt === 'INTERNATIONAL'
+            ? `1) We intend to claim rewards under Remission of Duties and Taxes on Export Products "RODTEP".<br>
+               2) Supply Meant For Export Under Letter Of Undertaking vide ARN No.: ${_esc(document.getElementById('invLutArn').value)} without Payment Of Integrated Tax.<br>
+               3) I/We undertake to abide by provisions of FEMA, 1999.<br>
+               4) We hereby declare that the goods mentioned in this invoice are of Indian Origin and manufacture.`
+            : `1) We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.<br>
+               2) Sample invoice for demonstration.`}
+        </td>
+      </tr>
+    </table>
+  </div></body></html>`);
   win.document.close();
 }
 </script>
