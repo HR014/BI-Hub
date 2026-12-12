@@ -98,6 +98,14 @@ export async function loadActivity(pages, request = fetch) {
   return { rows: [...rows.values()].sort((a, b) => b.time - a.time), unavailable };
 }
 
+const recentWindow = 24 * 60 * 60 * 1000;
+const pageSize = 75;
+function unreadRows(rows, seen, type = '', period = 'recent') {
+  const cutoff = Date.now() - recentWindow;
+  return rows.filter(row => !seen.has(row.key) && (!type || row.type === type) &&
+    (period === 'all' || row.time >= cutoff));
+}
+
 const dateFormat = new Intl.DateTimeFormat('en-IN', {dateStyle: 'medium', timeStyle: 'short'});
 const feeds = new Map();
 const watching = new WeakSet();
@@ -136,10 +144,10 @@ export function watchActivityBadge(button, user, pages) {
     const countEl = button.querySelector('.hub-activity-count');
     if (!feed.snapshot || !countEl) return;
     const read = new Set(readSeen(user));
-    const count = feed.snapshot.rows.filter(row => !read.has(row.key)).length;
-    const label = count ? `Activity Inbox, ${count} unread` : 'Activity Inbox, no unread notifications';
+    const count = unreadRows(feed.snapshot.rows, read).length;
+    const label = 'Activity Inbox, ' + count + ' unread in the last 24 hours';
     const unavailable = feed.snapshot.unavailable.length > 0;
-    countEl.textContent = count.toLocaleString('en-IN');
+    countEl.textContent = count > 99 ? '99+' : String(count);
     countEl.hidden = count === 0;
     button.setAttribute('aria-label', unavailable ? `${label}. Some modules could not load.` : label);
     button.title = button.getAttribute('aria-label');
@@ -172,14 +180,21 @@ export function openActivityInbox(user, pages) {
       <button class="btn-sm" type="button" data-action="close">Close</button>
     </header>
     <div class="hub-activity-controls">
+      <label>Period <select data-role="period">
+        <option value="recent">Last 24 hours</option>
+        <option value="all">All unread</option>
+      </select></label>
       <label>Module <select data-role="filter"><option value="">All modules</option></select></label>
       <button class="btn-sm" type="button" data-action="refresh">Refresh</button>
-      <button class="btn-sm" type="button" data-action="seen">Mark this view as seen</button>
+      <button class="btn-sm" type="button" data-action="seen">Mark shown as seen</button>
+      <button class="btn-sm" type="button" data-action="seen-all" hidden>Mark all matching as seen</button>
     </div>
     <p class="hub-activity-status" data-role="status" role="status"></p>
     <ol class="hub-activity-list" data-role="list"></ol>`;
   document.body.append(dialog);
 
+  const period = dialog.querySelector('[data-role="period"]');
+  const allButton = dialog.querySelector('[data-action="seen-all"]');
   const filter = dialog.querySelector('[data-role="filter"]');
   const status = dialog.querySelector('[data-role="status"]');
   const list = dialog.querySelector('[data-role="list"]');
@@ -210,16 +225,20 @@ export function openActivityInbox(user, pages) {
     window.dispatchEvent(new Event('hub-activity-change'));
   }
 
-  function visibleEntries() {
-    return rows.filter(item => !seen.has(item.key) && (!filter.value || item.type === filter.value)).slice(0, 75);
-  }
-
+  let shown = [];
+  let matching = [];
   function render() {
-    const entries = visibleEntries();
-    seenButton.disabled = entries.length === 0;
-    const summary = entries.length
-      ? `${entries.length} new ${entries.length === 1 ? 'update' : 'updates'}`
-      : 'No new activity in this view.';
+    matching = unreadRows(rows, seen, filter.value, period.value);
+    shown = matching.slice(0, pageSize);
+    const entries = shown;
+    seenButton.disabled = !shown.length;
+    allButton.hidden = matching.length <= pageSize;
+    allButton.textContent = 'Mark all ' + matching.length.toLocaleString('en-IN') + ' as seen';
+    const summary = matching.length > pageSize
+      ? 'Showing ' + shown.length + ' of ' + matching.length.toLocaleString('en-IN') + ' unread updates.'
+      : matching.length ? matching.length + ' unread ' + (matching.length === 1 ? 'update.' : 'updates.')
+      : period.value === 'recent' ? 'No unread updates in the last 24 hours. Choose All unread for older items.'
+      : 'No unread updates in this view.';
     status.textContent = unavailable.length ? `${summary} Could not load ${unavailable.join(', ')}.` : summary;
     list.replaceChildren(...entries.map(item => {
       const row = document.createElement('li');
@@ -261,10 +280,15 @@ export function openActivityInbox(user, pages) {
   }
 
   dialog.querySelector('[data-action="close"]').addEventListener('click', () => dialog.close());
+  period.addEventListener('change', render);
   filter.addEventListener('change', render);
   refreshButton.addEventListener('click', refresh);
   seenButton.addEventListener('click', () => {
-    markSeen(visibleEntries());
+    markSeen(shown);
+    render();
+  });
+  allButton.addEventListener('click', () => {
+    markSeen(matching);
     render();
   });
   const handleStorage = (event) => {

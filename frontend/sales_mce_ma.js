@@ -325,7 +325,7 @@
       if (d.FY !== window.CURRENT_FY) return false;
       if (from && d.Date < from) return false;
       if (to && d.Date > to) return false;
-      if (product && d.Product !== product) return false;
+      if (product && HubProducts.filterKey(d.Product) !== product) return false;
       if (customer && d.Customer !== customer) return false;
       if (poSearch && !String(d.PO).toLowerCase().includes(poSearch)) return false;
       return true;
@@ -338,7 +338,7 @@
   }
 
   function rebuildFilterDropdowns() {
-    const products = [...new Set(ALL_DATA.map(d => d.Product).filter(Boolean))].sort();
+    const products = [...new Set(ALL_DATA.map(d => HubProducts.filterKey(d.Product)).filter(Boolean))].sort();
     const customers = [...new Set(ALL_DATA.map(d => d.Customer).filter(Boolean))].sort();
 
     const pSel = document.getElementById('filter-product');
@@ -560,7 +560,7 @@
 
   function updateProductPie(data) {
     const map = {};
-    data.forEach(d => { map[d.Product] = (map[d.Product]||0) + (d.Revenue||0); });
+    data.forEach(d => { map[HubProducts.filterKey(d.Product)] = (map[HubProducts.filterKey(d.Product)]||0) + (d.Revenue||0); });
     const sorted = Object.entries(map).sort((a,b)=>b[1]-a[1]);
     const labels = sorted.map(x=>x[0]);
     const values = sorted.map(x=>x[1]);
@@ -691,7 +691,7 @@
     const prog = target ? Math.round((total/target)*100) : 0;
     
     const prodMap = {};
-    data.forEach(d => { prodMap[d.Product] = (prodMap[d.Product]||0) + d.Revenue; });
+    data.forEach(d => { prodMap[HubProducts.filterKey(d.Product)] = (prodMap[HubProducts.filterKey(d.Product)]||0) + d.Revenue; });
     const topProd = Object.entries(prodMap).sort((a,b)=>b[1]-a[1])[0] || ['None', 0];
 
     el.innerHTML = `
@@ -763,7 +763,7 @@
         <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${r.InvoiceNo||'-'}</td>
         <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${r.PO||'-'}</td>
         <td>${r.Customer||'-'}</td>
-        <td><span class="product-tag">${r.Product||'-'}</span></td>
+        <td data-filter-value="${HubProducts.filterKey(r.Product) === 'EOT Crane' ? 'EOT Crane' : ''}"><span class="product-tag">${r.Product||'-'}</span></td>
         <td style="text-align:center">${r.QTY||1}</td>
         <td style="text-align:right;font-weight:600">${fmtINR(r.Revenue||0)}</td>
         <td style="text-align:right;color:var(--txt3)">${fmtINR(r.GrossTotal||0)}</td>

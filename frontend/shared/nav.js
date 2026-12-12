@@ -198,7 +198,7 @@ function buildNav(activePage) {
 
         ${hasMkt ? `
           <div class="ls-group">
-            <button type="button" class="ls-link ls-grp-btn" onclick="toggleSidebarGroup('mkt')" style="--link-color:#f59e0b;width:100%;border:none;background:transparent;text-align:left;cursor:pointer;justify-content:space-between;">
+            <button type="button" class="ls-link ls-grp-btn" title="Marketing" aria-label="Marketing" onclick="toggleSidebarGroup('mkt')" style="--link-color:#f59e0b;width:100%;border:none;background:transparent;text-align:left;cursor:pointer;justify-content:space-between;">
               <span style="display:flex;align-items:center;gap:10px;"><span class="dot"></span><span class="ls-ico">📣</span><span class="ls-lbl" style="font-weight:700;">Marketing</span></span>
               <span class="ls-lbl" id="grpArrow_mkt" style="font-size:.7rem;opacity:.7;">${mkOpen ? '▾' : '▸'}</span>
             </button>
@@ -210,7 +210,7 @@ function buildNav(activePage) {
 
         ${hasSalesGrp ? `
           <div class="ls-group">
-            <button type="button" class="ls-link ls-grp-btn" onclick="toggleSidebarGroup('sales')" style="--link-color:#10b981;width:100%;border:none;background:transparent;text-align:left;cursor:pointer;justify-content:space-between;">
+            <button type="button" class="ls-link ls-grp-btn" title="Sales" aria-label="Sales" onclick="toggleSidebarGroup('sales')" style="--link-color:#10b981;width:100%;border:none;background:transparent;text-align:left;cursor:pointer;justify-content:space-between;">
               <span style="display:flex;align-items:center;gap:10px;"><span class="dot"></span><span class="ls-ico">💹</span><span class="ls-lbl" style="font-weight:700;">Sales</span></span>
               <span class="ls-lbl" id="grpArrow_sales" style="font-size:.7rem;opacity:.7;">${slOpen ? '▾' : '▸'}</span>
             </button>
@@ -224,11 +224,10 @@ function buildNav(activePage) {
             </div>
           </div>` : ''}
 
-        ${deptPages.map(p => p.id !== 'projects' ? mkLink(p.file, p.icon, p.label, p.color, activePage === p.id) : [
-          mkLink(p.file, p.icon, 'Project Tracker', '#b4232b', activePage === p.id && !tabQ && !new URLSearchParams(location.search).get('view')),
-          mkLink('projects.html?view=dashboard', '▥', 'Project Dashboard', '#b4232b', activePage === p.id && new URLSearchParams(location.search).get('view') === 'dashboard', true),
-          mkLink('projects.html?view=planning', '▦', 'Project Planning', '#b4232b', activePage === p.id && new URLSearchParams(location.search).get('view') === 'planning', true)
-        ].join('')).join('')}
+        ${deptPages.map(p => p.id !== 'projects'
+          ? mkLink(p.file, p.icon, p.label, p.color, activePage === p.id)
+          : mkLink(p.file, p.icon, 'Projects', '#b4232b', activePage === p.id)
+        ).join('')}
         ${user === 'admin' ? `<a href="#admin-users" onclick="openHubAdminUsersModal(event)" class="ls-link" style="--link-color:#ec4899;" title="Manage BI Hub Users & Passwords"><span class="dot"></span><span class="ls-ico">🛡️</span><span class="ls-lbl">Admin Users</span></a>` : ''}
       </nav>
     `;
@@ -267,6 +266,7 @@ function buildNav(activePage) {
 
   const headerControls = document.querySelector('.hdr-right');
   const openActivity = new URLSearchParams(window.location.search).get('activity') === '1';
+  if (headerControls) headerControls.insertAdjacentHTML('afterbegin','<strong style="font-size:11px;color:var(--accent)">Demo Mode</strong>');
   if (isStaff && headerControls) {
     const bell = document.getElementById('hubActivityBell') || document.createElement('button');
     bell.id = 'hubActivityBell';
@@ -328,14 +328,14 @@ function ensureAuthModalsInDOM() {
             <button class="auth-btn-submit" onclick="submitModalLogin()">Sign In →</button>
             <button type="button" onclick="sendModalOtp()" style="width:100%;margin-top:8px;padding:9px;background:var(--s2);color:var(--txt);border:1px solid var(--bdr2);border-radius:9px;font-weight:700;font-size:.8rem;cursor:pointer;">📧 Sign In with Free Email OTP</button>
             <div id="modalOtpSection" style="display:none;margin-top:10px;padding:10px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.3);border-radius:9px;">
-              <label style="display:block;font-size:.73rem;font-weight:700;color:var(--blue);margin-bottom:6px;">Enter 6-digit OTP sent to your email:</label>
+              <label style="display:block;font-size:.73rem;font-weight:700;color:var(--link-ink, #2563eb);margin-bottom:6px;">Enter 6-digit OTP sent to your email:</label>
               <div style="display:flex;gap:8px;">
                 <input type="text" id="modalOtpInput" maxlength="6" placeholder="123456" class="auth-input" style="flex:1;letter-spacing:3px;text-align:center;font-family:var(--mono);">
                 <button type="button" onclick="verifyModalOtp()" style="padding:8px 14px;background:#10b981;color:#0b141a;border:none;border-radius:8px;font-weight:800;cursor:pointer;">Verify ✓</button>
               </div>
             </div>
             <div style="text-align:center; margin-top:14px; font-size:0.8rem; color:var(--txt3);">
-              Are you a client? <a href="javascript:void(0)" onclick="switchAuthTab('signup')" style="color:var(--blue); font-weight:700;">Sign up as a customer</a>
+              Are you a client? <a href="javascript:void(0)" onclick="switchAuthTab('signup')" style="color:var(--link-ink, #2563eb); font-weight:700;">Sign up as a customer</a>
             </div>
           </div>
 
@@ -348,11 +348,11 @@ function ensureAuthModalsInDOM() {
             </p>
             <div class="auth-form-group">
               <label>Contact Person Name *</label>
-              <input type="text" id="suName" class="auth-input" placeholder="e.g. Example">
+              <input type="text" id="suName" class="auth-input" placeholder="e.g. Kunal Satpute">
             </div>
             <div class="auth-form-group">
               <label>Company / Plant Name *</label>
-              <input type="text" id="suCompany" class="auth-input" placeholder="e.g. Example Handling Pvt Ltd">
+              <input type="text" id="suCompany" class="auth-input" placeholder="e.g. John Finlay Mining Equipment Pvt Ltd">
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
               <div class="auth-form-group">
@@ -737,7 +737,11 @@ async function submitCustomerRfq() {
   }
 }
 
-
+/**
+ * Centralized Tab/Entity Switching Logic
+ * Handles .active toggling for buttons and visibility for panels.
+ * Accessible globally as switchTab() or switchSalesEntity().
+ */
 function switchTab(id) {
   if (!id) return;
 
@@ -800,23 +804,30 @@ document.addEventListener('click', (e) => {
 
 
 function initTheme() {
-  const t = localStorage.getItem('mg_theme') || 'dark';
-  document.documentElement.setAttribute('data-theme', t);
-  const btn = document.getElementById('themeBtn');
-  if (btn) btn.textContent = t === 'light' ? '☀️ Light' : '🌙 Dark';
+  const light = document.documentElement.dataset.theme === 'light';
+  const button = document.getElementById('themeBtn');
+  if (button) {
+    button.textContent = light ? '🌙 Dark' : '☀️ Light';
+    button.title = light ? 'Switch to dark mode' : 'Switch to light mode';
+  }
+  if (typeof Chart !== 'undefined') Chart.defaults.color = light ? '#475569' : '#cbd5e1';
 }
-function toggleTheme() {
-  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-  const next = isLight ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', next);
-  localStorage.setItem('mg_theme', next);
-  const btn = document.getElementById('themeBtn');
-  if (btn) btn.textContent = next === 'light' ? '☀️ Light' : '🌙 Dark';
-  if (typeof Chart !== 'undefined') Chart.defaults.color = next === 'light' ? '#475569' : '#64748b';
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTheme);
+else initTheme();
+
+function toggleTheme() { window.toggleClockTheme(); }
+
+window.addEventListener('clockthemechange', () => {
+  initTheme();
   if (typeof redrawCharts === 'function') redrawCharts();
-}
+  else if (typeof Chart !== 'undefined') {
+    for (const chart of Object.values(Chart.instances)) chart.update('none');
+  }
+});
 
-
+/**
+ * Returns the current Financial Year string (e.g., "2025-2026")
+ */
 function getCurrentFY() {
   const now = new Date();
   const year = now.getFullYear();
@@ -1077,6 +1088,7 @@ function ensureChartBox(el, baseHeight) {
   return box;
 }
 function mkChart(id, cfg) {
+  if (typeof Chart === 'undefined') return;
   if (CH[id]) { CH[id].destroy(); delete CH[id]; }
   const el = document.getElementById(id);
   if (!el) return;
@@ -1253,8 +1265,8 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
         <label>Lead Owner</label>
         <select id="${prefix}_owner" class="auth-select" style="padding:8px 10px;font-size:0.8rem;" onchange="var w=document.getElementById('${prefix}_ownerOtherWrap');if(w)w.style.display=this.value==='OTHER'?'block':'none';">
           <option value="SALES TEAM" ${(defaultOwner==='SALES TEAM'||defaultOwner==='SALES')?'selected':''}>SALES TEAM</option>
-          <option value="Demo Staff" ${defaultOwner==='Demo Staff'?'selected':''}>Demo Staff</option>
-          <option value="Demo Staff" ${defaultOwner==='Demo Staff'?'selected':''}>Demo Staff</option>
+          <option value="MANAGER" ${defaultOwner==='MANAGER'?'selected':''}>MANAGER</option>
+          <option value="SALES_LEAD" ${defaultOwner==='SALES_LEAD'?'selected':''}>SALES_LEAD</option>
           <option value="SALES_1" ${defaultOwner==='SALES_1'?'selected':''}>SALES_1</option>
           <option value="SALES_2" ${defaultOwner==='SALES_2'?'selected':''}>SALES_2</option>
           <option value="OTHER">OTHER (Specify)...</option>
@@ -1286,7 +1298,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
     ? ''
     : `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
          <button type="button" class="auth-btn-submit" style="flex:1;margin-top:0;min-width:220px;" onclick="submitEquipmentRfq('${prefix}')">🚀 Submit Technical RFQ &amp; Generate Confirmation</button>
-         <button type="button" class="btn-sm" style="background:rgba(59,130,246,0.14);color:var(--blue);border:1px solid rgba(59,130,246,0.4);font-weight:700;padding:10px 16px;" onclick="downloadTailoredRfqPdf('${prefix}', false)">📥 Download RFQ PDF</button>
+         <button type="button" class="btn-sm" style="background:rgba(59,130,246,0.14);color:var(--link-ink, #2563eb);border:1px solid rgba(59,130,246,0.4);font-weight:700;padding:10px 16px;" onclick="downloadTailoredRfqPdf('${prefix}', false)">📥 Download RFQ PDF</button>
        </div>`;
 
   return `
@@ -1324,7 +1336,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
       </div>
       <div class="rfq-slider-meta">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap;">
-          <span id="${prefix}_sliderBadge" style="font-size:0.65rem;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:12px;background:rgba(59,130,246,0.18);color:#93c5fd;border:1px solid rgba(59,130,246,0.35);">${defaultType.toUpperCase()} SHOWCASE</span>
+          <span id="${prefix}_sliderBadge" style="font-size:0.65rem;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:12px;background:rgba(59,130,246,0.18);color:var(--link-ink);border:1px solid rgba(59,130,246,0.35);">${defaultType.toUpperCase()} SHOWCASE</span>
           <span id="${prefix}_sliderCount" style="font-size:0.7rem;color:var(--txt3);font-family:var(--mono);">1 / ${(RFQ_PRODUCT_GALLERY[defaultType] || RFQ_PRODUCT_GALLERY.eot).length}</span>
         </div>
         <div id="${prefix}_sliderTitle" style="font-size:0.9rem;font-weight:800;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${(RFQ_PRODUCT_GALLERY[defaultType] || RFQ_PRODUCT_GALLERY.eot)[0].title}</div>
@@ -1340,7 +1352,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
     <div class="rfq-form-grid" style="margin-top:0;margin-bottom:14px;">
       <div class="auth-form-group" style="margin-bottom:0;position:relative;">
         <label>Company Name *</label>
-        <input type="text" id="${prefix}_company" class="auth-input" ${companyInputAttr} placeholder="e.g. Example Customer Mining / Example">
+        <input type="text" id="${prefix}_company" class="auth-input" ${companyInputAttr} placeholder="e.g. John Finlay Mining / Tata AutoComp">
         ${staffMode ? `<div id="${prefix}_suggestBox" class="rfq-suggest-box"></div><div id="${prefix}_historyNote" style="display:none;font-size:0.7rem;color:#10b981;font-weight:600;margin-top:4px;"></div>` : ''}
       </div>
       <div class="auth-form-group" style="margin-bottom:0;">
@@ -1374,7 +1386,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
 
     <!-- PANEL A: EOT CRANE DETAILS -->
     <div id="${prefix}_panel_eot" style="display:${defaultType==='eot'?'block':'none'};background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:14px;">
-      <div style="font-size:0.75rem;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">
+      <div style="font-size:0.75rem;font-weight:800;color:var(--link-ink, #2563eb);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">
         🏗️ EOT / Gantry Crane Technical Specifications
       </div>
       <div class="rfq-form-grid" style="margin-top:0;gap:10px;">
@@ -1733,7 +1745,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
         <div class="auth-form-group" style="margin-bottom:0;">
           <label style="display:flex;justify-content:space-between;align-items:center;">
             <span>9. Number of Hoist</span>
-            <button type="button" onclick="var h=document.getElementById('${prefix}_kbk_hoist_count'),c=document.getElementById('${prefix}_kbk_ct_count');if(h&&c){h.dataset.manual='';h.value=c.value;}" style="background:none;border:none;color:var(--blue);font-size:0.66rem;font-weight:700;cursor:pointer;padding:0;" title="Reset Number of Hoist equal to Number of CT">↺ = No. of CT</button>
+            <button type="button" onclick="var h=document.getElementById('${prefix}_kbk_hoist_count'),c=document.getElementById('${prefix}_kbk_ct_count');if(h&&c){h.dataset.manual='';h.value=c.value;}" style="background:none;border:none;color:var(--link-ink, #2563eb);font-size:0.66rem;font-weight:700;cursor:pointer;padding:0;" title="Reset Number of Hoist equal to Number of CT">↺ = No. of CT</button>
           </label>
           <input type="text" id="${prefix}_kbk_hoist_count" class="auth-input" oninput="this.dataset.manual=this.value.trim()?'1':'';" placeholder="Auto = No. of CT (or type manually)">
         </div>
@@ -2391,7 +2403,7 @@ function ensureStaffAddRfqModalInDOM() {
             <button type="button" id="staffRfqTabBtn_sheet" class="btn-sm" style="background:rgba(59,130,246,0.16);color:var(--txt);border-color:var(--blue);font-weight:700;" onclick="switchStaffRfqTab('sheet')">📋 Technical RFQ Sheet</button>
             <button type="button" id="staffRfqTabBtn_text" class="btn-sm" onclick="switchStaffRfqTab('text')">✉️ Paste Email / Text</button>
             <button type="button" id="staffRfqTabBtn_ocr" class="btn-sm" onclick="switchStaffRfqTab('ocr')">📄 Upload RFQ (PDF / Image)</button>
-            <button type="button" id="staffRfqSampleBtn" class="btn-sm" style="margin-left:auto;background:rgba(59,130,246,0.14);color:var(--blue);border:1px solid rgba(59,130,246,0.35);" onclick="loadStaffSampleRfqScreenshot()">✨ Try Sample Screenshot</button>
+            <button type="button" id="staffRfqSampleBtn" class="btn-sm" style="margin-left:auto;background:rgba(59,130,246,0.14);color:var(--link-ink, #2563eb);border:1px solid rgba(59,130,246,0.35);" onclick="loadStaffSampleRfqScreenshot()">✨ Try Sample Screenshot</button>
           </div>
 
           <div id="staffRfqExtractBanner" style="display:none;margin-bottom:12px;background:rgba(59,130,246,0.09);border:1px solid rgba(59,130,246,0.28);border-radius:8px;padding:9px 14px;font-size:0.8rem;align-items:center;gap:10px;">
@@ -2418,7 +2430,7 @@ function ensureStaffAddRfqModalInDOM() {
             <div id="staffRfqPreviewWrap" style="display:none;margin-top:10px;background:rgba(0,0,0,0.22);border-radius:8px;padding:10px;text-align:center;">
               <div style="font-size:0.72rem;color:var(--txt3);margin-bottom:6px;" id="staffRfqPreviewInfo">Preview</div>
               <img id="staffRfqImgPreview" src="" alt="RFQ Screenshot" style="max-width:100%;max-height:240px;object-fit:contain;border-radius:6px;">
-              <div id="staffRfqFileBadge" style="display:none;padding:10px 14px;border-radius:8px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:#34d399;font-weight:700;font-size:0.84rem;"></div>
+              <div id="staffRfqFileBadge" style="display:none;padding:10px 14px;border-radius:8px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:var(--positive-ink);font-weight:700;font-size:0.84rem;"></div>
             </div>
           </div>
 
@@ -2438,10 +2450,10 @@ function ensureStaffAddRfqModalInDOM() {
 
           <div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr);">
             <button type="button" class="btn-sm" onclick="closeStaffAddRfqModal()">Cancel</button>
-            <button type="button" id="staffRfqRestoreBtn" class="btn-sm" style="display:none;background:rgba(59,130,246,0.12);color:var(--blue);border-color:rgba(59,130,246,0.35);" onclick="restorePreviousStaffRfqDraft()">🕘 Restore Previous</button>
+            <button type="button" id="staffRfqRestoreBtn" class="btn-sm" style="display:none;background:rgba(59,130,246,0.12);color:var(--link-ink, #2563eb);border-color:rgba(59,130,246,0.35);" onclick="restorePreviousStaffRfqDraft()">🕘 Restore Previous</button>
             <button type="button" id="staffRfqClearBtn" class="btn-sm" style="background:var(--s2);color:var(--txt);" onclick="clearStaffAddRfqWithUndo()">↺ Clear</button>
-            <button type="button" class="btn-sm" style="border-color:rgba(59,130,246,0.45);color:var(--blue);font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', false)">📥 Download PDF</button>
-            <button type="button" class="btn-sm" style="border-color:rgba(139,92,246,0.45);color:#a78bfa;font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', true)">🖨️ Print RFQ</button>
+            <button type="button" class="btn-sm" style="border-color:rgba(59,130,246,0.45);color:var(--link-ink, #2563eb);font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', false)">📥 Download PDF</button>
+            <button type="button" class="btn-sm" style="border-color:rgba(139,92,246,0.45);color:var(--violet-ink);font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', true)">🖨️ Print RFQ</button>
             <button type="button" id="staffRfqShareInboxBtn" class="btn-sm" style="border-color:rgba(245,158,11,0.45);color:var(--amber);font-weight:700;" onclick="shareStaffRfqToInbox()">🔔 Submit RFQ to Sales Inbox</button>
             <button type="button" id="staffRfqWaBtn" class="btn-sm" style="background:#25D366;color:#0b141a;font-weight:700;border:none;" onclick="saveStaffAddRfqLead(true)">💾 Save &amp; WhatsApp</button>
             <button type="button" id="staffRfqSaveBtn" class="btn-rfq-action" style="padding:8px 18px;" onclick="saveStaffAddRfqLead(false)">💾 Save RFQ Lead</button>
@@ -3012,7 +3024,7 @@ function setStaffExtractBanner(msg, showPulse = true) {
   }
 }
 
-const MALGUDI_STATE_SUGGESTIONS = [
+const DemoWorks_STATE_SUGGESTIONS = [
   { name: 'Maharashtra', code: 'MH', type: 'State', rank: 1, aliases: ['mh', 'maha', 'maharastra', 'pune', 'mumbai', 'nashik', 'nagpur', 'aurangabad', 'chakan', 'bhosari', 'thane', 'kolhapur'] },
   { name: 'Gujarat', code: 'GJ', type: 'State', rank: 2, aliases: ['gj', 'guj', 'gujrat', 'ahmedabad', 'vadodara', 'surat', 'rajkot', 'vapi', 'bharuch', 'ankleshwar'] },
   { name: 'Tamil Nadu', code: 'TN', type: 'State', rank: 3, aliases: ['tn', 'tamilnadu', 'chennai', 'coimbatore', 'hosur', 'trichy', 'madurai', 'salem'] },
@@ -3062,12 +3074,12 @@ function escapeStateHtml(s) {
   return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function filterMalgudiStates(rawQuery) {
+function filterDemoWorksStates(rawQuery) {
   const q = String(rawQuery || '').trim().toLowerCase();
-  if (!q) return MALGUDI_STATE_SUGGESTIONS.slice(0, 10);
+  if (!q) return DemoWorks_STATE_SUGGESTIONS.slice(0, 10);
 
   const scored = [];
-  for (const item of MALGUDI_STATE_SUGGESTIONS) {
+  for (const item of DemoWorks_STATE_SUGGESTIONS) {
     const lname = item.name.toLowerCase();
     const lcode = item.code.toLowerCase();
     let score = 0;
@@ -3128,7 +3140,7 @@ function onStateInputSuggest(inputId, boxId, showAllOnEmpty = true) {
     return;
   }
   _stateSuggestActiveIdx[inputId] = 0;
-  const matches = filterMalgudiStates(q);
+  const matches = filterDemoWorksStates(q);
   renderStateSuggestBox(inputId, boxId, matches, q);
 }
 
@@ -3338,7 +3350,7 @@ function applyExtractedRfqToSheet(fields, rawText = '') {
       else if (kl.includes('beam')) setStaffSelectVal('staff_rfq_mono_sc_beam', v);
     });
   }
-  const extraSpecs = fields.isMalgudiPdf ? (fields['Remarks'] || '') : [fields['Capacity / Specs'], fields['Remarks']].filter(Boolean).join(' | ');
+  const extraSpecs = fields.isDemoWorksPdf ? (fields['Remarks'] || '') : [fields['Capacity / Specs'], fields['Remarks']].filter(Boolean).join(' | ');
   if (extraSpecs) setVal('remarks', extraSpecs);
   if (typeof saveStaffRfqDraft === 'function') saveStaffRfqDraft();
 }
@@ -3489,7 +3501,7 @@ function handleStaffRfqFileInput(file) {
           return;
         }
         applyExtractedRfqToSheet(data.parsed || {}, data.text || '');
-        if (badge) badge.textContent = data.isMalgudiPdf ? `✅ DemoWorks RFQ PDF Loaded: ${fname} (will also attach on Save)` : `✅ RFQ File Parsed: ${fname} (will also attach on Save)`;
+        if (badge) badge.textContent = data.isDemoWorksPdf ? `✅ DemoWorks RFQ PDF Loaded: ${fname} (will also attach on Save)` : `✅ RFQ File Parsed: ${fname} (will also attach on Save)`;
         setStaffExtractBanner(`✅ Extracted RFQ details from ${fname}! Review below and click "Save RFQ Lead".`, false);
       } catch (err) {
         if (badge) badge.textContent = `⚠️ Error reading ${fname}`;
@@ -3514,7 +3526,7 @@ async function loadStaffSampleRfqScreenshot() {
     img.src = sampleUrl;
     wrap.style.display = 'block';
     const info = document.getElementById('staffRfqPreviewInfo');
-    if (info) info.textContent = 'Sample RFQ (Example Handling Email)';
+    if (info) info.textContent = 'Sample RFQ (John Finlay Mining Equipment Email)';
   }
   await runStaffRfqOcr(sampleUrl);
 }
@@ -3790,7 +3802,7 @@ async function requestAndOutputRfqPdf(pdfPayload, openPrint = false) {
   } else {
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Malgudi_RFQ_${compSafe}_${dateSafe}.pdf`;
+    a.download = `DemoWorks_RFQ_${compSafe}_${dateSafe}.pdf`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -3861,8 +3873,8 @@ window.switchStaffRfqTab = switchStaffRfqTab;
 window.resetStaffAddRfqForm = resetStaffAddRfqForm;
 window.lookupStaffRfqCompany = lookupStaffRfqCompany;
 window.selectStaffPastCompany = selectStaffPastCompany;
-window.MALGUDI_STATE_SUGGESTIONS = MALGUDI_STATE_SUGGESTIONS;
-window.filterMalgudiStates = filterMalgudiStates;
+window.DemoWorks_STATE_SUGGESTIONS = DemoWorks_STATE_SUGGESTIONS;
+window.filterDemoWorksStates = filterDemoWorksStates;
 window.onStateInputSuggest = onStateInputSuggest;
 window.onStateInputKeydown = onStateInputKeydown;
 window.pickStateSuggestion = pickStateSuggestion;
@@ -3910,7 +3922,7 @@ function openLeadReportModal(opts = {}) {
           <div style="font-size:0.78rem;color:var(--txt3);margin-bottom:12px;">Includes Official Letterhead, KPI Summary, Key Insights, Visual Charts (Status, Products, Sources, States, Monthly Trend), and Full Lead Register Table.</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button type="button" id="mgRepPdfBtn" class="btn-rfq-action" style="flex:1;padding:10px 14px;" onclick="downloadExecutiveLeadReport('pdf')">📄 Download PDF Report</button>
-            <button type="button" id="mgRepWordBtn" class="btn-sm" style="flex:1;padding:10px 14px;border-color:rgba(59,130,246,0.5);color:var(--blue);font-weight:700;" onclick="downloadExecutiveLeadReport('word')">📝 Download Word (.doc)</button>
+            <button type="button" id="mgRepWordBtn" class="btn-sm" style="flex:1;padding:10px 14px;border-color:rgba(59,130,246,0.5);color:var(--link-ink, #2563eb);font-weight:700;" onclick="downloadExecutiveLeadReport('word')">📝 Download Word (.doc)</button>
           </div>
         </div>
       </div>
@@ -3956,7 +3968,7 @@ async function downloadExecutiveLeadReport(format = 'pdf') {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Malgudi_Lead_Report_${fy}_${new Date().toISOString().slice(0, 10)}.${format === 'word' ? 'doc' : 'pdf'}`;
+    a.download = `DemoWorks_Lead_Report_${fy}_${new Date().toISOString().slice(0, 10)}.${format === 'word' ? 'doc' : 'pdf'}`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -4174,6 +4186,7 @@ window.handleSidebarSalesTab = handleSidebarSalesTab;
 
   function cellText(tr, idx) {
     const td = tr.children[idx];
+    if (td?.dataset.filterValue) return td.dataset.filterValue;
     return td ? td.textContent.replace(/\s+/g, ' ').trim() : '';
   }
 
@@ -4195,15 +4208,18 @@ window.handleSidebarSalesTab = handleSidebarSalesTab;
     });
   }
 
-  function sortTableByCol(tbl, idx, btn) {
+  function sortTableByCol(tbl, idx, btn, existingDirection) {
     const tbody = tbl.tBodies[0];
     if (!tbody) return;
     const rows = [...tbody.rows].filter(r => r.children.length > 1);
-    const dir = (tbl._mgSortCol === idx && tbl._mgSortDir === 'asc') ? 'desc' : 'asc';
+    const dir = existingDirection || ((tbl._mgSortCol === idx && tbl._mgSortDir === 'asc') ? 'desc' : 'asc');
     tbl._mgSortCol = idx;
     tbl._mgSortDir = dir;
     const mul = dir === 'asc' ? 1 : -1;
     rows.sort((a, b) => {
+      const rankA = a.children[idx]?.dataset.sortRank;
+      const rankB = b.children[idx]?.dataset.sortRank;
+      if (rankA && rankB) return (Number(rankA) - Number(rankB)) * mul;
       const va = cellText(a, idx);
       const vb = cellText(b, idx);
       const na = Number(va.replace(/[₹,\s]/g, ''));
@@ -4217,6 +4233,15 @@ window.handleSidebarSalesTab = handleSidebarSalesTab;
       b.textContent = b === btn ? (dir === 'asc' ? '↑' : '↓') : '↕';
     });
   }
+
+  window.refreshRegisterTable = tbl => {
+    if (!tbl) return;
+    if (tbl._mgColFilters) applyTableFilters(tbl);
+    const idx = tbl._mgSortCol;
+    if (idx == null) return;
+    const button = tbl.tHead?.rows[0]?.cells[idx]?.querySelector('.mg-th-sort-btn');
+    if (button) sortTableByCol(tbl, idx, button, tbl._mgSortDir);
+  };
 
   function enhanceTable(tbl) {
     if (tbl.dataset.mgEnhanced) return;
@@ -4324,7 +4349,7 @@ window.openErpRegisterModal = function (e) {
           <button type="button" aria-label="Close registration" onclick="document.getElementById('mgErpRegModal').style.display='none'">×</button>
         </div>
         <form id="mgErpRegForm">
-          <label>Company code<input id="erpRegCode" required placeholder="Example-CRANES"></label>
+          <label>Company code<input id="erpRegCode" required placeholder="EXAMPLE-CRANES"></label>
           <label>Company name<input id="erpRegName" required></label>
           <label>City<input id="erpRegCity"></label>
           <label>Admin name<input id="erpRegAdminName"></label>
@@ -4522,7 +4547,7 @@ window.openHubAdminUsersModal = async function (e) {
         renderHubUsersTable();
       } else {
         msg.style.background = 'rgba(239,68,68,.18)';
-        msg.style.color = '#fca5a5';
+        msg.style.color = 'var(--negative-ink, #ae2137)';
         msg.textContent = data.message || 'Failed to save user.';
       }
     };
@@ -4539,7 +4564,7 @@ window.openHubAdminUsersModal = async function (e) {
         <td style="padding:7px;font-size:.72rem;">${escH((u.pages || []).join(', '))}</td>
         <td style="padding:7px;text-align:right;white-space:nowrap;">
           <button type="button" onclick="editHubUserRow('${escH(k)}')" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(245,158,11,.55);background:rgba(245,158,11,.12);color:inherit;cursor:pointer;" title="Edit User & Password">✏️</button>
-          ${k !== 'admin' ? `<button type="button" onclick="deleteHubUserRow('${escH(k)}')" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#f87171;cursor:pointer;margin-left:4px;" title="Delete User">🗑️</button>` : ''}
+          ${k !== 'admin' ? `<button type="button" onclick="deleteHubUserRow('${escH(k)}')" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:var(--negative-ink);cursor:pointer;margin-left:4px;" title="Delete User">🗑️</button>` : ''}
         </td>
       </tr>`).join('');
   }
@@ -4606,15 +4631,15 @@ window.openHubAdminUsersModal = async function (e) {
     modal.innerHTML = `
       <div style="background:var(--s1,#0f172a);color:var(--txt,#f8fafc);border:1px solid rgba(239,68,68,.55);border-radius:14px;max-width:560px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.5);">
         <div style="padding:14px 18px;border-bottom:1px solid var(--bdr,rgba(148,163,184,.2));display:flex;justify-content:space-between;align-items:center;">
-          <div style="font-weight:800;font-size:.98rem;color:#f87171;">🔔 Incoming Shared RFQ (${items.length} Pending)</div>
+          <div style="font-weight:800;font-size:.98rem;color:var(--negative-ink);">🔔 Incoming Shared RFQ (${items.length} Pending)</div>
           <button type="button" onclick="document.getElementById('mgGlobalIncomingRfqModal').style.display='none'" style="background:none;border:none;color:inherit;font-size:1.15rem;cursor:pointer;">✕</button>
         </div>
         <div style="padding:14px 18px;overflow:auto;flex:1;">
           ${items.slice(0, 5).map(i => `
             <div style="background:var(--s2,#1e293b);border:1px solid var(--bdr,rgba(148,163,184,.2));border-left:3px solid ${i.autoMovedToLead ? '#10b981' : '#ef4444'};border-radius:8px;padding:10px 12px;margin-bottom:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span style="font-size:.72rem;color:${i.autoMovedToLead ? '#34d399' : '#fca5a5'};font-weight:700;">Shared by: ${escH(i.sharedBy || i['Lead Owner'] || 'Staff')} · ${escH(i.Date || '')}</span>
-                ${i.autoMovedToLead ? '<span style="font-size:.66rem;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,.18);color:#34d399;font-weight:700;">✅ Auto-Added to Lead Register</span>' : ''}
+                <span style="font-size:.72rem;color:${i.autoMovedToLead ? '#34d399' : 'var(--negative-ink, #ae2137)'};font-weight:700;">Shared by: ${escH(i.sharedBy || i['Lead Owner'] || 'Staff')} · ${escH(i.Date || '')}</span>
+                ${i.autoMovedToLead ? '<span style="font-size:.66rem;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,.18);color:var(--positive-ink);font-weight:700;">✅ Auto-Added to Lead Register</span>' : ''}
               </div>
               <div style="font-size:.9rem;font-weight:800;margin:3px 0;">${escH(i['Company Name'] || 'Unknown Company')}</div>
               <div style="font-size:.77rem;opacity:.85;">${escH(i['Product Type'] || '')} · ${escH(i['Capacity / Specs'] || '')}</div>

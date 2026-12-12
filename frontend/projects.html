@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script src="shared/clock-theme.js"></script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/jpeg" href="/shared/demo-mark.svg">
 <title>Projects — DemoWorks BI Hub</title>
@@ -10,7 +11,7 @@
 <body class="compact-register">
 <script src="shared/nav.js"></script><script>initTheme();</script>
 <header class="header">
-  <div class="hdr-brand"><div class="hdr-logo">🔧</div><div><div class="hdr-name">Project Tracker</div><div class="hdr-sub">Sales Handover & Execution Activities</div></div></div>
+  <div class="hdr-brand"><div class="hdr-logo">🔧</div><div><div class="hdr-name">Projects</div><div class="hdr-sub">Sales Handover & Execution Activities</div></div></div>
   <nav class="hdr-nav" id="mainNav"></nav>
   <div class="hdr-right">
     <div class="refresh-bar"><span class="pulse"></span><span id="cdown">30</span>s</div>
@@ -26,6 +27,9 @@
   <div class="fg"><label>👷 Team</label><select id="fOwner" onchange="applyFilters()"><option value="">All</option></select></div>
   <div class="fg"><label>📡 Source</label><select id="fSrc" onchange="applyFilters()"><option value="">All</option></select></div>
   <div class="fg"><label>🔁 Status</label><select id="fStatus" onchange="applyFilters()"><option value="">All</option></select></div>
+  <div class="fg"><label for="fPriority">Priority</label><select id="fPriority" onchange="applyFilters()">
+    <option value="">All</option><option>High</option><option>Med</option><option>Low</option><option>No date</option><option>Done</option>
+  </select></div>
   <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
   <button id="generateProjectReportButton" type="button" class="btn-sm" onclick="generateProjectReport()" title="Generate a branded report for the filtered projects">📊 Generate Report</button>
   <button id="newProjectButton" class="btn-sm hub-primary" onclick="openNewProjectModal()" style="margin-left:auto;">+ New Project</button>
@@ -76,7 +80,7 @@
           <th>PO Date</th>
           <th>Expected Dispatch</th>
           <th>Stage</th>
-          <th>Priority</th>
+          <th title="Expected dispatch · High through 7 days, Med 8–14 days, Low beyond 14 days">Priority</th>
           <th>Progress</th>
           <th>Value (₹)</th>
           <th>Actions</th>
@@ -143,7 +147,7 @@
         <optgroup label="Engineering"><option>IN_DESIGN</option><option>DESIGN. GA DWG.</option><option>PROD. DWG PEND.</option><option>INTER. APPR. PEND</option><option>UNDER APPROVAL</option><option>DESIGN ISSUE</option></optgroup>
         <optgroup label="Execution"><option>IN_PURCHASE</option><option>IN_PRODUCTION</option><option>DETAILS PENDING</option><option>NO UPDATE</option><option>CUSTOMER DELAY</option><option>ON HOLD</option><option>READY FOR DISPATCH</option><option>DISPATCHED</option><option>IN_SERVICE</option><option>COMPLETED</option><option>CRITICAL</option></optgroup>
       </select></label>
-      <label>Project priority <select id="npPriority" class="auth-select">
+      <label>Team flag (separate from dispatch priority) <select id="npPriority" class="auth-select">
         <option value="URGENT">Urgent</option><option value="HIGH">High</option><option value="NORMAL" selected>Normal</option><option value="LOW">Low</option>
       </select></label>
       <label><input type="checkbox" id="npBoughtOut"> Bought-out project</label>
@@ -187,7 +191,7 @@
         <div id="actSub" style="font-size:.75rem;color:var(--txt3);margin-top:2px;"></div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
-        <span id="actProgPill" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:700;background:rgba(59,130,246,.18);color:#60a5fa;">0%</span>
+        <span id="actProgPill" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:700;background:rgba(59,130,246,.18);color:var(--link-ink);">0%</span>
         <button type="button" onclick="closeActivitiesModal()" style="background:none;border:none;color:inherit;font-size:1.2rem;cursor:pointer;">✕</button>
       </div>
     </div>
@@ -231,8 +235,9 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/vendor/chart.js"></script>
 <script src="shared/product-categories.js"></script>
+<script src="shared/project-priority.js"></script>
 <script>
 buildNav('projects');
 const projectView = new URLSearchParams(location.search).get('view') || 'dashboard';
@@ -271,7 +276,6 @@ const PROJECT_STATUS_OPTIONS = [
   'DESIGN ISSUE','IN_PURCHASE','IN_PRODUCTION','DETAILS PENDING','NO UPDATE','CUSTOMER DELAY',
   'ON HOLD','READY FOR DISPATCH','DISPATCHED','IN_SERVICE','COMPLETED','CRITICAL'
 ];
-const PROJECT_PRIORITY_OPTIONS = ['URGENT','HIGH','NORMAL','LOW'];
 const LEGACY_STATUS_ALIASES = {
   'DESIGN PHASE':'IN_DESIGN',
   'IN PROGRESS':'IN_PRODUCTION',
@@ -292,11 +296,6 @@ function projectStatusOptions(value) {
   const selected = canonicalProjectStatus(value);
   const options = PROJECT_STATUS_OPTIONS.includes(selected) ? PROJECT_STATUS_OPTIONS : [selected, ...PROJECT_STATUS_OPTIONS];
   return options.map(status => `<option value="${esc(status)}" ${status === selected ? 'selected' : ''}>${esc(status)}</option>`).join('');
-}
-
-function projectPriorityOptions(value) {
-  const selected = PROJECT_PRIORITY_OPTIONS.includes(String(value || '').toUpperCase()) ? String(value).toUpperCase() : 'NORMAL';
-  return PROJECT_PRIORITY_OPTIONS.map(priority => `<option value="${priority}" ${priority === selected ? 'selected' : ''}>${priority[0] + priority.slice(1).toLowerCase()}</option>`).join('');
 }
 
 function localDateKey() {
@@ -377,7 +376,7 @@ async function loadProjects() {
     }
   } catch (e) {
     document.getElementById('projTbody').innerHTML =
-      `<tr><td colspan="11" style="text-align:center;padding:24px;color:#f87171;">Failed to load projects: ${esc(e.message)}</td></tr>`;
+      `<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--negative-ink);">Failed to load projects: ${esc(e.message)}</td></tr>`;
   }
 }
 
@@ -388,7 +387,7 @@ function populateFilterOptions() {
     sel.innerHTML = '<option value="">All</option>' + [...new Set(vals.filter(Boolean))].sort().map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
     sel.value = cur;
   };
-  fill('fProd', _allProjects.map(p => p.productType));
+  fill('fProd', _allProjects.map(p => HubProducts.filterKey(p.productType)));
   fill('fOwner', _allProjects.map(p => p.projectOwner || p.assignedTeam));
   fill('fSrc', _allProjects.map(p => p.source));
   fill('fStatus', _allProjects.map(p => projectStage(p)));
@@ -402,16 +401,18 @@ function getFilteredProjects() {
   const owner = document.getElementById('fOwner').value;
   const src = document.getElementById('fSrc').value;
   const st = document.getElementById('fStatus').value;
+  const priority = document.getElementById('fPriority').value;
 
   return _allProjects.filter(p => {
     if (q) {
       const hay = `${p.id} ${p.projectName} ${p.clientName} ${p.poNo} ${p.quoteRef} ${p.projectOwner || ''} ${p.assignedTeam}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
-    if (prod && p.productType !== prod) return false;
+    if (prod && HubProducts.filterKey(p.productType) !== prod) return false;
     if (owner && (p.projectOwner || p.assignedTeam) !== owner) return false;
     if (src && p.source !== src) return false;
     if (st && (projectStage(p)) !== st) return false;
+    if (priority && ProjectPriority.priority(p).label !== priority) return false;
     const d = p.expectedDelivery || p.startDate || '';
     if (from && d && d < from) return false;
     if (to && d && d > to) return false;
@@ -427,7 +428,8 @@ function projectReportFilterSummary() {
     ['Product',document.getElementById('fProd').value],
     ['Team',document.getElementById('fOwner').value],
     ['Source',document.getElementById('fSrc').value],
-    ['Status',document.getElementById('fStatus').value]
+    ['Status',document.getElementById('fStatus').value],
+    ['Priority',document.getElementById('fPriority').value]
   ].filter(([,value]) => value).map(([label,value]) => `${label}: ${value}`);
   return filters.length ? filters.join(' · ') : 'All Projects';
 }
@@ -506,7 +508,7 @@ function applyFilters() {
 }
 
 function resetFilters() {
-  ['fSearch','fFrom','fTo','fProd','fOwner','fSrc','fStatus'].forEach(id => {
+  ['fSearch','fFrom','fTo','fProd','fOwner','fSrc','fStatus','fPriority'].forEach(id => {
     document.getElementById(id).value = '';
   });
   applyFilters();
@@ -583,22 +585,23 @@ function renderTable(list) {
   tbody.innerHTML = list.map(p => {
     const id = esc(p.id);
     const stage = projectStage(p);
+    const priority = ProjectPriority.priority(p);
     const dept = esc(projectDepartment(p));
     const prog = Number(p.progress || 0);
 
     return `
       <tr class="desc-wrap">
         <td><a class="project-number" href="projects.html?view=workspace&amp;workflow=${encodeURIComponent(p.id)}" title="${esc(p.projectName)}">${id}</a><small>${esc(p.clientName)}</small></td>
-        <td><span class="project-product">${esc(p.productType)}</span></td>
+        <td data-filter-value="${esc(HubProducts.filterKey(p.productType))}"><span class="project-product">${esc(p.productType)}</span></td>
         <td><span class="hub-row-state">${dept}</span></td>
         <td class="project-po-quote-cell"><span class="project-po-ref" title="PO reference: ${esc(p.poNo || '—')}">${esc(p.poNo || '—')}</span>${p.quoteRef ? `<small class="project-quote-ref" title="Quotation reference: ${esc(p.quoteRef)}">Qtn: ${esc(p.quoteRef)}</small>` : ''}</td>
             <td title="Synced from the linked Sales PO">${esc(p.poDate ? fmtDateLabel(p.poDate) : '—')}</td>
             <td><input class="project-register-delivery" type="date" value="${esc(p.expectedDelivery || '')}" aria-label="Expected dispatch date for ${id}" title="Click to change expected dispatch date" onchange="updateProjectDelivery('${id}',this.value)" required>${projectDispatchLeadDays(p) !== null
               ? `<small title="${esc(projectDispatchLeadWeeks(projectDispatchLeadDays(p)))}">${projectDispatchLeadDays(p)} days</small>` : ''}${!p.expectedDelivery
-              ? '<small style="color:#f87171;font-weight:700;">Dispatch date required</small>'
-              : projectOverdue(p) ? '<small style="color:#f87171;font-weight:700;">Overdue — prioritize this project</small>' : ''}</td>
+              ? '<small style="color:var(--negative-ink);font-weight:700;">Dispatch date required</small>'
+              : projectOverdue(p) ? '<small style="color:var(--negative-ink);font-weight:700;">Overdue — prioritize this project</small>' : ''}</td>
         <td><select class="project-register-status" onchange="updateProjectStatus('${id}',this.value)" aria-label="Execution status for ${id}" ${p.workflowPhase === 'Closed' ? 'disabled title="Closed workflow projects are completed"' : ''}>${projectStatusOptions(p.status)}</select>${stage !== canonicalProjectStatus(p.status) ? `<small>${esc(stage)}</small>` : ''}</td>
-        <td><select class="project-register-priority" onchange="updateProjectPriority('${id}',this.value)" aria-label="Priority for ${id}">${projectPriorityOptions(p.priority)}</select></td>
+        <td data-sort-rank="${priority.rank}" data-filter-value="${priority.label}"><span class="dispatch-priority" data-rank="${priority.rank}" title="${priority.detail}" aria-label="${priority.label} · ${priority.detail}">${priority.label}</span></td>
         <td class="hub-number"><span style="font-weight:700;color:var(--txt);">${prog}%</span></td>
         <td class="hub-number">${p.projectValueInr == null ? '—' : valueFormat.format(p.projectValueInr)}</td>
         <td class="project-row-actions"><div class="project-row-action-group">
@@ -609,6 +612,7 @@ function renderTable(list) {
         </div></td>
       </tr>`;
   }).join('');
+  window.refreshRegisterTable?.(tbody.closest('table'));
 }
 async function saveProjectRequest(url, options) {
   try {
@@ -650,21 +654,6 @@ async function updateProjectDelivery(id, expectedDelivery) {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ expectedDelivery, expectedDeliverySource: 'MANUAL' })
-  });
-  await loadProjects();
-}
-
-async function updateProjectPriority(id, priority) {
-  const project = _allProjects.find(item => item.id === id);
-  if (!project?.expectedDelivery) {
-    alert('Set an expected delivery date in Edit Project before changing its priority.');
-    await loadProjects();
-    return;
-  }
-  await saveProjectRequest(`/api/projects/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ priority, expectedDelivery: project.expectedDelivery, expectedDeliverySource: project.expectedDeliverySource || 'MANUAL' })
   });
   await loadProjects();
 }
@@ -918,7 +907,7 @@ function renderActivitiesModal() {
         </select>
       </td>
       <td style="padding:7px 6px;"><input value="${esc(a.remarks)}" placeholder="Notes..." onchange="patchActivity('${esc(p.id)}','${esc(a.id)}',{remarks:this.value})" style="width:140px;padding:4px 6px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.73rem;"></td>
-      <td style="padding:7px 6px;"><button type="button" onclick="removeActivity('${esc(p.id)}','${esc(a.id)}')" style="background:none;border:none;color:#f87171;cursor:pointer;" title="Remove Activity">✕</button></td>
+      <td style="padding:7px 6px;"><button type="button" onclick="removeActivity('${esc(p.id)}','${esc(a.id)}')" style="background:none;border:none;color:var(--negative-ink);cursor:pointer;" title="Remove Activity">✕</button></td>
     </tr>`).join('');
 }
 
@@ -963,6 +952,15 @@ document.getElementById('addActForm').onsubmit = async (e) => {
 if (['register','dashboard'].includes(projectView)) {
   loadProjects();
   startCountdown(30, c => setV('cdown', c), loadProjects);
+  let priorityDate = localDateKey();
+  const refreshDay = () => {
+    if (priorityDate !== localDateKey()) {
+      priorityDate = localDateKey();
+      applyFilters();
+    }
+  };
+  setInterval(refreshDay, 30000);
+  document.addEventListener('visibilitychange', refreshDay);
 }
 </script>
 <script type="module">

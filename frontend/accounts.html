@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script src="shared/clock-theme.js"></script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/jpeg" href="/shared/demo-mark.svg">
 <title>Accounts — DemoWorks BI Hub</title>
@@ -72,7 +73,7 @@
   </div>
 </div>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/vendor/chart.js"></script>
 <script>
 buildNav('accounts');
 initTheme();
@@ -106,7 +107,7 @@ async function loadAccountsFromSales() {
     }
     applyAccFilters();
   } catch (e) {
-    document.getElementById('accTbody').innerHTML = `<tr><td colspan="7" style="text-align:center;padding:22px;color:#f87171;">Failed to load data: ${_esc(e.message)}</td></tr>`;
+    document.getElementById('accTbody').innerHTML = `<tr><td colspan="7" style="text-align:center;padding:22px;color:var(--negative-ink);">Failed to load data: ${_esc(e.message)}</td></tr>`;
   }
 }
 
@@ -247,7 +248,7 @@ function applyAccFilters() {
       <td style="font-family:var(--mono);font-size:.74rem;">${_esc(typeof fmtDateLabel === 'function' ? fmtDateLabel(x.date) : x.date)}</td>
       <td style="font-family:var(--mono);font-weight:700;color:${days > 60 ? 'var(--red)' : (days > 30 ? 'var(--amber)' : 'var(--green)')};">${days} days</td>
       <td><span class="badge ${badgeCls}">${_esc(x.poStatus)}</span></td>
-      <td style="text-align:right;"><button type="button" class="btn-sm" onclick="openInvoiceBuilder('${_esc(x.id)}')" style="border-color:rgba(59,130,246,.5);color:#60a5fa;font-weight:700;">🧾 Invoice</button></td>
+      <td style="text-align:right;"><button type="button" class="btn-sm" onclick="openInvoiceBuilder('${_esc(x.id)}')" style="border-color:rgba(59,130,246,.5);color:var(--link-ink);font-weight:700;">🧾 Invoice</button></td>
     </tr>`;
   }).join('');
 }
@@ -290,8 +291,8 @@ function openInvoiceBuilder(poId = '') {
             <div id="invSavedInvoiceActions" style="display:none;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px;">
               <b id="invSavedInvoiceStatus" style="margin-right:auto;font-size:.74rem;"></b>
               <button type="button" class="btn-sm" onclick="printGeneratedInvoice()">👁 View / Print</button>
-              <button type="button" id="invApproveBtn" class="btn-sm" onclick="approveSavedInvoice()" style="border-color:rgba(16,185,129,.5);color:#34d399;">✅ Approve</button>
-              <button type="button" class="btn-sm" onclick="deleteSavedInvoice()" style="border-color:rgba(239,68,68,.45);color:#f87171;">🗑 Delete</button>
+              <button type="button" id="invApproveBtn" class="btn-sm" onclick="approveSavedInvoice()" style="border-color:rgba(16,185,129,.5);color:var(--positive-ink);">✅ Approve</button>
+              <button type="button" class="btn-sm" onclick="deleteSavedInvoice()" style="border-color:rgba(239,68,68,.45);color:var(--negative-ink);">🗑 Delete</button>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
@@ -319,7 +320,7 @@ function openInvoiceBuilder(poId = '') {
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px;">
             <div><label style="font-size:.7rem;color:var(--txt3);">PO No.</label><input id="invPoNo" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
             <div><label style="font-size:.7rem;color:var(--txt3);">PO Date</label><input id="invPoDate" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
-            <div><label style="font-size:.7rem;color:var(--txt3);">Customer Code / Buyer GSTIN</label><input id="invCustCode" placeholder="DEMO001 or 27..." style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
+            <div><label style="font-size:.7rem;color:var(--txt3);">Customer Code / Buyer GSTIN</label><input id="invCustCode" placeholder="IM00072 or 27..." style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
             <div><label style="font-size:.7rem;color:var(--txt3);">Customer Order Ref</label><input id="invOrderRef" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
             <div><label for="invPortLoad" style="font-size:.7rem;color:var(--txt3);">Port of Loading</label><input id="invPortLoad" type="text" autocomplete="off" placeholder="e.g. Nhava Sheva, India" value="NA" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
             <div><label style="font-size:.7rem;color:var(--txt3);">Shipment / Delivery Terms</label><input id="invTerms" value="EX WORKS" style="width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.76rem;"></div>
@@ -328,7 +329,7 @@ function openInvoiceBuilder(poId = '') {
 
           <div id="invExportFields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;padding:10px;border-radius:8px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);">
             <div><label style="font-size:.68rem;color:var(--txt3);">Currency</label><select id="invCurrency" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="AED">AED</option><option value="GBP">GBP (£)</option></select></div>
-            <div><label style="font-size:.68rem;color:var(--txt3);">Country of Destination</label><input id="invDestCountry" value="" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
+            <div><label style="font-size:.68rem;color:var(--txt3);">Country of Destination</label><input id="invDestCountry" value="BAHRAIN" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
             <div><label style="font-size:.68rem;color:var(--txt3);">Shipped Per</label><input id="invShippedPer" value="NA" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
             <div><label style="font-size:.68rem;color:var(--txt3);">Port of Discharge</label><input id="invPortDis" value="NA" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
             <div><label style="font-size:.68rem;color:var(--txt3);">I.E.C No.</label><input id="invIec" value="NA" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></div>
@@ -355,7 +356,7 @@ function openInvoiceBuilder(poId = '') {
 
           <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid var(--bdr);">
             <button type="button" class="btn-sm" onclick="document.getElementById('accInvModal').style.display='none'">Cancel</button>
-            <button type="button" id="invSaveBtn" class="btn-sm" onclick="saveGeneratedInvoiceToSales()" style="border-color:rgba(16,185,129,.5);color:#34d399;font-weight:700;">💾 Save to Sales Register</button>
+            <button type="button" id="invSaveBtn" class="btn-sm" onclick="saveGeneratedInvoiceToSales()" style="border-color:rgba(16,185,129,.5);color:var(--positive-ink);font-weight:700;">💾 Save to Sales Register</button>
             <button type="button" class="btn-sm" onclick="printGeneratedInvoice()" style="background:#3b82f6;color:#fff;border-color:#3b82f6;font-weight:700;">🖨️ Print / Save PDF</button>
           </div>
         </div>
@@ -414,7 +415,7 @@ function startNewInvoice() {
   document.getElementById('invSaveBtn').textContent = '💾 Save to Sales Register';
   setValue('invFormat', 'INTERNATIONAL');
   setValue('invEntity', 'MCE');
-  setValue('invNo', 'DEMO/');
+  setValue('invNo', 'MCE/26-27/');
   setValue('invDate', new Date().toISOString().slice(0, 10));
   setValue('invBuyer', '');
   setValue('invPoPick', '');
@@ -430,7 +431,7 @@ function startNewInvoice() {
   setValue('invTerms', 'EX WORKS');
   setValue('invPayTerms', '100% Against Invoice');
   setValue('invCurrency', 'USD');
-  setValue('invDestCountry', '');
+  setValue('invDestCountry', 'BAHRAIN');
   setValue('invShippedPer', 'NA');
   setValue('invPortLoad', 'NA');
   setValue('invPortDis', 'NA');
@@ -537,7 +538,7 @@ function loadSavedInvoice(invoice) {
   document.getElementById('invTerms').value = details.terms || 'EX WORKS';
   document.getElementById('invPayTerms').value = details.paymentTerms || '100% Against Invoice';
   document.getElementById('invCurrency').value = details.currency || 'USD';
-  document.getElementById('invDestCountry').value = details.destinationCountry || '';
+  document.getElementById('invDestCountry').value = details.destinationCountry || 'BAHRAIN';
   document.getElementById('invShippedPer').value = details.shippedPer || 'NA';
   document.getElementById('invPortLoad').value = details.portOfLoading || 'NA';
   document.getElementById('invPortDis').value = details.portOfDischarge || 'NA';
@@ -711,7 +712,7 @@ function renderInvItemsTable() {
       <td style="padding:4px;"><input type="number" min="1" value="${it.qty}" onchange="_invItems[${idx}].qty=Number(this.value||1);renderInvItemsTable()" style="width:65px;padding:5px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></td>
       <td style="padding:4px;"><input type="number" step="0.01" value="${it.rate}" onchange="_invItems[${idx}].rate=Number(this.value||0);renderInvItemsTable()" style="width:110px;padding:5px;border-radius:5px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:.75rem;"></td>
       <td style="padding:4px;text-align:right;font-family:var(--mono);font-weight:700;">${cur}${((Number(it.qty)||0)*(Number(it.rate)||0)).toFixed(2)}</td>
-      <td style="padding:4px;"><button type="button" onclick="_invItems.splice(${idx},1);renderInvItemsTable()" style="background:none;border:none;color:#f87171;cursor:pointer;">✕</button></td>
+      <td style="padding:4px;"><button type="button" onclick="_invItems.splice(${idx},1);renderInvItemsTable()" style="background:none;border:none;color:var(--negative-ink);cursor:pointer;">✕</button></td>
     </tr>`).join('');
   const sub = _invItems.reduce((s, it) => s + (Number(it.qty)||0)*(Number(it.rate)||0), 0);
   if (fmt === 'INDIAN') {
@@ -831,7 +832,7 @@ function printGeneratedInvoice() {
   const grand = sub + gst;
 
   const safeCustomer = (buyerRaw.split('\n')[0] || '').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_');
-  const shortEntity = entity || 'Demo';
+  const shortEntity = entity || 'MCE';
   const docTitle = [invNo || 'Invoice', shortEntity, safeCustomer].filter(Boolean).join('_');
 
   const win = window.open('', '_blank', 'width=950,height=850');
@@ -1134,7 +1135,7 @@ function printGeneratedInvoice() {
                3) I/We undertake to abide by provisions of FEMA, 1999.<br>
                4) We hereby declare that the goods mentioned in this invoice are of Indian Origin and manufacture.`
             : `1) We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.<br>
-               2) Sample invoice for demonstration.`}
+               2) Subject to Pune Jurisdiction.`}
         </td>
       </tr>
     </table>

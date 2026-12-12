@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script src="shared/clock-theme.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/jpeg" href="/shared/demo-mark.svg">
@@ -69,6 +70,20 @@ body{font-family:var(--font);background:#070b12;min-height:100vh;display:flex;al
 
 @media(max-width:768px){.login-left{display:none;}.login-wrap{width:100%;max-width:420px;}.login-right{width:100%;border-left:1px solid rgba(255,255,255,.08);border-radius:20px;padding:36px 28px;}}
 </style>
+<style>
+:root {color-scheme:dark; --txt3:#a8b8ce; --blue:#8dbbff; --red:#ff9aa6;}
+body {overflow:auto;}
+.login-right .btn-login {background:linear-gradient(135deg,#1d4ed8,#4338ca);}
+#themeBtn {align-self:flex-end; padding:7px 12px; border:1px solid var(--bdr2); border-radius:8px; background:transparent; color:var(--txt); cursor:pointer;}
+[data-theme="light"] {color-scheme:light; --txt:#132039; --txt2:#374960; --txt3:#485b73; --blue:#184da0; --purple:#6d28d9; --red:#aa1830; --bdr2:#9caec6;}
+[data-theme="light"] body {background:#eef3fa;}
+[data-theme="light"] .login-wrap {box-shadow:0 15px 48px #263e621f;}
+[data-theme="light"] .login-left {background:#edf4ff;}
+[data-theme="light"] .login-right, [data-theme="light"] .stat-box {background:white;}
+[data-theme="light"] :is(.brand-name,.login-tagline,.stat-num,.login-right h2,.form-group input,.feature-item) {color:var(--txt);}
+[data-theme="light"] :is(.form-group input,#lotp,button[onclick="sendLoginOtp()"]) {background:#f8fafc !important;color:var(--txt) !important;border-color:var(--bdr2) !important;}
+[data-theme="light"] #otpSection label {color:var(--blue) !important;}
+</style>
 </head>
 <body>
 <div class="bg-orbs">
@@ -112,8 +127,9 @@ body{font-family:var(--font);background:#070b12;min-height:100vh;display:flex;al
 
   <!-- RIGHT -->
   <div class="login-right">
+    <button type="button" id="themeBtn" onclick="toggleTheme()">Theme</button>
         <div style="margin-bottom:14px;">
-      <a href="index.html" style="font-size:0.8rem;color:var(--txt2);text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:color .2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--txt2)'">
+      <a href="index.html" style="font-size:0.8rem;color:var(--txt2);text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:color .2s;" onmouseover="this.style.color='var(--blue)'" onmouseout="this.style.color='var(--txt2)'">
         ← Back to Public Home Page
       </a>
     </div>
@@ -128,6 +144,7 @@ body{font-family:var(--font);background:#070b12;min-height:100vh;display:flex;al
       <input type="password" id="lp" placeholder="••••••••" autocomplete="current-password">
     </div>
     <div class="login-err" id="lerr">❌ Invalid username or password</div>
+    <button class="btn-login" onclick="document.getElementById('lu').value='admin';document.getElementById('lp').value='demo-local-only';submitLogin()">Open Demo Mode</button>
     <button class="btn-login" onclick="submitLogin()">Sign In →</button>
     <button type="button" onclick="sendLoginOtp()" style="width:100%;margin-top:8px;padding:10px;background:rgba(255,255,255,0.06);color:#cbd5e1;border:1px solid rgba(255,255,255,0.14);border-radius:10px;font-weight:700;font-size:.82rem;cursor:pointer;">📧 Sign In with Free Email OTP</button>
     <div id="otpSection" style="display:none;margin-top:12px;padding:12px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.3);border-radius:10px;">

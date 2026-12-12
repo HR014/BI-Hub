@@ -1,4 +1,5 @@
 const LeadStages = require('../frontend/shared/lead-stages');
+const ProjectPriority = require('../frontend/shared/project-priority');
 const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
@@ -492,7 +493,7 @@ function renderLeadReportWordHtml({ leads = [], fy = '2026-2027', filterSummary 
 </html>`;
 }
 
-function computeProjectReportAnalytics(projects = [], today = new Date().toISOString().slice(0, 10)) {
+function computeProjectReportAnalytics(projects = [], today = ProjectPriority.today()) {
   const completed = project => ['COMPLETED', 'DELIVERED', 'DISPATCHED'].includes(
     String(project.statusOverride || project.status || '').trim().toUpperCase()
   ) || project.workflowPhase === 'Closed';
@@ -523,7 +524,7 @@ function computeProjectReportAnalytics(projects = [], today = new Date().toISOSt
   };
   const statusList = countBy(project => project.statusOverride || project.status || 'Unspecified');
   const productList = countBy(project => project.productType);
-  const urgentCount = activeProjects.filter(project => ['URGENT', 'HIGH'].includes(String(project.priority || '').toUpperCase())).length;
+  const urgentCount = activeProjects.filter(project => ProjectPriority.priority(project, today).rank === 1).length;
   const insights = [
     `${projects.length} projects are in this report: ${activeProjects.length} active and ${projects.length - activeProjects.length} completed.`,
     overdueProjects.length
@@ -531,7 +532,7 @@ function computeProjectReportAnalytics(projects = [], today = new Date().toISOSt
       : 'No active projects are past their expected dispatch date.',
     dueSoonProjects.length ? `${dueSoonProjects.length} active project(s) are due within the next 30 days.` : '',
     missingDeliveryCount ? `${missingDeliveryCount} project(s) have no expected dispatch date recorded.` : '',
-    urgentCount ? `${urgentCount} active project(s) are marked Urgent or High priority.` : '',
+    urgentCount ? `${urgentCount} active project(s) are overdue or due within seven days.` : '',
     productList[0] ? `Most represented product: ${productList[0][0]} (${productList[0][1]} project${productList[0][1] === 1 ? '' : 's'}).` : ''
   ].filter(Boolean);
 
@@ -696,7 +697,7 @@ function renderProjectReportPdfBuffer({ projects = [], filterSummary = 'All Proj
           { main: fmtPrettyDate(project.poDate) },
           { main: fmtPrettyDate(project.expectedDelivery) },
           { main: project.statusOverride || project.status || '-' },
-          { main: project.priority || 'NORMAL' },
+          { main: ProjectPriority.priority(project).label },
           { main: `${Math.max(0, Math.min(100, Number(project.progress) || 0))}%` },
           { main: [project.poNo, project.quoteRef].filter(Boolean).join(' / ') || '-' },
           ...(showValue ? [{ main: project.projectValueInr == null ? '-' : fmtInrPlain(project.projectValueInr) }] : [])
@@ -764,7 +765,7 @@ function renderProjectReportWordHtml({ projects = [], filterSummary = 'All Proje
         <td>${esc(fmtPrettyDate(project.poDate))}</td>
         <td>${esc(fmtPrettyDate(project.expectedDelivery))}</td>
         <td>${esc(project.statusOverride || project.status || '-')}</td>
-        <td>${esc(project.priority || 'NORMAL')}</td>
+        <td>${esc(ProjectPriority.priority(project).label)}</td>
         <td>${Math.max(0, Math.min(100, Number(project.progress) || 0))}%</td>
         <td>${esc([project.poNo, project.quoteRef].filter(Boolean).join(' / ') || '-')}</td>
         ${showValue ? `<td>${project.projectValueInr == null ? '-' : esc(fmtInrPlain(project.projectValueInr))}</td>` : ''}

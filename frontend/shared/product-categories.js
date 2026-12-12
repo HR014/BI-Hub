@@ -13,15 +13,18 @@
     if (/underslung|under.slung/i.test(name)) return 'Underslung';
     if (/monorail/i.test(name)) return 'Monorail';
     if (/jib/i.test(name)) return 'Jib Crane';
-    if (/\bdg[ -]*eot\b|double[ -]girder/i.test(name)) return 'DGEOT';
-    if (/\bsg[ -]*eot\b|single[ -]girder/i.test(name)) return 'SGEOT';
+    if (/\bdg[\s_-]*eot\b|double[ -]girder/i.test(name)) return 'DGEOT';
+    if (/\bsg[\s_-]*eot\b|single[ -]girder/i.test(name)) return 'SGEOT';
     if (/\beot\b|overhead crane/i.test(name)) return 'EOT Crane';
     if (/manipulator/i.test(name)) return 'Manipulator';
     if (/hoist/i.test(name)) return 'Hoist';
     return 'Others';
   }
   const label = value => ({SGEOT:"Single girder (SGEOT)", DGEOT:"Double girder (DGEOT)", "EOT Crane":"Subtype unspecified"})[value] || value;
-  const categories = { groups, label, values: Object.values(groups).flat(), normalize };
+  // Preserve subtypes for engineering and group them in filters and reports.
+  const filterKey = value => ['SGEOT', 'DGEOT', 'EOT Crane'].includes(normalize(value)) ? 'EOT Crane' : value;
+  const family = value => filterKey(normalize(value));
+  const categories = { groups, label, family, filterKey, values: Object.values(groups).flat(), normalize };
   if (typeof module === 'object' && module.exports) module.exports = categories;
   else root.HubProducts = categories;
 })(globalThis);

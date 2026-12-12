@@ -26,7 +26,7 @@ const hubSessions = new Map();
 const sessionDuration = 12 * 60 * 60 * 1000;
 
 function sessionId(req) {
-  return /(?:^|;\s*)mg_staff_session=([a-f0-9-]+)(?:;|$)/.exec(req.get('cookie') || '')?.[1];
+  return /(?:^|;\s*)demo_staff_session=([a-f0-9-]+)(?:;|$)/.exec(req.get('cookie') || '')?.[1];
 }
 
 function startHubSession(req, res, username) {
@@ -35,7 +35,7 @@ function startHubSession(req, res, username) {
   hubSessions.delete(sessionId(req));
   const token = randomUUID();
   hubSessions.set(token, {username, expires: now + sessionDuration});
-  res.cookie('mg_staff_session', token, {httpOnly: true, sameSite: 'strict', secure: req.secure, maxAge: sessionDuration});
+  res.cookie('demo_staff_session', token, {httpOnly: true, sameSite: 'strict', secure: req.secure, maxAge: sessionDuration});
 }
 
 function sessionUser(req) {
@@ -71,6 +71,7 @@ app.use('/api', (req, res, next) => {
   res.setHeader('Pragma', 'no-cache');
   next();
 });
+app.get('/vendor/chart.js', (req,res) => res.sendFile(path.resolve(path.dirname(require.resolve('chart.js')), 'chart.umd.js')));
 app.use(express.static(path.join(__dirname, '../frontend'), {
   setHeaders: (res, filePath) => {
     if (/\.(html|js|css)$/i.test(filePath)) {
@@ -429,7 +430,7 @@ app.get('/api/erp/leads', (req, res) => {
 
 
 const ERP_CONFIG_PATH = path.join(__dirname, 'data', 'erp_config.json');
-const ERP_API_BASE = process.env.ERP_API_URL || 'http://localhost:4312/api';
+const ERP_API_BASE = process.env.ERP_API_URL || 'http://127.0.0.1:4312/api';
 
 function readErpConfig() {
   try {
@@ -803,7 +804,7 @@ app.post('/api/hub/login', (req, res) => {
 
 app.post('/api/hub/logout', (req, res) => {
   hubSessions.delete(sessionId(req));
-  res.clearCookie('mg_staff_session', {httpOnly: true, sameSite: 'strict', secure: req.secure});
+  res.clearCookie('demo_staff_session', {httpOnly: true, sameSite: 'strict', secure: req.secure});
   res.json({success: true});
 });
 

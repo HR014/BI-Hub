@@ -1,6 +1,7 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script src="shared/clock-theme.js"></script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/jpeg" href="/shared/demo-mark.svg">
 <title>RFQ Sheet — DemoWorks BI Hub</title>
@@ -47,9 +48,9 @@
   <button type="button" class="btn-sm" id="bulkToggleBtn" onclick="toggleBulkBar()">⚡ Bulk</button>
   <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
     <button type="button" class="btn-rfq-action" onclick="openRfqPageModal('sheet')">+ Submit New RFQ</button>
-    <button type="button" class="btn-sm" onclick="openRfqPageModal('ocr')" style="border-color:rgba(16,185,129,0.45);color:#34d399;font-weight:700;">📄 Upload RFQ</button>
+    <button type="button" class="btn-sm" onclick="openRfqPageModal('ocr')" style="border-color:rgba(16,185,129,0.45);color:var(--positive-ink);font-weight:700;">📄 Upload RFQ</button>
     <button type="button" class="btn-sm" id="mergeRfqExcelBtn" onclick="mergeRfqExcelToLeadSheet()" style="border-color:rgba(245,158,11,0.45);color:var(--amber);font-weight:700;" title="Merge RFQ.xlsx entries into Lead Tracker / Lead Register">🔄 Merge RFQ.xlsx</button>
-    <a href="/api/rfq/download" class="btn-sm" style="border-color:rgba(59,130,246,0.45);color:var(--blue);font-weight:600;text-decoration:none;">📥 RFQ.xlsx</a>
+    <a href="/api/rfq/download" class="btn-sm" style="border-color:rgba(59,130,246,0.45);color:var(--link-ink, #2563eb);font-weight:600;text-decoration:none;">📥 RFQ.xlsx</a>
     <button type="button" class="btn-sm" onclick="loadRfqs()">🔄 Refresh</button>
   </div>
 </div>
@@ -77,7 +78,7 @@
         <option value="DISMISSED">DISMISSED</option>
       </select>
       <button type="button" class="btn-sm" style="background:var(--blue);color:#fff;border:none;font-weight:700;" onclick="bulkUpdateSelectedRfqs()">⚡ Update Status</button>
-      <button type="button" class="btn-sm" style="background:rgba(239,68,68,0.16);border-color:rgba(239,68,68,0.5);color:#f87171;font-weight:700;" onclick="bulkDeleteSelectedRfqs()">🗑️ Delete Selected RFQs</button>
+      <button type="button" class="btn-sm" style="background:rgba(239,68,68,0.16);border-color:rgba(239,68,68,0.5);color:var(--negative-ink);font-weight:700;" onclick="bulkDeleteSelectedRfqs()">🗑️ Delete Selected RFQs</button>
     </div>
   </div>
 
@@ -178,7 +179,7 @@ async function loadRfqs() {
     updateKpis();
     applyFilters();
   } catch (err) {
-    document.getElementById('rfqTbody').innerHTML = `<tr><td colspan="9" style="text-align:center;padding:24px;color:#f87171;">Error loading RFQ Sheet: ${esc(err.message)}</td></tr>`;
+    document.getElementById('rfqTbody').innerHTML = `<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--negative-ink);">Error loading RFQ Sheet: ${esc(err.message)}</td></tr>`;
   }
 }
 
@@ -189,7 +190,7 @@ function getActiveList() {
 function populateDropdowns() {
   const list = getActiveList();
   const owners = [...new Set(list.map(r => r.sharedBy || r['Lead Owner'] || '').filter(Boolean))].sort();
-  const prods = [...new Set(list.map(r => HubProducts.normalize(r['Product Type'])))].sort();
+  const prods = [...new Set(list.map(r => HubProducts.family(r['Product Type'])))].sort();
   const oSel = document.getElementById('fOwner');
   const pSel = document.getElementById('fProd');
   const curO = oSel.value, curP = pSel.value;
@@ -226,7 +227,7 @@ function applyFilters() {
     if (st && r.status !== st) return false;
     const ownerVal = r.sharedBy || r['Lead Owner'] || '';
     if (ow && ownerVal !== ow) return false;
-    if (pr && HubProducts.normalize(r['Product Type']) !== pr) return false;
+    if (pr && HubProducts.family(r['Product Type']) !== pr) return false;
     if (q) {
       const hay = [r['Sr no'], r['Company Name'], r['Contact Person'], r.Phone, r.Email, r.Location, r.State, r['Product Type'], r['Capacity / Specs'], ownerVal].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
@@ -270,15 +271,15 @@ function applyFilters() {
       ? `<div style="display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
            <button type="button" class="btn-sm" style="border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.12);" onclick="editRfqItem(${idx})" title="Edit RFQ" aria-label="Edit RFQ">✏️</button>
            <button type="button" class="btn-sm" style="border-color:rgba(99,102,241,0.55);background:rgba(99,102,241,0.12);" onclick="printRfqItem(${idx})" title="Print RFQ PDF" aria-label="Print RFQ PDF">🖨️</button>
-           ${r['Sr no'] ? `<button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.45);color:#f87171;" onclick="deleteExcelRfqItem('${esc(r['Sr no'])}')" title="Delete RFQ">🗑️</button>` : ''}
+           ${r['Sr no'] ? `<button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.45);color:var(--negative-ink);" onclick="deleteExcelRfqItem('${esc(r['Sr no'])}')" title="Delete RFQ">🗑️</button>` : ''}
          </div>`
       : `
         <div style="display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
           <button type="button" class="btn-sm" style="border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.12);" onclick="editRfqItem(${idx})" title="Edit RFQ" aria-label="Edit RFQ">✏️</button>
           <button type="button" class="btn-sm" style="border-color:rgba(99,102,241,0.55);background:rgba(99,102,241,0.12);" onclick="printRfqItem(${idx})" title="View / Print RFQ PDF" aria-label="View / Print RFQ PDF">🖨️</button>
-          ${(r.status !== 'MOVED_TO_TRACKER' && canMergeLead) ? `<button type="button" class="btn-sm" style="border-color:rgba(16,185,129,0.45);color:#34d399;font-weight:700;" onclick="moveRfqToTracker('${esc(r.id)}')" title="Merge / Move to Lead Sheet as NEW">➡️ Merge to Lead</button>` : ''}
+          ${(r.status !== 'MOVED_TO_TRACKER' && canMergeLead) ? `<button type="button" class="btn-sm" style="border-color:rgba(16,185,129,0.45);color:var(--positive-ink);font-weight:700;" onclick="moveRfqToTracker('${esc(r.id)}')" title="Merge / Move to Lead Sheet as NEW">➡️ Merge to Lead</button>` : ''}
           ${(r.status === 'PENDING' && canManage) ? `<button type="button" class="btn-sm" style="border-color:rgba(245,158,11,0.45);color:var(--amber);" onclick="dismissRfqItem('${esc(r.id)}')" title="Dismiss">✖ Dismiss</button>` : ''}
-          ${canManage ? `<button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.45);color:#f87171;" onclick="deleteRfqItem('${esc(r.id)}')" title="Delete RFQ">🗑️</button>` : ''}
+          ${canManage ? `<button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.45);color:var(--negative-ink);" onclick="deleteRfqItem('${esc(r.id)}')" title="Delete RFQ">🗑️</button>` : ''}
         </div>
       `;
 
@@ -288,7 +289,7 @@ function applyFilters() {
         <td style="font-family:var(--mono);font-size:.78rem;white-space:nowrap;vertical-align:top;">${esc(dtStr)}${r['Sr no'] ? `<div style="font-size:.7rem;color:var(--txt3);">Sr #${esc(r['Sr no'])}</div>` : ''}</td>
         <td style="white-space:normal;min-width:170px;max-width:220px;vertical-align:top;"><b>${esc(r['Company Name'])}</b><div style="font-size:.74rem;color:var(--txt3);margin-top:2px;">${esc(loc)}</div></td>
         <td style="white-space:normal;min-width:150px;max-width:195px;font-size:.8rem;vertical-align:top;word-break:break-word;">${esc(contact)}${r.Email ? `<div style="font-size:.72rem;color:var(--txt3);margin-top:2px;">${esc(r.Email)}</div>` : ''}</td>
-        <td style="white-space:nowrap;vertical-align:top;"><span class="badge b-inq" title="${esc(r['Product Type'])}">${HubProducts.normalize(r['Product Type'])}</span></td>
+        <td data-filter-value="${HubProducts.family(r['Product Type'])}" style="white-space:nowrap;vertical-align:top;"><span class="badge b-inq" title="${esc(r['Product Type'])}">${HubProducts.normalize(r['Product Type'])}</span></td>
         <td style="white-space:normal;word-break:break-word;overflow-wrap:anywhere;min-width:210px;max-width:290px;font-size:.78rem;line-height:1.45;color:var(--txt2);vertical-align:top;"><span class="rfq-spec-summary" tabindex="0" title="${esc(r['Capacity / Specs'])}">${esc(r['Capacity / Specs'] || '—')}</span></td>
         <td style="font-weight:700;font-size:.78rem;white-space:nowrap;vertical-align:top;">${esc(owner)}</td>
         <td style="white-space:nowrap;vertical-align:top;">${badge}</td>
