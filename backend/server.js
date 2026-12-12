@@ -1,3 +1,4 @@
+const LeadStages = require('../frontend/shared/lead-stages');
 require('./demo-seed');
 
 
@@ -1673,12 +1674,17 @@ app.post('/api/rfq/upload-parse', async (req, res) => {
 });
 
 
-app.get('/api/reminders/quotation-req', (req, res) => {
+app.route('/api/reminders/quotation-req').get(quotationReminder).post(quotationReminder);
+function quotationReminder(req, res) {
   try {
     const activeYear = req.query.year || '2026-2027';
     const data = leadDb.getLeads(activeYear) || [];
-    let rfqLeads = data.filter(l => String(l['Inquiry Status'] || '').toUpperCase().includes('QUOTATION REQ'));
-    if (!rfqLeads.length) {
+    let rfqLeads = data.filter(l => LeadStages.stage(l) === 'QUOTATION REQ.');
+    if (req.method === 'POST') {
+      if (!Array.isArray(req.body?.ids)) return res.status(400).json({error: 'Lead IDs required'});
+      const selected = new Set(req.body.ids);
+      rfqLeads = rfqLeads.filter(lead => selected.has(lead.id));
+    } else if (!rfqLeads.length) {
       rfqLeads = leadSync.getRFQList();
     }
 
@@ -1699,7 +1705,7 @@ app.get('/api/reminders/quotation-req', (req, res) => {
     console.error('[API] Error generating quotation req reminders:', err);
     res.status(500).json({ error: err.message });
   }
-});
+}
 
 
 app.get('/api/reminders/quotation-shared', (req, res) => {

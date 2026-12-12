@@ -1237,8 +1237,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
         <label>Inquiry Status</label>
         <select id="${prefix}_status" class="auth-select" style="padding:8px 10px;font-size:0.8rem;">
           <option value="NEW">NEW</option>
-          <option value="WHATSAPP">WHATSAPP</option>
-          <option value="IN PROCESS">IN PROCESS</option>
+          <option value="CONTACTED">CONTACTED</option>
           <option value="SITE VISIT REQ.">SITE VISIT REQ.</option>
           <option value="QUOTATION REQ." selected>QUOTATION REQ.</option>
           <option value="QUOTATION SHARED">QUOTATION SHARED</option>
@@ -2501,6 +2500,7 @@ function setStaffSelectVal(id, rawVal) {
   const el = document.getElementById(id);
   if (!el || rawVal === undefined || rawVal === null) return;
   let v = String(rawVal).trim();
+  if (id === 'staff_rfq_status' && typeof LeadStages !== 'undefined') v = LeadStages.normalize(v);
   if (id.endsWith('_kbk_subtype') && /^KBK(?:\s+Light Crane System|\s*\/\s*Light Crane System)$/i.test(v)) v = 'KBK / LCS';
   if (/^our\s*\/\s*vendor(\s*scope)?$/i.test(v)) v = 'Vendor Scope';
   if (!v) return;

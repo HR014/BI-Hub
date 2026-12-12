@@ -317,7 +317,8 @@
 </head>
 <body>
 <script src="shared/product-categories.js"></script>
-<script src="shared/nav.js?v=20261203b"></script>
+<script src="shared/lead-stages.js"></script>
+<script src="shared/nav.js?v=20261212"></script>
 <script>initTheme();</script>
 <header class="header">
   <div class="hdr-brand"><div class="hdr-logo">📋</div><div><div class="hdr-name">Lead Tracker</div><div class="hdr-sub">DemoWorks Cranes BI Hub</div></div></div>
@@ -404,7 +405,7 @@
 <!-- KPI SECTION: INQUIRY FUNNEL STATUS -->
 <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
   <div class="kpi-card" style="--kc:#06b6d4"><div class="kpi-ico">🔥</div><div class="kpi-meta"><div class="kpi-lbl">Active</div><div class="kpi-sub">Open pipeline</div></div><div class="kpi-val" id="vActive">—</div></div>
-  <div class="kpi-card" style="--kc:#f59e0b; cursor:pointer;" onclick="openFollowUpModal()" title="Click to view & take follow-up on shared quotations"><div class="kpi-ico">📄</div><div class="kpi-meta"><div class="kpi-lbl">Quotations</div><div class="kpi-sub">Generated • Follow-up Action ⏳</div></div><div class="kpi-val" id="vQuot">—</div></div>
+  <div class="kpi-card" style="--kc:#f59e0b; cursor:pointer;" onclick="openFollowUpModal()" title="Click to view & take follow-up on shared quotations"><div class="kpi-ico">📄</div><div class="kpi-meta"><div class="kpi-lbl">Quotations</div><div class="kpi-sub">Shared + PO expected</div></div><div class="kpi-val" id="vQuot">—</div></div>
   <div class="kpi-card" style="--kc:#f97316; cursor:pointer;" onclick="openQuotationReqModal()" title="Click to view & send WhatsApp reminder for pending RFQs"><div class="kpi-ico">📝</div><div class="kpi-meta"><div class="kpi-lbl">Quot. Required</div><div class="kpi-sub">Pending quote • WhatsApp List 📲</div></div><div class="kpi-val" id="vQuotReq">—</div></div>
 </div>
 
@@ -709,6 +710,7 @@ function populateFilters(leads) {
   const unique = key => [...new Set(leads.map(l => key === 'Product Type' ? HubProducts.normalize(l[key]) : l[key]).filter(Boolean))].sort();
   [['fState','State'],['fProd','Product Type'],['fOwner','Lead Owner'],['fSrc','Lead Source'],['fStatus','Inquiry Status'],['tblFilterOwner','Lead Owner'],['tblFilterSource','Lead Source'],['tblFilterStatus','Inquiry Status']].forEach(([id,key])=>{
     const sel = document.getElementById(id);
+    if (key === 'Inquiry Status') return LeadStages.fill(sel, 'All Status');
     const cur = sel.value;
     sel.innerHTML = `<option value="">All</option>` + unique(key).map(v=>`<option value="${v}" ${v===cur?'selected':''}>${v}</option>`).join('');
   });
@@ -784,16 +786,18 @@ function applyFilters() {
   const owner  = document.getElementById('fOwner').value;
   const src    = document.getElementById('fSrc').value;
   const status = document.getElementById('fStatus').value;
+  document.getElementById('tblFilterStatus').value = status;
   const q      = (document.getElementById('tblSearch').value||'').toLowerCase();
 
   filteredLeads = allLeads.filter(l => {
-    if (from && l.Date < from) return false;
-    if (to   && l.Date > to)   return false;
+    const date = ymd(l.Date);
+    if (from && date && date < from) return false;
+    if (to && date && date > to)   return false;
     if (state  && l['State'] !== state) return false;
     if (prod   && HubProducts.normalize(l['Product Type']) !== prod) return false;
     if (owner  && l['Lead Owner'] !== owner) return false;
     if (src    && l['Lead Source'] !== src) return false;
-    if (status && l['Inquiry Status'] !== status) return false;
+    if (status && LeadStages.stage(l) !== status) return false;
     if (q && !JSON.stringify(l).toLowerCase().includes(q)) return false;
     const fFile = document.getElementById('tblFilterFile') ? document.getElementById('tblFilterFile').value : '';
     if (fFile === 'with' && !l['Quotation File']) return false;
@@ -916,11 +920,11 @@ function renderTable() {
   const rows = filteredLeads.slice(start, start + PAGE_SZ);
   const end = Math.min(start + PAGE_SZ, filteredLeads.length);
   setV('tblCount', filteredLeads.length ? `Showing ${start+1}-${end} of ${filteredLeads.length} records` : 'No records found');
-  const statusOptions = ['NEW', 'CONTACTED', 'SITE VISIT REQ.', 'QUOTATION REQ.', 'QUOTATION SHARED', 'PO EXPECTED', 'WIN', 'LOST', 'CLOSED', 'FAKE', 'IRRELEVANT'];
+  const statusOptions = LeadStages.options;
 
   document.getElementById('leadsBody').innerHTML = rows.map(l => {
     const lid = encodeURIComponent(l.id || (l.FY + '_' + l.Sr));
-    const curStatus = String(l['Inquiry Status'] || '').trim();
+    const curStatus = LeadStages.stage(l);
     const opts = statusOptions.includes(curStatus.toUpperCase())
       ? statusOptions
       : (curStatus ? [curStatus, ...statusOptions] : statusOptions);
@@ -1092,11 +1096,11 @@ function triggerQuoteUpload(encodedId, isExisting = false) {
   inp.click();
 }
 
-function isWonStatus(s) { return /\bwin\b|\bwon\b|accepted|confirmed|po\s*received|po\s*recived/i.test(s||''); }
-function isLostStatus(s) { return /lost|rejected/i.test(s||''); }
-function isQuotationRequiredStatus(s) { return /quotation\s*req|quotation\s*required|quote\s*required|quote\s*req/i.test(s||''); }
-function isQuotationShared(l) { return /quotation\s*shared|quotation\s*sent|quote\s*shared|quote\s*sent/i.test(`${l['Inquiry Status']||''} ${l['Quotation Status']||''}`); }
-function statusText(l) { return String(l['Inquiry Status'] || '').trim().toUpperCase().replace(/\s+/g, ' '); }
+function isWonStatus(s) { return LeadStages.normalize(s) === 'WIN'; }
+function isLostStatus(s) { return LeadStages.normalize(s) === 'LOST'; }
+function isQuotationRequiredStatus(s) { return LeadStages.normalize(s) === 'QUOTATION REQ.'; }
+function isQuotationShared(l) { return LeadStages.shared(l); }
+function statusText(l) { return LeadStages.stage(l); }
 function statusCount(leads, status) { return leads.filter(l => statusText(l) === status).length; }
 function ymd(d) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return String(d);
@@ -1328,11 +1332,11 @@ function setChartSize(mode, btn) {
 
 function renderCharts() {
   const leads = filteredLeads;
-  const kpiLeads = leads.filter(isCurrentFyLead);
+  const kpiLeads = leads;
   const O = getChartOpts();
   const won  = leads.filter(l => isWonStatus(l['Inquiry Status']));
   const lost = leads.filter(l => isLostStatus(l['Inquiry Status']));
-  const quots= leads.filter(l => !isDirectQuoteReference(l) && l['Quotation No']&&String(l['Quotation No']).trim());
+  const quots= leads.filter(l => !isDirectQuoteReference(l) && LeadStages.shared(l));
   const quotReq = leads.filter(l => isQuotationRequiredStatus(l['Inquiry Status']));
   const rev  = typeof sumUniqueQuoteValue === 'function'
     ? sumUniqueQuoteValue(kpiLeads, orderValue)
@@ -1354,6 +1358,8 @@ function renderCharts() {
   setV('vActive', leads.filter(l=>/inquiry|quotation|progress/i.test(l['Inquiry Status']||'')).length);
   setV('vQuot',  quots.length);
   setV('vQuotReq', quotReq.length);
+  setV('quotReqBtnCount', quotReq.length);
+  setV('followUpBtnCount', quots.length);
   setV('vWon',   won.length);
   setV('vLost',  lost.length);
   const convPct = kpiLeads.length ? ((won.length/kpiLeads.length)*100).toFixed(1) : '0.0';
@@ -1364,9 +1370,9 @@ function renderCharts() {
   const curMonth = currentMonthKey();
   const monthLeads = kpiLeads.filter(l => ymd(l.Date).startsWith(curMonth));
   setV('vMonth', monthLeads.length);
-  const mCurQuotReq = monthLeads.filter(l => /QUOTATION\s*REQ/i.test(l['Inquiry Status'] || '')).length;
-  const mCurQuotSh  = monthLeads.filter(l => !isDirectQuoteReference(l) && /QUOTATION\s*SHARED|PO\s*EXPECTED/i.test(l['Inquiry Status'] || '')).length;
-  const mCurWon     = monthLeads.filter(l => /WIN|WON/i.test(l['Inquiry Status'] || '')).length;
+  const mCurQuotReq = monthLeads.filter(l => isQuotationRequiredStatus(l['Inquiry Status'])).length;
+  const mCurQuotSh  = monthLeads.filter(l => !isDirectQuoteReference(l) && LeadStages.shared(l)).length;
+  const mCurWon = monthLeads.filter(l => LeadStages.stage(l) === 'WIN').length;
   setV('vMonthSub', `${mCurQuotReq} Q.Req · ${mCurQuotSh} Shared · ${mCurWon} Won`);
 
   const wonInMonth = won.filter(l => ymd(l['PO Date']).startsWith(curMonth));
@@ -1478,7 +1484,7 @@ function renderCharts() {
     mLeads[k] = (mLeads[k]||0) + 1;
     if (l['Quotation No'] && String(l['Quotation No']).trim()) mQuots[k] = (mQuots[k]||0) + 1;
     if (isWonStatus(l['Inquiry Status'])) mWon[k] = (mWon[k]||0) + 1;
-    if (isQuotationShared(l)) mQuotShared[k] = (mQuotShared[k]||0) + 1;
+    if (isQuotationShared(l) && !isDirectQuoteReference(l)) mQuotShared[k] = (mQuotShared[k]||0) + 1;
   });
   const mAll = sortMonths(mLeads);
   const lbs = Object.keys(mAll);
@@ -1642,7 +1648,7 @@ async function loadData(fy = activeLeadFY) {
   updateLeadFYButton();
   const resp = await fetchData('leads',`year=${encodeURIComponent(activeLeadFY)}&limit=10000`);
   const src  = resp ? (resp.sheetFallback ? 'api-fallback' : (resp.source || 'api')) : 'sample';
-  allLeads   = ((resp && resp.data) ? resp.data : SAMPLE).map(normalizePageLead);
+  allLeads   = ((resp && resp.data) ? resp.data : []).map(normalizePageLead);
   updateSyncStatus(src);
   populateFilters(allLeads);
   applyFilters();
@@ -1668,13 +1674,7 @@ async function loadData(fy = activeLeadFY) {
   }
 
 
-  const qrLeads = allLeads.filter(l => isQuotationRequiredStatus(l['Inquiry Status']));
-  setV('quotReqBtnCount', qrLeads.length);
-  if (document.getElementById('qrModalCountBadge')) setV('qrModalCountBadge', `${qrLeads.length} Pending`);
 
-  const fuLeads = allLeads.filter(l => isQuotationShared(l) && !isWonStatus(l['Inquiry Status']) && !isLostStatus(l['Inquiry Status']));
-  setV('followUpBtnCount', fuLeads.length);
-  if (document.getElementById('fuModalCountBadge')) setV('fuModalCountBadge', `${fuLeads.length} Shared`);
 }
 
 
@@ -1740,38 +1740,49 @@ async function openQuotationReqModal() {
   previewBox.textContent = 'Generating reminder message from Lead Tracker.xlsx...';
 
   try {
-    const res = await fetch(`${DemoWorks.API}/reminders/quotation-req?year=${encodeURIComponent(activeLeadFY)}`);
-    if (res.ok) {
-      const data = await res.json();
-      currentQuotationReqText = data.summaryText;
-      previewBox.textContent = data.summaryText;
-      cachedPendingQuotes = data.leads || [];
-      document.getElementById('qrWaLink').href = data.whatsappUrl;
-      if (document.getElementById('qrMailLink') && data.mailtoUrl) document.getElementById('qrMailLink').href = data.mailtoUrl;
-      document.getElementById('qrModalCountBadge').textContent = `${data.count} Pending`;
+    const res = await fetch(`${DemoWorks.API}/reminders/quotation-req?year=${encodeURIComponent(activeLeadFY)}`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ids: filteredLeads.filter(l => isQuotationRequiredStatus(l['Inquiry Status'])).map(l => l.id)})
+    });
+    if (!res.ok && res.status !== 404 && res.status !== 405) throw new Error('Reminder service unavailable');
+    const data = res.ok ? await res.json() : {};
+    if (!res.ok) {
+      // Older servers accept only an unfiltered GET. Keep the current selection.
+      data.leads = filteredLeads.filter(l => isQuotationRequiredStatus(l['Inquiry Status']));
+      data.count = data.leads.length;
+      data.summaryText = ['Pending quotations (' + data.count + ')',
+        ...data.leads.map(l => [l.Sr, l['Company Name'], l['Product Type']].join(' • '))].join('\n');
+      data.whatsappUrl = 'https://wa.me/?text=' + encodeURIComponent(data.summaryText);
+      data.mailtoUrl = 'mailto:?subject=Pending%20quotations&body=' + encodeURIComponent(data.summaryText);
+    }
+    currentQuotationReqText = data.summaryText;
+    previewBox.textContent = data.summaryText;
+    cachedPendingQuotes = data.leads || [];
+    document.getElementById('qrWaLink').href = data.whatsappUrl || '#';
+    if (document.getElementById('qrMailLink') && data.mailtoUrl) document.getElementById('qrMailLink').href = data.mailtoUrl;
+    document.getElementById('qrModalCountBadge').textContent = `${data.count} Pending`;
 
-      const tbody = document.getElementById('qrLeadsTableBody');
-      if (data.leads && data.leads.length) {
-        tbody.innerHTML = data.leads.map(l => {
-          const cleanPhone = String(l.Phone || '').replace(/[^0-9]/g, '');
-          const pingUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Hi ${l['Contact Person'] || ''}, regarding your quotation request for ${l['Product Type'] || 'Crane'} at ${l['Company Name'] || ''}. Our engineering team is reviewing your specs and will share the formal offer.`)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(`Quotation follow-up for ${l['Company Name'] || ''} (Row #${l.Sr})`)}`;
-          return `
-            <tr style="border-bottom:1px solid var(--bdr);">
-              <td style="padding:7px 12px; font-family:var(--mono); color:var(--blue); font-weight:700;">${l['Sr no'] ? ('Sr #' + l['Sr no']) : (l['RFQ ID'] || ('#' + (l.Sr || '-')))}</td>
-              <td style="padding:7px 12px; font-weight:700;">${l['Company Name'] || '-'}</td>
-              <td style="padding:7px 12px; color:var(--txt2); font-size:0.73rem; max-width:260px; overflow:hidden; text-overflow:ellipsis;">${l['Capacity / Specs'] || l['Product Type'] || '-'}</td>
-              <td style="padding:7px 12px;">${l['Contact Person'] || '-'}<br><span style="font-size:0.7rem; color:var(--txt3); font-family:var(--mono);">${l.Phone || '-'}</span></td>
-              <td style="padding:7px 12px; font-family:var(--mono); font-size:0.72rem;">${fmtDateLabel(l.Date)}</td>
-              <td style="padding:7px 12px; white-space:nowrap;">
-                <a href="${pingUrl}" target="_blank" class="btn-sm" style="background:#25D366; color:#0b141a; font-weight:700; border:none; padding:4px 8px; font-size:0.72rem; display:inline-flex; align-items:center; gap:4px; margin-right:4px;">📲 Ping</a>
-                <button onclick="copySingleLeadRow('${encodeURIComponent(JSON.stringify(l))}')" class="btn-sm" style="background:var(--s2); color:var(--txt); padding:4px 8px; font-size:0.72rem; display:inline-flex; align-items:center;" title="Copy row to paste directly into Lead Tracker.xlsx">📋 Copy</button>
-              </td>
-            </tr>
-          `;
-        }).join('');
-      } else {
-        tbody.innerHTML = `<tr><td colspan="6" style="padding:20px; text-align:center; color:var(--txt3);">No pending quotation requests! All up to date.</td></tr>`;
-      }
+    const tbody = document.getElementById('qrLeadsTableBody');
+    if (data.leads && data.leads.length) {
+      tbody.innerHTML = data.leads.map(l => {
+        const cleanPhone = String(l.Phone || '').replace(/[^0-9]/g, '');
+        const pingUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Hi ${l['Contact Person'] || ''}, regarding your quotation request for ${l['Product Type'] || 'Crane'} at ${l['Company Name'] || ''}. Our engineering team is reviewing your specs and will share the formal offer.`)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(`Quotation follow-up for ${l['Company Name'] || ''} (Row #${l.Sr})`)}`;
+        return `
+          <tr style="border-bottom:1px solid var(--bdr);">
+            <td style="padding:7px 12px; font-family:var(--mono); color:var(--blue); font-weight:700;">${l['Sr no'] ? ('Sr #' + l['Sr no']) : (l['RFQ ID'] || ('#' + (l.Sr || '-')))}</td>
+            <td style="padding:7px 12px; font-weight:700;">${l['Company Name'] || '-'}</td>
+            <td style="padding:7px 12px; color:var(--txt2); font-size:0.73rem; max-width:260px; overflow:hidden; text-overflow:ellipsis;">${l['Capacity / Specs'] || l['Product Type'] || '-'}</td>
+            <td style="padding:7px 12px;">${l['Contact Person'] || '-'}<br><span style="font-size:0.7rem; color:var(--txt3); font-family:var(--mono);">${l.Phone || '-'}</span></td>
+            <td style="padding:7px 12px; font-family:var(--mono); font-size:0.72rem;">${fmtDateLabel(l.Date)}</td>
+            <td style="padding:7px 12px; white-space:nowrap;">
+              <a href="${pingUrl}" target="_blank" class="btn-sm" style="background:#25D366; color:#0b141a; font-weight:700; border:none; padding:4px 8px; font-size:0.72rem; display:inline-flex; align-items:center; gap:4px; margin-right:4px;">📲 Ping</a>
+              <button onclick="copySingleLeadRow('${encodeURIComponent(JSON.stringify(l))}')" class="btn-sm" style="background:var(--s2); color:var(--txt); padding:4px 8px; font-size:0.72rem; display:inline-flex; align-items:center;" title="Copy row to paste directly into Lead Tracker.xlsx">📋 Copy</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    } else {
+      tbody.innerHTML = `<tr><td colspan="6" style="padding:20px; text-align:center; color:var(--txt3);">No pending quotation requests! All up to date.</td></tr>`;
     }
   } catch (err) {
     previewBox.textContent = 'Failed to load reminders: ' + err.message;
@@ -1871,7 +1882,8 @@ async function openFollowUpModal(companyFilter = '') {
     const res = await fetch(`${DemoWorks.API}/reminders/quotation-shared?year=${encodeURIComponent(activeLeadFY)}`);
     if (res.ok) {
       const data = await res.json();
-      cachedFollowUps = data.leads || [];
+      const visible = new Set(filteredLeads.filter(l => LeadStages.shared(l) && !isDirectQuoteReference(l)).map(l => l.id));
+      cachedFollowUps = (data.leads || []).filter(l => visible.has(l.id));
       if (companyFilter) {
         document.getElementById('fuSearch').value = companyFilter;
       }

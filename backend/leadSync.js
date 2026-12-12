@@ -1,3 +1,4 @@
+const LeadStages = require('../frontend/shared/lead-stages');
 
 
 const fs = require('fs');
@@ -553,7 +554,7 @@ function formatDisplayDate(val) {
 
 
 function buildQuotationReqWhatsAppSummary(leads) {
-  const reqLeads = leads.filter(l => String(l['Inquiry Status'] || '').toUpperCase().includes('QUOTATION REQ'));
+  const reqLeads = leads.filter(l => LeadStages.stage(l) === 'QUOTATION REQ.');
   if (reqLeads.length === 0) {
     return {
       count: 0,
@@ -597,13 +598,7 @@ function buildQuotationReqWhatsAppSummary(leads) {
 
 
 function buildQuotationSharedFollowUps(leads) {
-  const sharedLeads = leads.filter(l => {
-    const inq = String(l['Inquiry Status'] || '').toUpperCase();
-    const quot = String(l['Quotation Status'] || '').toUpperCase();
-    const isShared = inq.includes('QUOTATION SHARED') || quot.includes('QUOTATION SENT') || quot.includes('OFFERED');
-    const isClosed = inq.includes('WIN') || inq.includes('LOST') || quot.includes('PO RECEIVED') || quot.includes('CLOSED');
-    return isShared && !isClosed;
-  });
+  const sharedLeads = leads.filter(LeadStages.shared);
 
   const now = new Date();
 

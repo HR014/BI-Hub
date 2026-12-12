@@ -273,7 +273,8 @@
 </head>
 <body>
 <script src="shared/product-categories.js"></script>
-<script src="shared/nav.js?v=20261206-rfq"></script>
+<script src="shared/lead-stages.js"></script>
+<script src="shared/nav.js?v=20261212"></script>
 <script>initTheme();</script>
 
 <header class="header">
@@ -449,7 +450,7 @@ let allLeads = [], filtered = [], page = 0;
 const PAGE_SZ = 50;
 const activityFY = activityParams.get('fy') || '';
 let activeFY = /^\d{4}-\d{4}$/.test(activityFY) ? activityFY : getCurrentFY();
-const STATUS_OPTIONS = ['NEW', 'CONTACTED', 'SITE VISIT REQ.', 'QUOTATION REQ.', 'QUOTATION SHARED', 'PO EXPECTED', 'WIN', 'LOST', 'CLOSED', 'FAKE', 'IRRELEVANT'];
+const STATUS_OPTIONS = LeadStages.options;
 
 function ymd(d) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return String(d);
@@ -483,6 +484,7 @@ function populateSelects() {
   const uniq = k => [...new Set(allLeads.map(l => l[k]).filter(Boolean))].sort();
   [['fStatus','Inquiry Status','All Status'],['fSource','Lead Source','All Sources'],['fOwner','Lead Owner','All Owners']].forEach(([id, key, lbl]) => {
     const sel = document.getElementById(id);
+    if (id === 'fStatus') return LeadStages.fill(sel, lbl);
     const cur = sel.value;
     const extra = id === 'fOwner' ? '<option value="__ALL_SALES__">ALL SALES (Team + 1 + 2)</option>' : '';
     sel.innerHTML = `<option value="">${lbl}</option>` + extra + uniq(key).map(v => `<option value="${v}" ${v===cur?'selected':''}>${v}</option>`).join('');
@@ -565,7 +567,7 @@ function applyFilters() {
     const d = ymd(l.Date);
     if (from && d && d < from) return false;
     if (to && d && d > to) return false;
-    if (st && l['Inquiry Status'] !== st) return false;
+    if (st && LeadStages.stage(l) !== st) return false;
     if (src && l['Lead Source'] !== src) return false;
     if (own === '__ALL_SALES__') {
       if (!/^(sales|sales\s*team|sales[_\s]*1|sales[_\s]*2)$/i.test(String(l['Lead Owner'] || '').trim())) return false;
@@ -590,13 +592,13 @@ function renderRegisterKpis() {
   const myLeads = isSalesGrp
     ? allLeads.filter(l => isSalesTeamOwner(l['Lead Owner']))
     : allLeads.filter(l => String(l['Lead Owner'] || '').trim().toUpperCase() === myOwner.toUpperCase());
-  const st = l => String(l['Inquiry Status'] || '').trim().toUpperCase();
+  const st = LeadStages.stage;
 
   const newCnt = filtered.filter(l => st(l) === 'NEW').length;
   const waCnt = filtered.filter(l => ['CONTACTED','WHATSAPP','IN PROCESS'].includes(st(l))).length;
   const procCnt = filtered.filter(l => st(l) === 'SITE VISIT REQ.').length;
   const qReqCnt = filtered.filter(l => st(l) === 'QUOTATION REQ.').length;
-  const qShared = filtered.filter(l => st(l) === 'QUOTATION SHARED' || st(l) === 'PO EXPECTED');
+  const qShared = filtered.filter(LeadStages.shared);
   const qSharedVal = typeof sumUniqueQuoteValue === 'function'
     ? sumUniqueQuoteValue(qShared, l => parseVal(l['Quotation Shared Value'] || l['Expected Order Value']))
     : qShared.reduce((s, l) => s + parseVal(l['Quotation Shared Value'] || l['Expected Order Value']), 0);
@@ -759,7 +761,7 @@ function renderTable() {
 
   document.getElementById('regBody').innerHTML = rows.map(l => {
     const lid = encodeURIComponent(l.id || `${l.FY}_${l.Sr}`);
-    const curStatus = String(l['Inquiry Status'] || '').trim();
+    const curStatus = LeadStages.stage(l);
     const opts = STATUS_OPTIONS.includes(curStatus.toUpperCase()) ? STATUS_OPTIONS : (curStatus ? [curStatus, ...STATUS_OPTIONS] : STATUS_OPTIONS);
     const qVal = parseVal(l['Quotation Shared Value'] || l['Expected Order Value']);
     const oVal = parseVal(l['Order Value']);
@@ -1217,6 +1219,12 @@ async function loadData() {
 }
 
 setFyDates();
+LeadStages.fill(document.getElementById('fStatus'), 'All Status');
+const requestedStage = activityParams.get('leadStatus');
+if (STATUS_OPTIONS.includes(requestedStage)) document.getElementById('fStatus').value = requestedStage;
+for (const id of ['fFrom', 'fTo']) {
+  if (activityParams.has(id)) document.getElementById(id).value = activityParams.get(id);
+}
 loadData();
 </script>
 

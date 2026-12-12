@@ -1,3 +1,4 @@
+const LeadStages = require('../frontend/shared/lead-stages');
 const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
@@ -31,10 +32,10 @@ function fmtPrettyDate(raw) {
 
 function computeReportAnalytics(leads = [], opts = {}) {
   const total = leads.length;
-  const isWon = (s) => /^(win|assigned to|dispatched)/i.test(String(s || '').trim());
-  const isLost = (s) => /regret|lost|cancel|drop|closed\s*lost/i.test(String(s || '').trim());
+  const isWon = s => s === 'WIN';
+  const isLost = s => s === 'LOST';
   const isQuoted = (s) => /quotation\s*shared/i.test(String(s || '').trim()) || isWon(s);
-  const isPendingQuote = (s) => /quotation\s*req/i.test(String(s || '').trim());
+  const isPendingQuote = s => s === 'QUOTATION REQ.';
 
   let quotedCount = 0, quotedVal = 0, wonCount = 0, orderVal = 0, pendingQuoteCount = 0;
   let openCount = 0, openQuotedVal = 0, lostCount = 0, lostQuotedVal = 0;
@@ -69,7 +70,7 @@ function computeReportAnalytics(leads = [], opts = {}) {
 
   for (let idx = 0; idx < leads.length; idx++) {
     const l = leads[idx];
-    const st = String(l['Inquiry Status'] || 'NEW').trim().toUpperCase() || 'NEW';
+    const st = LeadStages.stage(l) || 'Unspecified';
     const rawQv = Number(l['Quotation Shared Value']) || 0;
     const rawOv = Number(l['Order Value']) || 0;
     const qKey = getQuoteKey(l, idx);
@@ -152,7 +153,7 @@ function computeReportAnalytics(leads = [], opts = {}) {
   }
 
   const sortDesc = (obj, key) => Object.entries(obj).sort((a, b) => (key ? b[1][key] - a[1][key] : b[1] - a[1]));
-  const statusList = sortDesc(statusMap).slice(0, 8);
+  const statusList = sortDesc(statusMap);
   const prodList = sortDesc(prodMap, 'count').slice(0, 8);
   const sourceList = sortDesc(sourceMap, 'count').slice(0, 8);
   const ownerList = sortDesc(ownerMap, 'count').slice(0, 8);

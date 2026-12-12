@@ -142,6 +142,12 @@
     </div>
 
     <div id="salesOverviewTab">
+      <form id="openRegisterByStage" action="lead-register.html" hidden style="margin:10px 0">
+        <label for="salesLeadStage">Lead status</label>
+        <select id="salesLeadStage" name="leadStatus" class="auth-select" style="width:auto"></select>
+        <input type="hidden" name="fy"><input type="hidden" name="fFrom"><input type="hidden" name="fTo">
+        <button class="btn-sm" type="submit">Open Lead Register</button>
+      </form>
     <!-- LIVE PO & INVOICE SUMMARY STRIP -->
     <div class="ov-live-strip">
       <div class="ov-live-card" style="--lc:#64748b;" onclick="switchSalesTab('po')" title="View all POs"><div style="font-size:.69rem;color:var(--txt3);font-weight:700;letter-spacing:.3px;">📑 TOTAL POs (LIVE)</div><div style="font-size:1.2rem;font-weight:800;margin:2px 0;" id="ovPoTotal">—</div><div style="font-size:.73rem;color:var(--txt2);font-family:var(--mono);" id="ovPoVal">—</div></div>
@@ -668,7 +674,8 @@
   </div>
 
   <script src="shared/product-categories.js"></script>
-  <script src="shared/nav.js?v=20261203e"></script>
+  <script src="shared/lead-stages.js"></script>
+<script src="shared/nav.js?v=20261212"></script>
   <script src="sales_mce_ma.js?v=20261204a"></script>
   <script>
     function switchSalesTab(tab) {
@@ -2454,5 +2461,17 @@
       });
     })();
   </script>
+<script>
+  const registerForm = document.getElementById('openRegisterByStage');
+  if (getAllowedPages().includes('lead-register')) {
+    LeadStages.fill(document.getElementById('salesLeadStage'), 'All Status');
+    registerForm.hidden = false;
+    registerForm.addEventListener('submit', () => {
+      registerForm.elements.fy.value = window.CURRENT_FY || document.getElementById('filter-fy').value;
+      registerForm.elements.fFrom.value = document.getElementById('filter-from').value;
+      registerForm.elements.fTo.value = document.getElementById('filter-to').value;
+    });
+  }
+</script>
 </body>
 </html>
