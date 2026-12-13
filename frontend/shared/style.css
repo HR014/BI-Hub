@@ -44,8 +44,10 @@
 *{margin:0;padding:0;box-sizing:border-box;}
 html{scroll-behavior:smooth;}
 body{font-family:var(--font);background:var(--bg);color:var(--txt);min-height:100vh;transition:background .3s,color .3s;font-size:14px;}
-::-webkit-scrollbar{width:4px;height:4px;}
-::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:4px;}
+::-webkit-scrollbar{width:10px;height:12px;}
+::-webkit-scrollbar-track{background:var(--s2);border-radius:6px;}
+::-webkit-scrollbar-thumb{background:var(--txt3);border-radius:6px;border:2px solid var(--s2);}
+::-webkit-scrollbar-thumb:hover{background:var(--txt);}
 a{text-decoration:none;color:inherit;}
 button{cursor:pointer;font-family:var(--font);}
 
