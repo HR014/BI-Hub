@@ -32,7 +32,7 @@
       <label>Site / location<input name="Location"></label>
       <label>State<input name="State"></label>
       <label>Lead owner<input name="Lead Owner" required></label>
-      <label>Service type<select name="kind"><option>Service</option><option>Breakdown repair</option><option>Preventive maintenance</option><option>AMC</option><option>Inspection</option><option>Installation</option><option>Modernisation</option><option>Other service</option></select></label>
+      <label>Service type<select name="kind"><option>AMC</option><option>Installation</option><option>Health Checkup</option><option>Spares</option><option>Breakdown repair</option><option>Preventive maintenance</option><option>Inspection</option><option>Modernisation</option><option>Service</option><option>Other service</option></select></label>
       <label style="grid-column:1/-1">Scope of service *<textarea name="scope" rows="3" required placeholder="Equipment, work required, site conditions and visit details"></textarea></label>
     </div>
     <p style="font-size:12px;margin:12px 0">Review extracted details before saving. The original file stays with this lead. Service quotations skip technical sheets.</p>
@@ -83,14 +83,81 @@
     $('[type=search]').value='';
     render();
   };
+  function updateServiceDashboard(filtered) {
+    const valFmt = (v) => {
+      const n = Number(v || 0);
+      if (n >= 1e7) return '₹' + (n / 1e7).toFixed(2) + ' Cr';
+      if (n >= 1e5) return '₹' + (n / 1e5).toFixed(2) + ' L';
+      return '₹' + n.toLocaleString('en-IN');
+    };
+    const statusOf = l => String(l['Inquiry Status'] || '').toUpperCase();
+    const pending = filtered.filter(l => statusOf(l).includes('QUOTATION REQ') || statusOf(l).includes('OPEN') || statusOf(l).includes('IN PROCESS')).length;
+    const shared = filtered.filter(l => statusOf(l).includes('QUOTATION SHARED') || statusOf(l).includes('NEGOTIATION')).length;
+    const won = filtered.filter(l => statusOf(l).includes('ORDER') || statusOf(l).includes('WON') || statusOf(l).includes('CLOSED')).length;
+    const contracts = filtered.filter(l => /amc|preventive|health|inspection|install/i.test(String(l['Capacity / Specs'] || ''))).length;
+    const totalVal = filtered.reduce((s, l) => s + (Number(l['Order Value']) || Number(l['Quotation Shared Value']) || 0), 0);
+
+    if (byId('skTotal')) byId('skTotal').textContent = filtered.length;
+    if (byId('skPending')) byId('skPending').textContent = pending;
+    if (byId('skShared')) byId('skShared').textContent = shared;
+    if (byId('skWon')) byId('skWon').textContent = won;
+    if (byId('skContracts')) byId('skContracts').textContent = contracts;
+    if (byId('skValue')) byId('skValue').textContent = valFmt(totalVal);
+
+    if (typeof window.Chart !== 'function') return;
+    window.__svcCharts = window.__svcCharts || {};
+    const mk = (id, cfg) => {
+      const canvas = byId(id);
+      if (!canvas) return;
+      if (window.__svcCharts[id]) window.__svcCharts[id].destroy();
+      window.__svcCharts[id] = new window.Chart(canvas, cfg);
+    };
+
+    const stMap = {};
+    filtered.forEach(l => {
+      const k = String(l['Inquiry Status'] || 'UNKNOWN').trim();
+      stMap[k] = (stMap[k] || 0) + 1;
+    });
+    mk('cSvcStatus', {
+      type: 'doughnut',
+      data: { labels: Object.keys(stMap), datasets: [{ data: Object.values(stMap), backgroundColor: ['#f59e0b','#06b6d4','#10b981','#ef4444','#a855f7','#3b82f6'], borderWidth: 2, borderColor: 'transparent' }] },
+      options: { cutout: '56%', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, padding: 6, font: { size: 10 } } } } }
+    });
+
+    const typeMap = {};
+    filtered.forEach(l => {
+      const k = String(l['Capacity / Specs'] || '').split(' — ')[0].trim() || 'Service';
+      typeMap[k] = (typeMap[k] || 0) + 1;
+    });
+    mk('cSvcType', {
+      type: 'bar',
+      data: { labels: Object.keys(typeMap), datasets: [{ label: 'Enquiries', data: Object.values(typeMap), backgroundColor: '#3b82f6', borderRadius: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+
+    const mMap = {};
+    filtered.forEach(l => {
+      const m = String(l.Date || '').slice(0, 7) || 'Unknown';
+      mMap[m] = (mMap[m] || 0) + 1;
+    });
+    const months = Object.keys(mMap).sort().slice(-8);
+    mk('cSvcMonthly', {
+      type: 'line',
+      data: { labels: months, datasets: [{ label: 'Service Enquiries', data: months.map(m => mMap[m]), borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,.12)', fill: true, tension: 0.35, pointRadius: 4 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  }
+
   function render(){
     const body=$('tbody'), query=$('[type=search]').value.toLowerCase().trim();
     body.replaceChildren();
+    const filtered=[];
     for(const lead of records){
       if(Object.entries(filters).some(([id,value])=>byId(id).value && byId(id).value!==value(lead))) continue;
       if(byId('fFrom').value && lead.Date<byId('fFrom').value || byId('fTo').value && lead.Date>byId('fTo').value) continue;
       const cells=['#'+lead.Sr,lead.Date?.split('-').reverse().join('-'),lead['Company Name'],lead['Capacity / Specs'],lead['Lead Owner'],lead['Inquiry Status'],lead['Quotation No']||'—'];
       if(!cells.join(' ').toLowerCase().includes(query)) continue;
+      filtered.push(lead);
       const row=body.insertRow();
       for(const text of cells) row.insertCell().textContent=text||'—';
       const actions=row.insertCell();
@@ -104,6 +171,7 @@
       if(lead['Attachment File Name']) link('File','/api/leads/'+encodeURIComponent(lead.id||lead.Sr)+'/attachment?year='+encodeURIComponent(lead.FY));
       link('Prepare quotation','/api/erp/open?serviceLead='+encodeURIComponent(lead.id||lead.Sr)+'&quotationCategory=SERVICE');
     }
+    updateServiceDashboard(filtered);
     if(!body.rows.length){
       const cell=body.insertRow().insertCell();cell.colSpan=8;cell.textContent=records.length?'No matching service enquiries.':'No service enquiries yet. Upload an RFQ or enter one manually.';
     }
