@@ -1336,3 +1336,17 @@ In **Sales Overview**, set the financial year, From and To dates, then choose **
 | IRRELEVANT | Flag an out-of-scope enquiry. |
 
 The shared quotation summary combines **QUOTATION SHARED** and **PO EXPECTED**. Select either stage to see just its records. Direct references are excluded from the numbered quotation count. Older WhatsApp and In Process entries appear under Contacted. Filtering leaves the saved record intact.
+
+---
+
+## 22. Service Module, Project Planning Charts, USD Lock & Demo Mode (Dec 2026)
+
+1. **Service Dashboard & One-Shot Service RFQs (`services.html` + `shared/service-rfqs.js`):**
+   - Switch between **All (Dashboard + RFQs)**, **Service Dashboard**, and **Service RFQs (One-Shot)** views, plus **🗂️ One-Shot Cards / 📋 Table View** toggle.
+   - Service RFQs stay isolated from Sales standard RFQs (`incoming_rfqs.json`), use **AMC / Installation / Health Checkup / Spares** service categories, render in Malgudi's official letterheaded **Service RFQ Sheet** format, and launch ERP via **🚀 Open ERP** (`?quotationCategory=SERVICE`).
+2. **Project Planning Lifecycle & Charts (`shared/project-planning.js` + `backend/localWorkbooks.js`):**
+   - Tracks full **MOM / Kickoff → Design → Material → Fabrication → QC → Dispatch → Installation → Commissioning / Handover** stages with 6 KPI cards and 3 Chart.js charts (`Lifecycle Stage Completion`, `Production Status Mix`, `Monthly Dispatch Schedule`).
+3. **USD Export Invoice Conversion & Rate Lock (`accounts.html` & `sales.html`):**
+   - International USD invoices capture `exchangeRate`, `sourceBasicValue`, and `sourceGrossValue` with a lockable standard INR rate (`mg_std_usd_rate`) so `salesDocs.js` stores accurate INR equivalents.
+4. **Demo Mode Auto-Start (`GET /api/demo/open`):**
+   - Spawns `docs/demo/run-demo.js` on port `4310` with 100% fictional data and redirects to `http://127.0.0.1:4310/login.html` without touching `backend/data/`.
