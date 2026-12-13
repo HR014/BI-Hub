@@ -185,21 +185,43 @@
     const scope=parts.slice(1).join(' — ')||lead['Capacity / Specs']||'—';
     $('#serviceRfqSheetTitle').textContent=`Service RFQ Sheet — #${lead.Sr} (${lead['Company Name']||''})`;
     $('#serviceRfqSheetBody').innerHTML=`
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--s2);font-size:13px;">
-        <div><span style="color:var(--txt3);font-size:11px;display:block;">Customer</span><strong>${escHtml(lead['Company Name']||'—')}</strong></div>
-        <div><span style="color:var(--txt3);font-size:11px;display:block;">Enquiry Date</span><strong>${escHtml(lead.Date||'—')}</strong></div>
-        <div><span style="color:var(--txt3);font-size:11px;display:block;">Service Type</span><strong>${escHtml(serviceType)}</strong></div>
-        <div><span style="color:var(--txt3);font-size:11px;display:block;">Status</span><strong>${escHtml(lead['Inquiry Status']||'—')}</strong></div>
-        <div><span style="color:var(--txt3);font-size:11px;display:block;">Contact Person</span>${escHtml(lead['Contact Person']||'—')}</div>
-        <div><span style="color:var(--txt3);font-size:11px;display:block;">Phone / Email</span>${escHtml([lead.Phone,lead.Email].filter(Boolean).join(' · ')||'—')}</div>
-        <div><span style="color:var(--txt3);font-size:11px;display:block;">Site / Location</span>${escHtml([lead.Location,lead.State].filter(Boolean).join(', ')||'—')}</div>
-        <div><span style="color:var(--txt3);font-size:11px;display:block;">Lead Owner</span>${escHtml(lead['Lead Owner']||'—')}</div>
-        <div><span style="color:var(--txt3);font-size:11px;display:block;">Quotation No</span>${escHtml(lead['Quotation No']||'Pending')}</div>
-        <div><span style="color:var(--txt3);font-size:11px;display:block;">Attachment</span>${escHtml(lead['Attachment File Name']||'None')}</div>
-      </div>
-      <div style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:8px;font-size:13px;">
-        <div style="color:var(--txt3);font-size:11px;font-weight:700;margin-bottom:4px;">SCOPE OF SERVICE REQUIREMENT</div>
-        <div style="white-space:pre-wrap;line-height:1.5;">${escHtml(scope)}</div>
+      <div style="background:#fff;color:#0f172a;padding:18px;border-radius:10px;border:1px solid #cbd5e1;font-family:Arial,sans-serif;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid #b4232b;padding-bottom:10px;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img src="/shared/malgudi_logo.jpg" alt="Malgudi" style="width:46px;height:46px;object-fit:contain;border-radius:6px;">
+            <div>
+              <div style="font-weight:800;font-size:15px;letter-spacing:.03em;">MALGUDI CRANES &amp; EQUIPMENTS PVT. LTD.</div>
+              <div style="font-size:11px;color:#475569;">Plot No. 238, Sector No. 7, PCNTDA, Bhosari, Pune – 411026</div>
+            </div>
+          </div>
+          <div style="text-align:right;font-size:11.5px;">
+            <div style="font-weight:800;color:#b4232b;">SERVICE RFQ SHEET</div>
+            <div>Ref: <strong>SVC-RFQ #${escHtml(lead.Sr)}</strong></div>
+            <div>Date: <strong>${escHtml(lead.Date||'—')}</strong></div>
+          </div>
+        </div>
+        <div style="border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;margin-bottom:12px;">
+          <div style="background:#e2e8f0;padding:5px 10px;font-weight:700;font-size:11.5px;">CUSTOMER &amp; INQUIRY DETAILS</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;padding:10px;background:#f8fafc;font-size:12px;">
+            <div><strong style="color:#475569;">Company Name:</strong> ${escHtml(String(lead['Company Name']||'—').toUpperCase())}</div>
+            <div><strong style="color:#475569;">Contact Person:</strong> ${escHtml(lead['Contact Person']||'—')}</div>
+            <div><strong style="color:#475569;">Phone / Email:</strong> ${escHtml([lead.Phone,lead.Email].filter(Boolean).join(' | ')||'—')}</div>
+            <div><strong style="color:#475569;">Site Location:</strong> ${escHtml([lead.Location,lead.State].filter(Boolean).join(', ')||'—')}</div>
+            <div><strong style="color:#475569;">Status / Owner:</strong> ${escHtml([lead['Inquiry Status'],lead['Lead Owner'],lead['Lead Source']].filter(Boolean).join(' · ')||'—')}</div>
+            <div><strong style="color:#475569;">Quotation Ref:</strong> ${escHtml(lead['Quotation No']||'Pending')}</div>
+          </div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="background:#dcfce7;color:#14532d;"><th colspan="3" style="border:1px solid #86efac;padding:6px 9px;text-align:left;">SERVICE REQUIREMENT &amp; TECHNICAL SCOPE</th></tr>
+            <tr style="background:#f1f5f9;color:#0f172a;"><th style="border:1px solid #cbd5e1;padding:6px 8px;width:54px;">Sr. No.</th><th style="border:1px solid #cbd5e1;padding:6px 8px;width:28%;">Description</th><th style="border:1px solid #cbd5e1;padding:6px 8px;">Details</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style="border:1px solid #cbd5e1;padding:6px 8px;">1</td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;">Service Category</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">${escHtml(serviceType)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:6px 8px;">2</td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;">Scope of Service</td><td style="border:1px solid #cbd5e1;padding:6px 8px;white-space:pre-wrap;">${escHtml(scope)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:6px 8px;">3</td><td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;">Attachment</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">${escHtml(lead['Attachment File Name']||'None')}</td></tr>
+          </tbody>
+        </table>
       </div>`;
     $('#serviceRfqSheetDlg').showModal();
   }
@@ -210,8 +232,10 @@
     if(!w) return alert('Allow pop-ups to print Service RFQ Sheet.');
     const parts=String(activeSheetLead['Capacity / Specs']||'').split(' — ');
     const st=parts[0]||'Service', sc=parts.slice(1).join(' — ')||activeSheetLead['Capacity / Specs']||'—';
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Service RFQ #${escHtml(activeSheetLead.Sr)}</title><style>@page{size:A4;margin:16mm}body{font:11pt Arial,sans-serif;color:#111;margin:0}h1{font-size:16pt;border-bottom:2px solid #ae2032;padding-bottom:6px;color:#ae2032}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:7px 9px;text-align:left;vertical-align:top}th{width:28%;background:#f1f5f9}</style></head><body><h1>MALGUDI CRANES — SERVICE RFQ SHEET (#${escHtml(activeSheetLead.Sr)})</h1><table><tr><th>Customer</th><td>${escHtml(activeSheetLead['Company Name'])}</td></tr><tr><th>Enquiry Date</th><td>${escHtml(activeSheetLead.Date)}</td></tr><tr><th>Service Type</th><td>${escHtml(st)}</td></tr><tr><th>Contact Person</th><td>${escHtml(activeSheetLead['Contact Person']||'—')}</td></tr><tr><th>Phone / Email</th><td>${escHtml([activeSheetLead.Phone,activeSheetLead.Email].filter(Boolean).join(' / ')||'—')}</td></tr><tr><th>Site / State</th><td>${escHtml([activeSheetLead.Location,activeSheetLead.State].filter(Boolean).join(', ')||'—')}</td></tr><tr><th>Lead Owner</th><td>${escHtml(activeSheetLead['Lead Owner']||'—')}</td></tr><tr><th>Quotation No</th><td>${escHtml(activeSheetLead['Quotation No']||'Pending')}</td></tr><tr><th>Scope of Service</th><td style="white-space:pre-wrap">${escHtml(sc)}</td></tr></table></body></html>`);
-    w.document.close();w.print();
+    const logoUrl=location.origin+'/shared/malgudi_logo.jpg';
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Service RFQ #${escHtml(activeSheetLead.Sr)}</title><style>@page{size:A4;margin:14mm}body{font:10.5pt Arial,sans-serif;color:#0f172a;margin:0}.lh{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b4232b;padding-bottom:10px;margin-bottom:14px}.lh-left{display:flex;align-items:center;gap:12px}.lh-left img{width:54px;height:54px;object-fit:contain}.lh-title{font-size:14pt;font-weight:800}.lh-sub{font-size:9pt;color:#475569}.lh-right{text-align:right;font-size:9.5pt}.lh-right strong.tag{color:#b4232b;font-size:11pt;display:block}.box{border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;margin-bottom:14px}.box-h{background:#e2e8f0;padding:6px 10px;font-weight:700;font-size:9.5pt}.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;padding:10px;background:#f8fafc;font-size:9.5pt}table{width:100%;border-collapse:collapse;font-size:9.5pt}th,td{border:1px solid #cbd5e1;padding:7px 9px;text-align:left;vertical-align:top}.sec-h th{background:#dcfce7;color:#14532d;border-color:#86efac;font-size:10pt}.col-h th{background:#f1f5f9}.foot{margin-top:26px;display:flex;justify-content:space-between;font-size:9.5pt;color:#475569}</style></head><body><div class="lh"><div class="lh-left"><img src="${logoUrl}" alt="Malgudi"><div><div class="lh-title">MALGUDI CRANES &amp; EQUIPMENTS PVT. LTD.</div><div class="lh-sub">Plot No. 238, Sector No. 7, PCNTDA, Bhosari, Pune – 411026</div></div></div><div class="lh-right"><strong class="tag">SERVICE RFQ SHEET</strong><div>Ref: <b>SVC-RFQ #${escHtml(activeSheetLead.Sr)}</b></div><div>Date: <b>${escHtml(activeSheetLead.Date||'—')}</b></div></div></div><div class="box"><div class="box-h">CUSTOMER &amp; INQUIRY DETAILS</div><div class="grid"><div><b>Company Name:</b> ${escHtml(String(activeSheetLead['Company Name']||'—').toUpperCase())}</div><div><b>Contact Person:</b> ${escHtml(activeSheetLead['Contact Person']||'—')}</div><div><b>Phone / Email:</b> ${escHtml([activeSheetLead.Phone,activeSheetLead.Email].filter(Boolean).join(' | ')||'—')}</div><div><b>Site Location:</b> ${escHtml([activeSheetLead.Location,activeSheetLead.State].filter(Boolean).join(', ')||'—')}</div><div><b>Status / Owner:</b> ${escHtml([activeSheetLead['Inquiry Status'],activeSheetLead['Lead Owner'],activeSheetLead['Lead Source']].filter(Boolean).join(' · ')||'—')}</div><div><b>Quotation Ref:</b> ${escHtml(activeSheetLead['Quotation No']||'Pending')}</div></div></div><table><thead><tr class="sec-h"><th colspan="3">SERVICE REQUIREMENT &amp; TECHNICAL SCOPE</th></tr><tr class="col-h"><th style="width:55px">Sr. No.</th><th style="width:28%">Description</th><th>Details</th></tr></thead><tbody><tr><td>1</td><td><b>Service Category</b></td><td>${escHtml(st)}</td></tr><tr><td>2</td><td><b>Scope of Service</b></td><td style="white-space:pre-wrap">${escHtml(sc)}</td></tr><tr><td>3</td><td><b>Attached Document</b></td><td>${escHtml(activeSheetLead['Attachment File Name']||'None')}</td></tr></tbody></table><div class="foot"><div>Prepared By: _____________________</div><div>Service Lead / Reviewed By: _____________________</div></div></body></html>`);
+    w.document.close();
+    setTimeout(()=>w.print(),250);
   };
   async function refresh(){
     try{
