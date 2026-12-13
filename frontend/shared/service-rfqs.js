@@ -40,7 +40,17 @@
     <button class="btn-sm" type="button" id="serviceCancel">Cancel</button>
   </form>
   <div class="message" role="status"></div>
-  <div class="tbl-wrap"><table><thead><tr><th>RFQ</th><th>Date</th><th>Customer</th><th>Service requirement</th><th>Owner</th><th>Status</th><th>Quotation</th><th>Actions</th></tr></thead><tbody></tbody></table></div>`;
+  <div class="tbl-wrap"><table><thead><tr><th>RFQ</th><th>Date</th><th>Customer</th><th>Service requirement</th><th>Owner</th><th>Status</th><th>Quotation</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  <dialog id="serviceRfqSheetDlg" class="hub-activity" aria-labelledby="serviceRfqSheetTitle" style="max-width:720px;width:92vw;">
+    <div class="project-workflow-heading" style="margin-bottom:10px;">
+      <h3 id="serviceRfqSheetTitle" style="margin:0;">Service RFQ Sheet</h3>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn-sm primary" id="serviceRfqPrint">🖨️ Print / Save PDF</button>
+        <button type="button" class="btn-sm" id="serviceRfqClose">Close</button>
+      </div>
+    </div>
+    <div id="serviceRfqSheetBody"></div>
+  </dialog>`;
   const $=selector=>host.querySelector(selector);
   const form=$('form'), file=form.elements.namedItem('document'), save=$('[type=submit]');
   const field=name=>form.elements.namedItem(name);
@@ -84,16 +94,57 @@
       const row=body.insertRow();
       for(const text of cells) row.insertCell().textContent=text||'—';
       const actions=row.insertCell();
+      const sheetBtn=document.createElement('button');
+      sheetBtn.type='button';sheetBtn.className='btn-sm';sheetBtn.textContent='📋 RFQ Sheet';
+      sheetBtn.onclick=()=>openServiceRfqSheet(lead);
+      actions.append(sheetBtn);
       const link=(label,href)=>{
         const a=document.createElement('a');a.href=href;a.textContent=label;a.className='btn-sm';a.target='_blank';a.rel='noopener';actions.append(a);
       };
       if(lead['Attachment File Name']) link('File','/api/leads/'+encodeURIComponent(lead.id||lead.Sr)+'/attachment?year='+encodeURIComponent(lead.FY));
-      link('Prepare quotation','/api/erp/open?serviceLead='+encodeURIComponent(lead.id||lead.Sr));
+      link('Prepare quotation','/api/erp/open?serviceLead='+encodeURIComponent(lead.id||lead.Sr)+'&quotationCategory=SERVICE');
     }
     if(!body.rows.length){
       const cell=body.insertRow().insertCell();cell.colSpan=8;cell.textContent=records.length?'No matching service enquiries.':'No service enquiries yet. Upload an RFQ or enter one manually.';
     }
   }
+  const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let activeSheetLead=null;
+  function openServiceRfqSheet(lead){
+    activeSheetLead=lead;
+    const parts=String(lead['Capacity / Specs']||'').split(' — ');
+    const serviceType=parts[0]||'Service';
+    const scope=parts.slice(1).join(' — ')||lead['Capacity / Specs']||'—';
+    $('#serviceRfqSheetTitle').textContent=`Service RFQ Sheet — #${lead.Sr} (${lead['Company Name']||''})`;
+    $('#serviceRfqSheetBody').innerHTML=`
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--s2);font-size:13px;">
+        <div><span style="color:var(--txt3);font-size:11px;display:block;">Customer</span><strong>${escHtml(lead['Company Name']||'—')}</strong></div>
+        <div><span style="color:var(--txt3);font-size:11px;display:block;">Enquiry Date</span><strong>${escHtml(lead.Date||'—')}</strong></div>
+        <div><span style="color:var(--txt3);font-size:11px;display:block;">Service Type</span><strong>${escHtml(serviceType)}</strong></div>
+        <div><span style="color:var(--txt3);font-size:11px;display:block;">Status</span><strong>${escHtml(lead['Inquiry Status']||'—')}</strong></div>
+        <div><span style="color:var(--txt3);font-size:11px;display:block;">Contact Person</span>${escHtml(lead['Contact Person']||'—')}</div>
+        <div><span style="color:var(--txt3);font-size:11px;display:block;">Phone / Email</span>${escHtml([lead.Phone,lead.Email].filter(Boolean).join(' · ')||'—')}</div>
+        <div><span style="color:var(--txt3);font-size:11px;display:block;">Site / Location</span>${escHtml([lead.Location,lead.State].filter(Boolean).join(', ')||'—')}</div>
+        <div><span style="color:var(--txt3);font-size:11px;display:block;">Lead Owner</span>${escHtml(lead['Lead Owner']||'—')}</div>
+        <div><span style="color:var(--txt3);font-size:11px;display:block;">Quotation No</span>${escHtml(lead['Quotation No']||'Pending')}</div>
+        <div><span style="color:var(--txt3);font-size:11px;display:block;">Attachment</span>${escHtml(lead['Attachment File Name']||'None')}</div>
+      </div>
+      <div style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:8px;font-size:13px;">
+        <div style="color:var(--txt3);font-size:11px;font-weight:700;margin-bottom:4px;">SCOPE OF SERVICE REQUIREMENT</div>
+        <div style="white-space:pre-wrap;line-height:1.5;">${escHtml(scope)}</div>
+      </div>`;
+    $('#serviceRfqSheetDlg').showModal();
+  }
+  $('#serviceRfqClose').onclick=()=>$('#serviceRfqSheetDlg').close();
+  $('#serviceRfqPrint').onclick=()=>{
+    if(!activeSheetLead) return;
+    const w=window.open('','_blank');
+    if(!w) return alert('Allow pop-ups to print Service RFQ Sheet.');
+    const parts=String(activeSheetLead['Capacity / Specs']||'').split(' — ');
+    const st=parts[0]||'Service', sc=parts.slice(1).join(' — ')||activeSheetLead['Capacity / Specs']||'—';
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Service RFQ #${escHtml(activeSheetLead.Sr)}</title><style>@page{size:A4;margin:16mm}body{font:11pt Arial,sans-serif;color:#111;margin:0}h1{font-size:16pt;border-bottom:2px solid #ae2032;padding-bottom:6px;color:#ae2032}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:7px 9px;text-align:left;vertical-align:top}th{width:28%;background:#f1f5f9}</style></head><body><h1>MALGUDI CRANES — SERVICE RFQ SHEET (#${escHtml(activeSheetLead.Sr)})</h1><table><tr><th>Customer</th><td>${escHtml(activeSheetLead['Company Name'])}</td></tr><tr><th>Enquiry Date</th><td>${escHtml(activeSheetLead.Date)}</td></tr><tr><th>Service Type</th><td>${escHtml(st)}</td></tr><tr><th>Contact Person</th><td>${escHtml(activeSheetLead['Contact Person']||'—')}</td></tr><tr><th>Phone / Email</th><td>${escHtml([activeSheetLead.Phone,activeSheetLead.Email].filter(Boolean).join(' / ')||'—')}</td></tr><tr><th>Site / State</th><td>${escHtml([activeSheetLead.Location,activeSheetLead.State].filter(Boolean).join(', ')||'—')}</td></tr><tr><th>Lead Owner</th><td>${escHtml(activeSheetLead['Lead Owner']||'—')}</td></tr><tr><th>Quotation No</th><td>${escHtml(activeSheetLead['Quotation No']||'Pending')}</td></tr><tr><th>Scope of Service</th><td style="white-space:pre-wrap">${escHtml(sc)}</td></tr></table></body></html>`);
+    w.document.close();w.print();
+  };
   async function refresh(){
     try{
       const result=await request('leads?year=all&limit=100000');

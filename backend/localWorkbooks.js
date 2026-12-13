@@ -15,6 +15,7 @@ const fields = {
   material: 'MATERIAL STATUS', drawing: 'DRAWING STATUS', fabrication: 'FABRICATION STATUS',
   machining: 'MACHINING STATUS', assembly: 'ASSEMBLY STATUS', electrical: 'ELECTRICAL STATUS',
   painting: 'PAINTING STATUS', qc: 'QC / INSPECTION STATUS', readiness: 'DISPATCH READINESS',
+  momStatus: 'MOM / KICKOFF', installation: 'INSTALLATION STATUS', commissioning: 'COMMISSIONING / HANDOVER',
   issue: 'PENDING ISSUE', nextAction: 'NEXT ACTION', nextActionDate: 'NEXT ACTION TARGET DATE',
   updatedBy: 'UPDATED BY', updatedDate: 'LAST UPDATED DATE', actualDispatch: 'ACTUAL DISPATCH DATE',
   delayReason: 'DELAY REASON'
