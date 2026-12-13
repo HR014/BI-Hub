@@ -1,3 +1,4 @@
+const LeadStages = require('../frontend/shared/lead-stages');
 /**
  * MALGUDI CRANES BI HUB — Backend Server
  * Node.js + Express · v2.0
@@ -13,6 +14,7 @@ const express  = require('express');
 const cors     = require('cors');
 const path     = require('path');
 const fs       = require('fs');
+const { randomUUID } = require('node:crypto');
 const XLSX     = require('xlsx');
 const leadSync = require('./leadSync');
 const leadDb   = require('./leadDb');
@@ -22,11 +24,45 @@ const reportGen = require('./reportGenerator');
 const salesDocs = require('./salesDocs');
 const projectsDb = require('./projectsDb');
 const hubUsersDb = require('./hubUsersDb');
+const localWorkbooks = require('./localWorkbooks');
 require('dotenv').config();
 
 const app  = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
+const hubSessions = new Map();
+const sessionDuration = 12 * 60 * 60 * 1000;
+
+function sessionId(req) {
+  return /(?:^|;\s*)mg_staff_session=([a-f0-9-]+)(?:;|$)/.exec(req.get('cookie') || '')?.[1];
+}
+
+function startHubSession(req, res, username) {
+  const now = Date.now();
+  for (const [token, session] of hubSessions) if (session.expires <= now) hubSessions.delete(token);
+  hubSessions.delete(sessionId(req));
+  const token = randomUUID();
+  hubSessions.set(token, {username, expires: now + sessionDuration});
+  res.cookie('mg_staff_session', token, {httpOnly: true, sameSite: 'strict', secure: req.secure, maxAge: sessionDuration});
+}
+
+function sessionUser(req) {
+  const session = hubSessions.get(sessionId(req));
+  return session?.expires > Date.now() ? session.username : null;
+}
+
+function userProfile({ pass, ...profile }) {
+  return profile;
+}
+
+function publicHubUsers() {
+  return Object.fromEntries(Object.entries(hubUsersDb.getUsersMap()).map(([key, user]) => [key, userProfile(user)]));
+}
+
+function requireHubAdmin(req, res, next) {
+  if (sessionUser(req) !== 'admin') return res.status(403).json({message: 'Sign in as the Hub administrator.'});
+  next();
+}
 
 // ── MIDDLEWARE ──────────────────────────────────────────
 app.use(cors());
@@ -255,6 +291,9 @@ app.post('/api/auth/send-otp', async (req, res) => {
 app.post('/api/auth/verify-otp', (req, res) => {
   const result = notifier.verifyOtp(req.body.email, req.body.otp);
   if (!result.verified) return res.status(400).json({ success: false, ...result });
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const users = Object.entries(hubUsersDb.getUsersMap()).filter(([, user]) => email && String(user.email || '').toLowerCase() === email);
+  if (users.length === 1) startHubSession(req, res, users[0][0]);
   res.json({ success: true, verified: true });
 });
 
@@ -504,9 +543,111 @@ app.post('/api/erp/register-company', async (req, res) => {
 });
 
 // ── API: PROJECTS & EXECUTION ACTIVITIES ─────────────────
+function workflowActor(req, res, next) {
+  const name = sessionUser(req);
+  if (!name) return res.status(401).json({ message: 'Sign in again to open the project workflow.' });
+  const users = hubUsersDb.getUsersMap();
+  const user = typeof name === 'string' && Object.hasOwn(users, name) ? users[name] : null;
+  if (!user || !Array.isArray(user.pages) || !user.pages.some(page => page === 'projects' || page === 'design')) {
+    return res.status(403).json({ message: 'Projects or Design access required.' });
+  }
+  req.workflowActor = { name, pages: user.pages, admin: name === 'admin' };
+  next();
+}
+
+app.get('/api/project-workflow', workflowActor, (req, res) => {
+  try {
+    res.json({ projects: projectsDb.listWorkflowProjects(req.workflowActor) });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+function projectsActor(req, res, next) {
+  if (!req.workflowActor.pages.includes('projects')) return res.status(403).json({ message: 'Projects access required.' });
+  next();
+}
+
+app.get('/api/project-planning', workflowActor, projectsActor, (req, res) => {
+  res.json({ rows: localWorkbooks.readPlanning(), fields: localWorkbooks.fields, dates: [...localWorkbooks.dates] });
+});
+
+app.post('/api/project-planning/import', workflowActor, projectsActor, (req, res) => {
+  try {
+    const data = String(req.body?.data || '').match(/^data:[^;]*;base64,([A-Za-z0-9+/=]+)$/);
+    const buffer = data && Buffer.from(data[1],'base64');
+    if (!buffer?.length || buffer.length > 15 * 1024 * 1024) return res.status(400).json({ message: 'Choose an Excel workbook under 15 MB.' });
+    res.json(localWorkbooks.importPlanning(buffer));
+  } catch (err) {
+    res.status(400).json({message:err.message});
+  }
+});
+
+app.post('/api/project-planning/bulk', workflowActor, projectsActor, (req, res) => {
+  try {
+    const {ids,action,changes} = req.body || {};
+    res.json({count:localWorkbooks.changePlanningRows(ids,action,changes)});
+  } catch (err) { res.status(400).json({message:err.message}); }
+});
+
+app.patch('/api/project-planning/:id', workflowActor, projectsActor, (req, res) => {
+  const row = localWorkbooks.updatePlanning(req.params.id, req.body || {});
+  if (!row) return res.status(404).json({message:'Planning row not found.'});
+  res.json({row});
+});
+
+app.post('/api/project-workflow/:id', workflowActor, (req, res) => {
+  try {
+    const project = projectsDb.saveWorkflowAction(req.params.id, req.body || {}, req.workflowActor);
+    if (!project) return res.status(404).json({ message: 'Project not found.' });
+    res.json({ project });
+  } catch (err) {
+    res.status(err.statusCode || 500).json({ message: err.message });
+  }
+});
+
+app.get('/api/project-workflow/:id/files/:fileId', workflowActor, (req, res) => {
+  const file = projectsDb.workflowFile(req.params.id, req.params.fileId, req.workflowActor);
+  if (!file) return res.status(404).json({ message: 'Attachment not found.' });
+  res.download(file.path, file.name);
+});
+
+function findLinkedProjectPo(project, orders) {
+  if (project.poDocId) {
+    const linked = orders.filter(order => order.id === project.poDocId);
+    if (linked.length === 1) return linked[0];
+  }
+  if (!project.poNo) return null;
+  const matches = orders.filter(order =>
+    String(order.docNo || '').trim().toUpperCase() === String(project.poNo || '').trim().toUpperCase()
+    && String(order.customer || '').trim().toUpperCase() === String(project.clientName || '').trim().toUpperCase()
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function projectItemsForUser(username) {
+  const canSeeValues = Boolean(username && hubUsersDb.getUsersMap()[username]?.pages?.includes('projects'));
+  const items = projectsDb.listProjects(canSeeValues);
+  const orders = salesDocs.loadSalesDocs().filter(doc => doc.docType === 'PO');
+  for (const item of items) {
+    const order = findLinkedProjectPo(item, orders);
+    if (order) {
+      item.poDate = String(order.date || order.docDate || '').slice(0, 10);
+      if (item.expectedDeliverySource === 'AUTO' && item.poDate) {
+        item.expectedDelivery = projectsDb.calculateDispatchDate(item.poDate);
+      }
+    }
+    if (canSeeValues) {
+      item.orderDescription = order ? order.product : item.projectName;
+      item.projectValueInr = item.recordedValueInr ?? (order ? Number(order.basicValue) || null : null);
+    }
+  }
+  return items;
+}
+
 app.get('/api/projects', (req, res) => {
   try {
-    const items = projectsDb.listProjects();
+    const items = projectItemsForUser(sessionUser(req));
     res.json({ success: true, count: items.length, items });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -515,30 +656,84 @@ app.get('/api/projects', (req, res) => {
 
 app.post('/api/projects', (req, res) => {
   try {
-    const result = projectsDb.createProject(req.body || {});
+    const payload = {...req.body};
+    const orders = salesDocs.loadSalesDocs().filter(doc => doc.docType === 'PO');
+    const linkedPo = findLinkedProjectPo(payload, orders);
+    payload.poDate = linkedPo ? String(linkedPo.date || linkedPo.docDate || '').slice(0, 10) : '';
+    if (!hubUsersDb.getUsersMap()[sessionUser(req)]?.pages?.includes('projects')) delete payload.projectValueInr;
+    const result = projectsDb.createProject(payload);
     res.json({ success: true, ...result });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.statusCode || 500).json({ success: false, message: err.message });
   }
 });
 
 app.put('/api/projects/:id', (req, res) => {
   try {
-    const updated = projectsDb.updateProject(req.params.id, req.body || {});
+    const payload = {...req.body};
+    const existing = projectsDb.listProjects(false).find(project => project.id === req.params.id);
+    const orders = salesDocs.loadSalesDocs().filter(doc => doc.docType === 'PO');
+    const linkedPo = existing && findLinkedProjectPo(existing, orders);
+    payload.poDate = linkedPo
+      ? String(linkedPo.date || linkedPo.docDate || '').slice(0, 10)
+      : existing?.poDate || '';
+    if (!hubUsersDb.getUsersMap()[sessionUser(req)]?.pages?.includes('projects')) delete payload.projectValueInr;
+    const updated = projectsDb.updateProject(req.params.id, payload);
     if (!updated) return res.status(404).json({ success: false, message: 'Project not found' });
     res.json({ success: true, project: updated });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.statusCode || 500).json({ success: false, message: err.message });
   }
 });
 
 app.delete('/api/projects/:id', (req, res) => {
   try {
-    const ok = projectsDb.deleteProject(req.params.id);
+    const user = sessionUser(req);
+    const profile = user && hubUsersDb.getUsersMap()[user];
+    const ok = projectsDb.deleteProject(req.params.id, profile?.pages?.includes('projects'));
     if (!ok) return res.status(404).json({ success: false, message: 'Project not found' });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.statusCode || 500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/reports/projects', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const format = String(req.query.format || body.format || 'pdf').toLowerCase();
+    if (!['pdf', 'word', 'doc', 'docx'].includes(format)) {
+      return res.status(400).json({ message: 'Choose PDF or Word format.' });
+    }
+    if (!Array.isArray(body.projectIds) || body.projectIds.length > 5000) {
+      return res.status(400).json({ message: 'Select projects from the current tracker results.' });
+    }
+    const projectIds = new Set(body.projectIds.filter(id => typeof id === 'string').map(id => id.trim()).filter(Boolean));
+    if (!projectIds.size) return res.status(400).json({ message: 'No projects were selected for this report.' });
+
+    const projects = projectItemsForUser(sessionUser(req)).filter(project => projectIds.has(String(project.id)));
+    if (!projects.length) return res.status(404).json({ message: 'The selected projects could not be found.' });
+
+    const options = {
+      projects,
+      filterSummary: String(body.filterSummary || 'Current tracker filters').slice(0, 500),
+      includeData: body.includeData === true
+    };
+    const dateTag = new Date().toISOString().slice(0, 10);
+    if (['word', 'doc', 'docx'].includes(format)) {
+      const html = reportGen.renderProjectReportWordHtml(options);
+      res.setHeader('Content-Type', 'application/msword; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="Malgudi_Project_Report_${dateTag}.doc"`);
+      return res.send(Buffer.from('\uFEFF' + html, 'utf8'));
+    }
+
+    const pdf = await reportGen.renderProjectReportPdfBuffer(options);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="Malgudi_Project_Report_${dateTag}.pdf"`);
+    res.send(pdf);
+  } catch (err) {
+    console.error('[API] Error generating Project Report:', err);
+    res.status(500).json({ message: err.message || 'The project report could not be generated.' });
   }
 });
 
@@ -574,25 +769,34 @@ app.delete('/api/projects/:id/activities/:actId', (req, res) => {
 
 app.post('/api/projects/:id/attachment', (req, res) => {
   try {
+    const profile = hubUsersDb.getUsersMap()[sessionUser(req)];
+    if (!profile?.pages?.some(page => page === 'projects' || page === 'sales')) {
+      return res.status(403).json({success:false,message:'Sign in to Projects or Sales to attach a project file.'});
+    }
     const { fileName, base64 } = req.body || {};
     if (!base64) return res.status(400).json({ success: false, message: 'File data required' });
     const project = projectsDb.attachProjectFile(req.params.id, fileName, base64);
     if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
     res.json({ success: true, project });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.statusCode || 500).json({ success: false, message: err.message });
   }
 });
 
 app.get('/api/projects/:id/attachment', (req, res) => {
+  const profile = hubUsersDb.getUsersMap()[sessionUser(req)];
+  if (!profile?.pages?.some(page => page === 'projects' || page === 'sales')) {
+    return res.status(403).json({ message:'Sign in to Projects or Sales to open a project file.' });
+  }
   const info = projectsDb.getProjectAttachmentPath(req.params.id);
   if (!info) return res.status(404).json({ error: 'Attachment not found' });
-  res.sendFile(info.path);
+  if (/\.(pdf|png|jpe?g|webp)$/i.test(info.name)) res.sendFile(info.path);
+  else res.download(info.path, info.name);
 });
 
 // ── API: HUB STAFF USERS & ADMIN MANAGEMENT ──────────────
 app.get('/api/hub/users', (req, res) => {
-  res.json({ success: true, users: hubUsersDb.getUsersMap() });
+  res.json({ success: true, users: publicHubUsers() });
 });
 
 app.post('/api/hub/login', (req, res) => {
@@ -601,25 +805,32 @@ app.post('/api/hub/login', (req, res) => {
   if (!match) {
     return res.status(401).json({ success: false, message: 'Invalid username or password' });
   }
-  res.json({ success: true, username: match.username, user: match.user });
+  startHubSession(req, res, match.username);
+  res.json({ success: true, username: match.username, user: userProfile(match.user) });
 });
 
-app.post('/api/hub/users', (req, res) => {
+app.post('/api/hub/logout', (req, res) => {
+  hubSessions.delete(sessionId(req));
+  res.clearCookie('mg_staff_session', {httpOnly: true, sameSite: 'strict', secure: req.secure});
+  res.json({success: true});
+});
+
+app.post('/api/hub/users', requireHubAdmin, (req, res) => {
   const result = hubUsersDb.createUser(req.body || {});
   if (result.error) return res.status(400).json({ success: false, message: result.error });
-  res.json({ success: true, ...result, users: hubUsersDb.getUsersMap() });
+  res.json({ success: true, users: publicHubUsers() });
 });
 
-app.put('/api/hub/users/:username', (req, res) => {
+app.put('/api/hub/users/:username', requireHubAdmin, (req, res) => {
   const result = hubUsersDb.updateUser(req.params.username, req.body || {});
   if (result.error) return res.status(400).json({ success: false, message: result.error });
-  res.json({ success: true, ...result, users: hubUsersDb.getUsersMap() });
+  res.json({ success: true, users: publicHubUsers() });
 });
 
-app.delete('/api/hub/users/:username', (req, res) => {
+app.delete('/api/hub/users/:username', requireHubAdmin, (req, res) => {
   const result = hubUsersDb.deleteUser(req.params.username);
   if (result.error) return res.status(400).json({ success: false, message: result.error });
-  res.json({ success: true, ...result, users: hubUsersDb.getUsersMap() });
+  res.json({ success: true, users: publicHubUsers() });
 });
 
 // ── API: SALES ───────────────────────────────────────────
@@ -669,7 +880,8 @@ app.patch('/api/rfqs/bulk-update', (req, res) => {
 
 app.post('/api/rfq', async (req, res) => {
   try {
-    const dup = leadDb.findDuplicateIncomingRfq(req.body);
+    const { rfqSheet, ...rfqData } = req.body;
+    const dup = leadDb.findDuplicateIncomingRfq(rfqData);
     if (dup) {
       return res.status(409).json({
         success: false,
@@ -678,13 +890,13 @@ app.post('/api/rfq', async (req, res) => {
         error: `Duplicate RFQ blocked: An RFQ for "${dup['Company Name']}" (${dup['Product Type']}) with identical specifications was already submitted.`
       });
     }
-    const result = leadSync.addRFQ(req.body);
+    const result = leadSync.addRFQ(rfqData);
     const inboxItem = leadDb.addIncomingRfq({
-      ...req.body,
-      sharedBy: req.body.sharedBy || req.body['Lead Owner'] || 'Website RFQ'
+      ...rfqData,
+      sharedBy: rfqData.sharedBy || rfqData['Lead Owner'] || 'Website RFQ'
     });
-    // Fire automated Email (sales@malgudicranes.com + Customer Ack) & optional WhatsApp Business API
-    const notifications = await notifier.sendRfqNotifications(result.rfq);
+    // Notify Sales by email and run the optional WhatsApp alert.
+    const notifications = await notifier.sendRfqNotifications(result.rfq, rfqSheet);
     res.json({ ...result, inboxItem, notifications });
   } catch (err) {
     console.error('[API] Error saving RFQ:', err);
@@ -1470,12 +1682,17 @@ app.post('/api/rfq/upload-parse', async (req, res) => {
 });
 
 // ── API: REMINDERS - QUOTATION REQUIRED ──────────────────
-app.get('/api/reminders/quotation-req', (req, res) => {
+app.route('/api/reminders/quotation-req').get(quotationReminder).post(quotationReminder);
+function quotationReminder(req, res) {
   try {
     const activeYear = req.query.year || '2026-2027';
     const data = leadDb.getLeads(activeYear) || [];
-    let rfqLeads = data.filter(l => String(l['Inquiry Status'] || '').toUpperCase().includes('QUOTATION REQ'));
-    if (!rfqLeads.length) {
+    let rfqLeads = data.filter(l => LeadStages.stage(l) === 'QUOTATION REQ.');
+    if (req.method === 'POST') {
+      if (!Array.isArray(req.body?.ids)) return res.status(400).json({error: 'Lead IDs required'});
+      const selected = new Set(req.body.ids);
+      rfqLeads = rfqLeads.filter(lead => selected.has(lead.id));
+    } else if (!rfqLeads.length) {
       rfqLeads = leadSync.getRFQList();
     }
 
@@ -1496,7 +1713,7 @@ app.get('/api/reminders/quotation-req', (req, res) => {
     console.error('[API] Error generating quotation req reminders:', err);
     res.status(500).json({ error: err.message });
   }
-});
+}
 
 // ── API: REMINDERS - QUOTATION SHARED FOLLOW-UP ──────────
 app.get('/api/reminders/quotation-shared', (req, res) => {
@@ -1536,6 +1753,15 @@ app.get('/api/sales/docs', (req, res) => {
   }
 });
 
+app.get('/api/sales/history/:fy', (req, res) => {
+  const user = sessionUser(req);
+  if (!user || !hubUsersDb.getUsersMap()[user]?.pages?.includes('sales')) {
+    return res.status(401).json({ message:'Sign in to Sales to load historical records.' });
+  }
+  if (!/^\d{4}-\d{4}$/.test(req.params.fy)) return res.status(400).json({message:'Choose a financial year.'});
+  res.json(localWorkbooks.readHistory(req.params.fy) || {rows:[]});
+});
+
 app.post('/api/sales/docs/sync-excel', (req, res) => {
   try {
     const result = salesDocs.syncMasterPOsToSalesDocs(true);
@@ -1556,13 +1782,13 @@ app.post('/api/sales/docs/bulk-import', (req, res) => {
 
 app.post('/api/sales/docs/parse', async (req, res) => {
   try {
-    const { dataUrl, fileName, docType } = req.body || {};
+    const { dataUrl, fileName, docType, currency, gstMode } = req.body || {};
     let buf = null;
     if (dataUrl && typeof dataUrl === 'string') {
       const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
       if (m) buf = Buffer.from(m[2], 'base64');
     }
-    const parsed = await salesDocs.parseSalesDocFile(buf, fileName || 'doc.pdf', docType || '');
+    const parsed = await salesDocs.parseSalesDocFile(buf, fileName || 'doc.pdf', docType || '', { currency, gstMode });
     res.json({ success: true, parsed });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1574,7 +1800,7 @@ app.post('/api/sales/docs', (req, res) => {
     const item = salesDocs.addSalesDoc(req.body || {});
     res.json({ success: true, item });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.statusCode || 500).json({ error: err.message });
   }
 });
 
@@ -1584,7 +1810,7 @@ app.patch('/api/sales/docs/:id', (req, res) => {
     if (!updated) return res.status(404).json({ error: 'Document not found' });
     res.json({ success: true, item: updated });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.statusCode || 500).json({ error: err.message });
   }
 });
 
@@ -1646,12 +1872,6 @@ app.get('/api/sales/master-pos', (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
-});
-
-app.get('/api/projects', (req, res) => {
-  const data = readExcel('Projects.xlsx', 'Projects') || readJSON('projects.json');
-  if (!data) return res.json({ total: 0, data: [], source: 'sample' });
-  res.json({ total: data.length, data, source: 'api' });
 });
 
 // ── API: SERVICES ────────────────────────────────────────

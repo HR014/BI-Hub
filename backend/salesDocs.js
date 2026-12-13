@@ -3,10 +3,12 @@ const path = require('path');
 const XLSX = require('xlsx');
 const PDFDocument = require('pdfkit');
 const { PDFParse } = require('pdf-parse');
+const productCategories = require('../frontend/shared/product-categories');
 
 const DATA_DIR = path.join(__dirname, 'data');
 const SALES_DOCS_FILE = path.join(DATA_DIR, 'sales_docs.json');
 const SALES_DOCS_DIR = path.join(DATA_DIR, 'sales_docs');
+let excelPOsChecked = false;
 
 if (!fs.existsSync(SALES_DOCS_DIR)) {
   fs.mkdirSync(SALES_DOCS_DIR, { recursive: true });
@@ -46,13 +48,17 @@ function parseDateStr(raw) {
   return '';
 }
 
-async function parseSalesDocFile(buf, fileName = '', docTypeHint = '') {
+async function parseSalesDocFile(buf, fileName = '', docTypeHint = '', pricing = {}) {
   let text = '';
   if (buf && /\.pdf$/i.test(fileName || '')) {
     try {
       const parser = new PDFParse({ data: buf });
-      const parsed = await parser.getText();
-      text = (parsed && parsed.text) ? parsed.text : '';
+      try {
+        const parsed = await parser.getText();
+        text = (parsed?.text || '').replace(/^--\s*\d+\s+of\s+\d+\s*--$/gm, '').trim();
+      } finally {
+        await parser.destroy();
+      }
     } catch {}
   }
 
@@ -63,6 +69,9 @@ async function parseSalesDocFile(buf, fileName = '', docTypeHint = '') {
     else if (/purchase\s*order|\bpo\s*no\b|\bp\.o\.\b/i.test(lower)) docType = 'PO';
     else docType = 'INVOICE';
   }
+  const detectedUsd = /\b(?:currency\s*[:=]?\s*USD|(?:total(?:\s+amount)?|amount\s+due)\s*[:=]?\s*(?:USD\b|US\$)|USD\s*[\d,]+\.\d{2,3}\b)/i.test(text);
+  const currency = pricing.currency === 'USD' || detectedUsd ? 'USD' : 'INR';
+  const gstMode = pricing.gstMode === 'NO_GST' ? 'NO_GST' : 'APPLICABLE';
 
   let entity = 'MCE';
   if (/malgudi\s+associates/i.test(text) && !/malgudi\s+cranes/i.test(text)) entity = 'MA';
@@ -76,6 +85,9 @@ async function parseSalesDocFile(buf, fileName = '', docTypeHint = '') {
     ? (cleanPoNo || fileName.replace(/\.[^.]+$/, '').slice(0, 35))
     : (cleanInvNo || fileName.replace(/\.[^.]+$/, '').slice(0, 35));
   const poRef = cleanPoNo;
+  const quoteMatch = text.match(/\b(?:quotation|quote|offer)\s*(?:number|no\.?|ref(?:erence)?\.?)?\s*[:#]?\s*([A-Z0-9][A-Z0-9./_&() -]{2,90}?)(?=\s+(?:DT\.?|DATED|DATE)\b|\r?\n|$)/i);
+  const candidateQuote = quoteMatch?.[1].trim() || '';
+  const quoteRef = /\d/.test(candidateQuote) ? candidateQuote : '';
 
   const dtM = text.match(/(?:Invoice\s*Date|P\.?\s*O\.?\s*Date|Order\s*Date|Document\s*Date|PO\s*Dt\.?|Dated|Date)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-\.\s](?:\d{1,2}|[A-Za-z]{3,9})[\/\-\.\s,]+\d{2,4})/i);
   const parsedDt = dtM ? parseDateStr(dtM[1]) : '';
@@ -98,9 +110,10 @@ async function parseSalesDocFile(buf, fileName = '', docTypeHint = '') {
   let product = 'Crane / Equipment';
   if (/double\s*girder|\bdgeot\b/i.test(text)) product = 'Double Girder EOT Crane';
   else if (/single\s*girder|\bsgeot\b/i.test(text)) product = 'Single Girder EOT Crane';
-  else if (/gantry|goliath/i.test(text)) product = 'Gantry Crane';
+  else if (/goliath/i.test(text)) product = 'Goliath';
+  else if (/gantry/i.test(text)) product = 'Portable Gantry Crane';
   else if (/jib\s*crane/i.test(text)) product = 'Jib Crane';
-  else if (/kbk|light\s*crane/i.test(text)) product = 'KBK / Light Crane System';
+  else if (/kbk|\blcs\b|light\s*crane/i.test(text)) product = 'KBK / LCS';
   else if (/monorail/i.test(text)) product = 'Monorail System';
   else if (/hoist/i.test(text)) product = 'Electric Hoist';
 
@@ -108,7 +121,7 @@ async function parseSalesDocFile(buf, fileName = '', docTypeHint = '') {
     const m = text.match(re);
     if (!m) return 0;
     const n = Number(String(m[1]).replace(/,/g, ''));
-    return (!isNaN(n) && n > 0) ? Math.round(n) : 0;
+    return Number.isFinite(n) && n > 0 ? (currency === 'USD' ? n : Math.round(n)) : 0;
   };
 
   let basicVal = grabMoney(/(?:Tot\.?\s*Taxable\s*Amt|Total\s*P\.?\s*O\.?\s*Value\s*without\s*Tax(?:\s*in\s*INR)?|Taxable\s*Value|Taxable\s*Amount(?:\s*\(Rs\.?\))?|Sub\s*Total|Basic\s*Value|Total\s*Before\s*Tax)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
@@ -118,22 +131,41 @@ async function parseSalesDocFile(buf, fileName = '', docTypeHint = '') {
   let grossVal = grabMoney(/(?:Total\s*Inv\s*Amt|Total\s*P\.?\s*O\.?\s*Value\s*with\s*Tax(?:\s*in\s*INR)?|Grand\s*Total|Total\s*Order\s*Value|Invoice\s*Total|Total\s*Amount|Net\s*Payable|Total\s*Value)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
   if (!grossVal) grossVal = grabMoney(/Total\s+\d+(?:\.\d+)?\s+[A-Z'’]+\s+[₹\u012b]?\s*([\d,]+\.\d{2})/i);
 
-  let gstVal = grabMoney(/(?:Total\s*GST|Total\s*Tax\s*Amount|IGST|GST\s*Amount|Tax\s*Amount)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if (currency === 'USD') {
+    const usdTotal = grabMoney(/\b(?:Grand\s+Total|Total\s+Amount|Total\s+Order\s+Value|Net\s+Payable|Total)\s*[:=\-]?\s*(?:USD\b|US\$|\$)\s*(?:\([^\r\n)]*\)\s*)?([\d,]+(?:\.\d{1,3})?)/i);
+    const usdBasic = grabMoney(/\b(?:Sub\s*Total|Basic\s+Value|Total\s+Before\s+Tax)\s*[:=\-]?\s*(?:USD\b|US\$|\$)?\s*([\d,]+(?:\.\d{1,3})?)/i);
+    grossVal = usdTotal || grossVal;
+    basicVal = usdBasic || basicVal;
+  }
+
+  let gstVal = grabMoney(/(?:Total\s*GST|Total\s*Tax\s*Amount|IGST(?:\s*Amount)?|GST\s*Amount|Tax\s*Amount)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)(?![\d,.]|\s*%)/i);
   if (!gstVal) {
     const cgst = grabMoney(/CGST(?:\s*Amt)?\s*[:\-]?\s*([\d,]+\.\d{2})/i);
     const sgst = grabMoney(/SGST(?:\s*Amt)?\s*[:\-]?\s*([\d,]+\.\d{2})/i);
     if (cgst || sgst) gstVal = cgst + sgst;
   }
+  const gstDetected = /\b(?:Total\s*GST|Total\s*Tax\s*Amount|GST\s*Amount|(?:[CIS]GST)\s*(?:Amt|Amount)?)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*\d[\d,]*(?:\.\d+)?(?![\d,.]|\s*%)/i.test(text);
+  if (currency === 'INR' && !gstVal && basicVal && grossVal &&
+      Math.abs(grossVal - basicVal - basicVal * 0.18) <= 1) gstVal = roundMoney(grossVal - basicVal);
 
-  if (!basicVal && grossVal && gstVal && grossVal > gstVal) basicVal = grossVal - gstVal;
-  if (!gstVal && grossVal && basicVal && grossVal > basicVal) gstVal = grossVal - basicVal;
-  if (!basicVal && grossVal && !gstVal) {
-    basicVal = Math.round(grossVal / 1.18);
-    gstVal = grossVal - basicVal;
-  }
-  if (basicVal && !grossVal) {
-    if (!gstVal) gstVal = Math.round(basicVal * 0.18);
-    grossVal = basicVal + gstVal;
+  if (gstMode === 'NO_GST') {
+    basicVal = basicVal || grossVal;
+    gstVal = 0;
+    grossVal = basicVal;
+  } else if (currency === 'USD' || docType === 'PO') {
+    if (!basicVal) basicVal = grossVal > gstVal ? grossVal - gstVal : 0;
+    if (!grossVal) grossVal = basicVal + gstVal;
+  } else {
+    if (!basicVal && grossVal && gstVal && grossVal > gstVal) basicVal = grossVal - gstVal;
+    if (!gstVal && grossVal && basicVal && grossVal > basicVal) gstVal = grossVal - basicVal;
+    if (!basicVal && grossVal && !gstVal) {
+      basicVal = Math.round(grossVal / 1.18);
+      gstVal = grossVal - basicVal;
+    }
+    if (basicVal && !grossVal) {
+      if (!gstVal) gstVal = Math.round(basicVal * 0.18);
+      grossVal = basicVal + gstVal;
+    }
   }
 
   return {
@@ -141,17 +173,67 @@ async function parseSalesDocFile(buf, fileName = '', docTypeHint = '') {
     entity,
     docNo,
     poRef,
+    quoteRef,
     date,
     dateDetected,
     uploadDate: new Date().toISOString().slice(0, 10),
     customer: customer.toUpperCase(),
     product,
     qty: 1,
+    currency,
+    gstMode,
+    gstDetected,
+    textDetected: Boolean(text.trim()),
     basicValue: basicVal,
     gstValue: gstVal,
     grossValue: grossVal,
     fileName
   };
+}
+
+function roundMoney(value) {
+  return Number((value + Number.EPSILON).toFixed(2));
+}
+
+function normalizeSalesPricing(payload) {
+  const currency = payload.currency === 'USD' ? 'USD' : 'INR';
+  const gstMode = payload.gstMode === 'NO_GST' ? 'NO_GST' : 'APPLICABLE';
+  const isUsd = currency === 'USD';
+  const exchangeRate = isUsd ? Number(payload.exchangeRate) : 1;
+  if (isUsd && (!Number.isFinite(exchangeRate) || exchangeRate <= 0)) {
+    const error = new Error('Enter a positive INR exchange rate for 1 USD.');
+    error.statusCode = 400;
+    throw error;
+  }
+  const basic = Number(isUsd ? payload.sourceBasicValue : payload.basicValue) || 0;
+  const gst = gstMode === 'NO_GST' ? 0 : Number(isUsd ? payload.sourceGstValue : payload.gstValue) || 0;
+  const gross = gstMode === 'NO_GST' ? basic : Number(isUsd ? payload.sourceGrossValue : payload.grossValue) || (basic + gst);
+  if (![basic, gst, gross].every(value => Number.isFinite(value * exchangeRate))) {
+    const error = new Error('Enter valid prices and exchange rate.');
+    error.statusCode = 400;
+    throw error;
+  }
+  return {
+    currency,
+    gstMode,
+    exchangeRate: isUsd ? exchangeRate : null,
+    sourceBasicValue: isUsd ? basic : null,
+    sourceGstValue: isUsd ? gst : null,
+    sourceGrossValue: isUsd ? gross : null,
+    basicValue: isUsd ? roundMoney(basic * exchangeRate) : basic,
+    gstValue: isUsd ? roundMoney(gst * exchangeRate) : gst,
+    grossValue: isUsd ? roundMoney(gross * exchangeRate) : gross
+  };
+}
+
+function billedInPoRupees(po, invoices, field) {
+  return roundMoney(invoices.reduce((total, invoice) => {
+    if (po.currency === 'USD' && invoice.currency === 'USD' && Number(po.exchangeRate) > 0) {
+      const sourceField = field === 'basicValue' ? 'sourceBasicValue' : 'sourceGrossValue';
+      if (invoice[sourceField] != null) return total + Number(invoice[sourceField]) * po.exchangeRate;
+    }
+    return total + (Number(invoice[field]) || 0);
+  }, 0));
 }
 
 function linkLeadByQuotationNo(quoteRef, salesItem) {
@@ -162,10 +244,13 @@ function linkLeadByQuotationNo(quoteRef, salesItem) {
   try {
     const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
     const leads = Array.isArray(db.leads) ? db.leads : [];
-    const lead = leads.find(l => {
-      const lq = String(l['Quotation No'] || '').trim().toUpperCase().replace(/\s+/g, '');
-      return lq && (lq === q || (q.length >= 5 && lq.includes(q)) || (lq.length >= 5 && q.includes(lq)));
+    const reference = lead => String(lead['Quotation No'] || '').trim().toUpperCase().replace(/\s+/g, '');
+    const exact = leads.filter(lead => reference(lead) === q);
+    const matches = exact.length ? exact : leads.filter(lead => {
+      const lq = reference(lead);
+      return lq && ((q.length >= 5 && lq.includes(q)) || (lq.length >= 5 && q.includes(lq)));
     });
+    const lead = matches.length === 1 ? matches[0] : null;
     if (!lead) return null;
     salesItem.linkedLeadId = lead.id || `${lead.FY}_${lead.Sr}`;
     salesItem.linkedLeadSr = lead.Sr;
@@ -191,6 +276,8 @@ function linkLeadByQuotationNo(quoteRef, salesItem) {
 }
 
 function addSalesDoc(payload = {}) {
+  const pricing = normalizeSalesPricing(payload);
+  const docType = String(payload.docType || 'INVOICE').toUpperCase() === 'PO' ? 'PO' : 'INVOICE';
   const list = loadSalesDocs();
   let savedFileName = '';
   if (payload.dataUrl && typeof payload.dataUrl === 'string') {
@@ -198,15 +285,10 @@ function addSalesDoc(payload = {}) {
     if (!m) throw new Error('Invalid base64 file payload');
     const buf = Buffer.from(m[2], 'base64');
     const safeOrig = String(payload.fileName || 'document.pdf').replace(/[^a-zA-Z0-9._\-\s]/g, '_').trim();
-    savedFileName = `${String(payload.docType || 'DOC').toUpperCase()}_${Date.now()}_${safeOrig}`;
+    savedFileName = `${docType}_${Date.now()}_${safeOrig}`;
     fs.writeFileSync(path.join(SALES_DOCS_DIR, savedFileName), buf);
   }
 
-  const basic = Number(payload.basicValue) || 0;
-  const gst = Number(payload.gstValue) || 0;
-  const gross = Number(payload.grossValue) || (basic + gst);
-
-  const docType = String(payload.docType || 'INVOICE').toUpperCase() === 'PO' ? 'PO' : 'INVOICE';
   const poStatus = String(payload.poStatus || (docType === 'PO' ? 'OPEN' : 'CLOSED')).toUpperCase();
   const invoiceStatus = String(payload.invoiceStatus || (docType === 'INVOICE' ? 'DONE' : 'PENDING')).toUpperCase();
 
@@ -221,13 +303,15 @@ function addSalesDoc(payload = {}) {
     quoteRef: String(payload.quoteRef || '').trim(),
     customer: String(payload.customer || '').trim().toUpperCase(),
     product: String(payload.product || 'Crane / Equipment').trim(),
+    productCategory: productCategories.normalize(payload.productCategory || payload.product),
     qty: Number(payload.qty) || 1,
-    basicValue: basic,
-    gstValue: gst,
-    grossValue: gross,
+    ...pricing,
     poStatus,
     invoiceStatus,
     remarks: String(payload.remarks || '').trim(),
+    ...(docType === 'INVOICE' && payload.invoiceDetails && typeof payload.invoiceDetails === 'object' && !Array.isArray(payload.invoiceDetails)
+      ? { invoiceDetails: payload.invoiceDetails }
+      : {}),
     file: savedFileName,
     fileName: payload.fileName || savedFileName,
     createdAt: new Date().toISOString()
@@ -242,8 +326,8 @@ function addSalesDoc(payload = {}) {
     list.forEach(existing => {
       if (existing.docType === 'PO' && String(existing.docNo || '').trim().toLowerCase() === refNorm) {
         const matched = allInvs.filter(i => String(i.poRef || '').trim().toLowerCase() === refNorm);
-        const billedB = Math.round(matched.reduce((s, x) => s + (Number(x.basicValue) || 0), 0) * 100) / 100;
-        const billedG = Math.round(matched.reduce((s, x) => s + (Number(x.grossValue) || 0), 0) * 100) / 100;
+        const billedB = billedInPoRupees(existing, matched, 'basicValue');
+        const billedG = billedInPoRupees(existing, matched, 'grossValue');
         const poB = Number(existing.basicValue) || 0;
         const poG = Number(existing.grossValue) || 0;
         const ratio = poB > 0 ? billedB / poB : (poG > 0 ? billedG / poG : 1);
@@ -278,6 +362,11 @@ function updateSalesDoc(id, updates = {}) {
   if (idx === -1) return null;
   const clean = { ...updates };
   delete clean.id;
+  if (Object.hasOwn(clean, 'productCategory')) clean.productCategory = productCategories.normalize(clean.productCategory);
+  if (['currency', 'exchangeRate', 'gstMode', 'sourceBasicValue', 'sourceGstValue', 'sourceGrossValue'].some(key => Object.hasOwn(clean, key)) ||
+      (list[idx].gstMode === 'NO_GST' && ['basicValue', 'gstValue', 'grossValue'].some(key => Object.hasOwn(clean, key)))) {
+    Object.assign(clean, normalizeSalesPricing({ ...list[idx], ...clean }));
+  }
   if (clean.dataUrl && typeof clean.dataUrl === 'string') {
     const m = clean.dataUrl.match(/^data:([^;]+);base64,(.+)$/);
     if (m) {
@@ -289,11 +378,16 @@ function updateSalesDoc(id, updates = {}) {
   }
   delete clean.dataUrl;
   const updated = { ...list[idx], ...clean, updatedAt: new Date().toISOString() };
+  if (Object.hasOwn(clean, 'quoteRef') && clean.quoteRef !== list[idx].quoteRef) {
+    delete updated.linkedLeadId;
+    delete updated.linkedLeadSr;
+    delete updated.linkedLeadFY;
+  }
   if (updated.docType === 'PO' && updated.poStatus === 'PARTIALLY CLOSED') {
     const refNorm = String(updated.docNo || '').trim().toUpperCase().replace(/\s+/g, '');
     const matched = list.filter(i => i.docType === 'INVOICE' && String(i.poRef || '').trim().toUpperCase().replace(/\s+/g, '') === refNorm);
-    const billedB = Math.round(matched.reduce((s, x) => s + (Number(x.basicValue) || 0), 0) * 100) / 100;
-    const billedG = Math.round(matched.reduce((s, x) => s + (Number(x.grossValue) || 0), 0) * 100) / 100;
+    const billedB = billedInPoRupees(updated, matched, 'basicValue');
+    const billedG = billedInPoRupees(updated, matched, 'grossValue');
     updated.billedBasic = billedB;
     updated.billedGross = billedG;
     updated.pendingBasic = Math.max(0, Math.round(((Number(updated.basicValue) || 0) - billedB) * 100) / 100);
@@ -537,10 +631,9 @@ function syncMasterPOsToSalesDocs(onlyNew = true) {
 }
 
 function ensureExcelPOsSeeded() {
-  const list = loadSalesDocs();
-  if (!list.some(x => x.docType === 'PO')) {
-    syncMasterPOsToSalesDocs(true);
-  }
+  if (excelPOsChecked) return;
+  syncMasterPOsToSalesDocs(true);
+  excelPOsChecked = true;
 }
 
 function parseTallySalesRegisterCsv(csvText) {

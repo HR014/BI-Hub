@@ -1,9 +1,68 @@
 # 📚 Malgudi Hub — Developer Guidebook
+
+## Service quotations · December 2026
+
+[Service RFQ walkthrough](docs/SERVICE.md) covers upload, attachment retry, manual entry, pricing, draft recovery and sharing checks. Use **Services → Upload RFQ** in BI Hub and select **Prepare quotation** on the saved row. In ERP choose **Service** for manual work. The customer sheet leads directly to Commercials and the final offer. Review service-specific payment, delivery, warranty and scope wording before issue. Equipment quotations retain their technical sheets.
+
+### Review before marking as shared
+
+1. Verify customer, date, reference, site and owner against the original RFQ.
+2. Review the service price lines and the GST calculation. Confirm the saved draft reopens with the right amount.
+3. Check that the PDF has no technical annexure or drawing reference. Verify actual delivery before marking as shared.
+4. Refresh the service register and confirm the quotation number, status and pre-tax amount in the linked lead.
 ### From Zero to Full-Stack: Beginner → Advanced Code Walkthrough
 
 > This guide teaches you exactly how the Malgudi Cranes BI Hub works — from first principles to advanced patterns. Useful for onboarding, interview prep, and deep understanding of real-world full-stack JavaScript.
 
 ---
+
+## Daily operations
+
+[Hub overview](README.md) · [Installation](SETUP_GUIDE.md) · [Compare totals](#compare-like-for-like-totals)
+
+### Review an RFQ and prepare the quotation
+
+1. In **Sales → RFQ Sheet**, check the customer, date, product, equipment details and lead owner. Merge only enquiries that are missing from the Lead Register. Record the resulting serial number.
+2. The automatic RFQ email goes to internal Sales. It names the lead owner and includes the RFQ PDF when generation succeeds. If the attachment is missing, open the RFQ and use its PDF action. The internal alert does not confirm customer delivery.
+3. Open **Lead Register** to edit the enquiry. Set **QUOTATION REQ.** when the offer is due. In **ERP System**, check the selected company and find the same serial number.
+4. Save a draft, reopen it and check the PDF before sending. After sending, use **Mark as Shared**. Check the Hub status and shared value before GST. Direct references are excluded from numbered quotation counts.
+5. When the PO arrives, verify the basic amount, currency, tax and total in Sales. Check the quotation reference before assigning the PO to Projects. Review the assigned project before making another assignment.
+
+### Read the Lead Tracker
+
+- Set the financial year and dates first. Narrow the results by owner, product, source, state or status. Reset extra filters before reconciling another view.
+- Select **EOT Crane** for single-girder, double-girder and unspecified EOT records. Open the individual RFQ to check its subtype. Keep **KBK / LCS** separate from Goods Lift.
+- The two KPI rows scroll together on a small screen. **This month** metrics use a monthly period. Use the quotations cards for follow-up. **Privacy Mode** blurs amount cards only. It does not anonymize records or exports.
+- Each status bar shows a count and a share of the filtered leads. For example, 5 of 20 leads means 25%. Bar lengths compare counts with the largest stage. **Other / unset** flags unrecognized or missing values. Review those records in the register.
+- The status options come from `frontend/shared/lead-stages.js`. Product grouping comes from `frontend/shared/product-categories.js`. Keep subtype selection in entry forms and use grouped values for reporting.
+
+### Activity Inbox
+
+The bell counts unread updates from the last 24 hours across your accessible modules. Above 99, hover over **99+** for the count. Open **All unread** for older records. Filter by module, open a single item to mark it seen or mark the displayed entries together. When more than 75 match, the second button marks every matching entry, including those outside the displayed list. Seen items are tracked per user in this browser on this site. A later update can reappear.
+
+### Sync Quotes and ERP status
+
+**Save Draft** in ERP updates a linked enquiry to **QUOTATION REQ.**. **Mark as Shared** records **QUOTATION SHARED** and the value before GST. Direct quotations skip this sync. Review the confirmation message. A draft alone does not send the quotation.
+
+**Sync Quotes** in the Lead Register or Lead Tracker scans the configured shared folder on the Hub host when clicked. It uses the leading numeric quotation reference to link missing PDF and Word files. A PDF can also supply a missing quotation date. Verify the customer when two offers share a prefix. The scan does not send mail, upload the ERP PDF, change the lead stage or confirm delivery. Save the file to the configured folder before scanning. For a quotation shared outside ERP, confirm the status in Lead Register.
+
+### Dispatch priority
+
+In **Projects → Tracker**, the Priority badge follows expected dispatch. Red **High** covers overdue work and the next 7 days including today. Amber **Med** covers 8–14 days. Green **Low** starts at 15 days. **Done** covers completed, dispatched or closed projects. **No date** means the date is missing or invalid.
+
+Hover over a badge to check the time remaining. Edit expected dispatch to recalculate it. The priority filter applies to the tracker, dashboard and project report selection. The team flag in Edit Project is stored separately. It cannot override the dispatch badge.
+
+### Hand over a project
+
+Open **Projects → Tracker**, choose the project and open **Technical sheet**. Add each equipment number and select its product before filling the sheet. Save the specifications and attachments, then select **Send to Design**. Use **Kickoff MoM** for meeting minutes and check that no commercial amounts appear in free-text notes before sharing.
+
+Record general arrangement drawing decisions under **Design & approvals**. Attach marked-up revisions with instructions. Record customer approval before assigning manufacturing drawings. Use **Planning** to maintain dates and **Dashboard** to review workload and value. Check bought-out items separately.
+
+### Display and access
+
+Light mode runs from 06:00 up to 18:00 on the device clock. Dark mode covers the remaining hours. The theme button selects a temporary override until the next change. After sleep, bring the tab into focus. If two PCs differ, check their clocks and time zones. Use the sidebar arrows to collapse modules and scroll wide tables inside their panels.
+
+For office startup and backup, follow the ERP README. Keep a protected second backup away from the host. Use fictional records for training, screenshots and public demos.
 
 ## 📋 Table of Contents
 
@@ -154,7 +213,7 @@ NEW: shared/nav.js?v=20261130i  → browser downloads fresh copy
 
 | Responsibility | What It Does |
 |---------------|-------------|
-| **Authentication** | Staff login, role check, session via `localStorage` |
+| **Authentication** | Staff login, role check, server session and tab username |
 | **Left Sidebar** | Builds and renders the navigation menu |
 | **All RFQ Forms** | HTML templates + data collection for EOT, Jib, Hoist, Monorail, KBK |
 | **RFQ PDF** | Calls the backend PDF endpoint |
@@ -396,63 +455,12 @@ function renderScopeSelectCell(id, defaultVal) {
 
 ## 7. Authentication & Role-Based Access
 
-### How Login Works
+### How staff sign-in works
 
-```
-1. User enters username + password in login.html
-2. doLogin() runs:
-   a. Find user in USERS[] array (defined in nav.js)
-   b. Check password matches
-   c. If OK: save to localStorage:
-      localStorage.setItem('malgudiUser', JSON.stringify({
-        username: 'sales',
-        role: 'sales',
-        name: 'Sales & Marketing',
-        owner: 'SALES'
-      }))
-   d. Redirect to leads.html or index.html
-3. Every page calls initAuth() on load:
-   a. Read localStorage.getItem('malgudiUser')
-   b. If not found → redirect to login.html
-   c. If found → check if this role can access this page
-   d. If not allowed → redirect to home
-```
-
-### Role-Based Access (Defined in `nav.js`)
-
-```js
-const USERS = [
-  {
-    username: 'admin',
-    password: '<redacted>',
-    role: 'admin',
-    allowedPages: ['*']          // All pages
-  },
-  {
-    username: 'sales',
-    password: '<redacted>',
-    role: 'sales',
-    allowedPages: ['index', 'leads', 'lead-register', 'sales']
-  },
-  {
-    username: 'design',
-    password: '<redacted>',
-    role: 'design',
-    allowedPages: ['index', 'design']  // Design only!
-  }
-  // ...
-];
-```
-
-### Why `localStorage` and Not Sessions / JWT?
-
-This is an **internal office tool** running on a local network. `localStorage` is simpler and appropriate here. For a public internet app, you'd use:
-- **JWT (JSON Web Token)** in an `Authorization: Bearer <token>` header
-- **HTTP-only cookies** (more secure against XSS)
-- **Sessions** on the server with `express-session`
-
-> **Interview Q**: *"What's the difference between localStorage and sessionStorage?"*  
-> **A**: `localStorage` persists until cleared (survives browser restart). `sessionStorage` clears when the tab is closed.
+1. The sign-in form calls `signInHubStaff` in `frontend/shared/nav.js`. The server checks `POST /api/hub/login` against its user store.
+2. On success the server starts a staff session. The browser stores the username in `sessionStorage.mg_user` for navigation. A cached user profile is separate from the server session.
+3. The sidebar uses the account's page permissions. Check protected API permissions separately when testing each role.
+4. Sign out through the profile control. The Hub calls `POST /api/hub/logout` and clears the browser's session marker. Sign in again if the server restarts.
 
 ---
 
@@ -835,7 +843,7 @@ app.get('/api/design/handoffs', (req, res) => {
    b. Check not expired
    c. If valid: return { success: true, user: {...} }
    d. Delete OTP from store (single use)
-7. Frontend saves user to localStorage → staff is logged in
+7. Frontend sets the staff username in sessionStorage after successful verification
 ```
 
 ### OTP Store (In-Memory)
@@ -1004,7 +1012,7 @@ app.use('/api', (req, res, next) => {
 | `Array.map()` | Transforming lead arrays |
 | `Array.find()` | Finding user by username |
 | Spread operator `{ ...obj, ...updates }` | Merging lead updates |
-| `localStorage` | Session persistence |
+| `localStorage` | Browser preferences and cached profiles |
 | `FileReader.readAsDataURL()` | Converting uploaded PDFs/POs to Base64 |
 
 ### Node.js / Express
@@ -1202,7 +1210,7 @@ app.use('/api', (req, res, next) => {
 
 3. **PDF generation**: *"I used PDFKit on the server to generate letterheaded technical RFQ PDFs. The main challenge was keeping it to exactly one A4 page — I solved it with `lineBreak: false` on footer text and careful margin tuning."*
 
-4. **Security**: *"The Design team endpoint strips all PO files and financial values — they only see technical specs. Staff credentials use localStorage sessions; for a public internet deployment I'd switch to JWT or HTTP-only cookies."*
+4. **Security**: *"The Design team endpoint strips all PO files and financial values — they only see technical specs. The Hub uses a server session and an HTTP-only staff cookie."*
 
 5. **Iterative development**: *"I added features incrementally — cache busters ensure users always get the latest JS/CSS without clearing browser cache manually."*
 
@@ -1307,3 +1315,24 @@ The Hub uses Node.js and Express for HTTP, vanilla HTML, CSS and JavaScript for 
 [ERP](https://github.com/HR014/erp-system) runs separately on React, Vite, Java 17, Spring Boot and MySQL. ERP reads Hub leads and writes back draft or shared status. The quotation wizard, hoist import, A4 letterhead and terms live in ERP. PO and invoice reconciliation lives in the Hub.
 
 For a handoff issue, check ports 3000, 5173 and 8080 and verify that the browser can reach each API. Confirm the Hub lead reference, ERP company and offer number before retrying. Test with sample records.
+
+
+## Compare like-for-like totals
+
+In **Sales Overview**, set the financial year, From and To dates, then choose **Lead status → Open Lead Register**. The link carries that period and stage. Product and PO search fields belong to the sales documents. In **Lead Tracker**, clear any extra state, product, source or owner restrictions before comparing.
+
+| Stage | Next action |
+| --- | --- |
+| NEW | Assign an owner and review the enquiry. |
+| CONTACTED | Record the conversation and next step. |
+| SITE VISIT REQ. | Arrange the visit and collect dimensions. |
+| QUOTATION REQ. | Prepare or revise the offer. |
+| QUOTATION SHARED | Schedule follow-up. |
+| PO EXPECTED | Follow up for the purchase order. |
+| WIN | Record the order and hand over to Projects. |
+| LOST | Record the loss reason. |
+| CLOSED | Close an enquiry with no further action. |
+| FAKE | Flag an invalid enquiry. |
+| IRRELEVANT | Flag an out-of-scope enquiry. |
+
+The shared quotation summary combines **QUOTATION SHARED** and **PO EXPECTED**. Select either stage to see just its records. Direct references are excluded from the numbered quotation count. Older WhatsApp and In Process entries appear under Contacted. Filtering leaves the saved record intact.

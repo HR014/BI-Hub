@@ -105,7 +105,7 @@ async function loadHome() {
     return d && d >= fyStart;
   });
   
-  const won     = fyLeads.filter(l => /won|confirmed|accepted/i.test(l['Inquiry Status']||''));
+  const won     = fyLeads.filter(l => /^(win|won|order won|po received|confirmed|accepted)$/i.test(l['Inquiry Status']||''));
   const wonAmt  = won.reduce((s,l) => s + parseVal(l['Expected Order Value']), 0);
   const pipeAmt = fyLeads.reduce((s,l) => s + parseVal(l['Expected Order Value']), 0);
   const convPct = fyLeads.length ? ((won.length / fyLeads.length)*100).toFixed(1) : 0;

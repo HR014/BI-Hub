@@ -305,6 +305,27 @@ function extractTextFromPdfBuffer(buf) {
   return text.replace(/\\[()\\]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function quotationValueBeforeGst(text) {
+  const compactText = text.replace(/\s+/g, ' ');
+  const amount = '(?:INR|Rs\\.?|₹)?[ \\t]*([\\d,]+(?:\\.\\d{1,2})?)';
+  const readAmount = (label) => {
+    const matches = [...compactText.matchAll(new RegExp(label + '[ \\t]*[:–-]?[ \\t]*' + amount, 'gi'))];
+    const value = matches.at(-1)?.[1];
+    return value == null ? null : Number(value.replace(/,/g, ''));
+  };
+
+  const explicit = readAmount('(?:taxable[ \\t]+(?:value|amount)|(?:grand[ \\t]+|project[ \\t]+)?total[ \\t]*\\(?[ \\t]*(?:before|excluding|excl\\.?)[ \\t]+GST[ \\t]*\\)?)');
+  if (explicit != null) return explicit;
+
+  const gst = readAmount('(?:CGST[ \\t]*\\+[ \\t]*SGST|IGST|GST)[ \\t]*@[ \\t]*\\d+(?:\\.\\d+)?[ \\t]*%');
+  const total = readAmount('grand[ \\t]+total[ \\t]*(?:\\(incl\\.?[ \\t]+GST\\))?');
+  if (gst != null && total != null && total >= gst) return Math.round((total - gst) * 100) / 100;
+
+  const basic = readAmount('(?:project[ \\t]+cost|sub[ \\t]*total)[ \\t]*(?:\\(basic[ \\t]+ex[- \\t]*works\\))?');
+  const packing = readAmount('packing[ \\t]*(?:&|and)[ \\t]*forwarding');
+  return basic == null ? 0 : Math.round((basic + (packing ?? 0)) * 100) / 100;
+}
+
 async function extractQuotationMeta(buf, originalName) {
   let pdfText = '';
   if (/\.pdf$/i.test(originalName || '')) {
@@ -324,13 +345,7 @@ async function extractQuotationMeta(buf, originalName) {
     quotationNo = String(originalName).replace(/\.[^.]+$/, '').replace(/[_]+/g, '-').slice(0, 50);
   }
 
-  // Project Cost / Grand Total / Total Value from PDF text
-  let quotationSharedValue = 0;
-  const valMatch = pdfText.match(/(?:PROJECT\s*COST|Grand\s*Total|Total\s*Amount|Net\s*Payable|Total\s*Value|Sub\s*Total)\s*[:\-]?\s*(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i);
-  if (valMatch) {
-    const num = Number(valMatch[1].replace(/,/g, ''));
-    if (!isNaN(num) && num > 0) quotationSharedValue = num;
-  }
+  const quotationSharedValue = quotationValueBeforeGst(pdfText);
 
   return { quotationNo, quotationSharedValue };
 }
@@ -395,10 +410,11 @@ async function parseQuotationDetails(buf, originalName) {
 
   let productType = 'EOT Crane';
   const prodSrc = `${subject} ${fileProduct} ${baseName}`.toLowerCase();
-  if (/kbk|lcs|light\s*crane/.test(prodSrc)) productType = 'KBK / Light Crane System';
+  if (/kbk|lcs|light\s*crane/.test(prodSrc)) productType = 'KBK / LCS';
   else if (/monorail/.test(prodSrc)) productType = 'Monorail System';
   else if (/jib/.test(prodSrc)) productType = 'Jib Crane';
-  else if (/gantry|goliath|\bpg\b/.test(prodSrc)) productType = 'Gantry / Goliath Crane';
+  else if (/goliath/.test(prodSrc)) productType = 'Goliath';
+  else if (/gantry|\bpg\b/.test(prodSrc)) productType = 'Portable Gantry Crane';
   else if (/dg|double\s*girder/.test(prodSrc)) productType = 'Double Girder EOT Crane';
   else if (/sg|single\s*girder|sgeot/.test(prodSrc)) productType = 'Single Girder EOT Crane';
   else if (/hoist/.test(prodSrc)) productType = 'Electric Hoist';

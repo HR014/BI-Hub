@@ -1,5 +1,5 @@
 // MCE/MA Sales dashboard logic (adapted)
-// Loads from Google Sheets CSV via backend proxy or falls back to /api/sales sample.
+// Loads the local sales register from /api/sales/docs.
 
 (() => {
   // Utils (format)
@@ -73,14 +73,6 @@
     const date = new Date(dateStr);
     return isNaN(date.getTime()) ? null : date;
   }
-
-  const SAMPLE_DATA = [
-    {Date:"2025-04-05",Customer:"L&T Construction Ltd",Product:"Crawler Crane 120T",QTY:1,Revenue:12500000,GrossTotal:14050000,Entity:"mce",Month:"2025-04",FY:"2025-2026",InvoiceNo:"INV-MCE-001",PO:"PO-LT-4501"},
-    {Date:"2025-04-12",Customer:"Tata Projects Ltd",Product:"Tower Crane 10T",QTY:2,Revenue:8500000,GrossTotal:9558000,Entity:"mce",Month:"2025-04",FY:"2025-2026",InvoiceNo:"INV-MCE-002",PO:"PO-TP-4512"},
-    {Date:"2025-04-18",Customer:"Adani Infra Pvt Ltd",Product:"Mobile Crane 50T",QTY:1,Revenue:4200000,GrossTotal:4728000,Entity:"mce",Month:"2025-04",FY:"2025-2026",InvoiceNo:"INV-MCE-003",PO:"PO-AI-4518"},
-    {Date:"2025-05-03",Customer:"Shapoorji Pallonji & Co",Product:"Crawler Crane 80T",QTY:1,Revenue:9800000,GrossTotal:11016000,Entity:"mce",Month:"2025-05",FY:"2025-2026",InvoiceNo:"INV-MCE-005",PO:"PO-SP-4503"},
-    {Date:"2025-04-08",Customer:"Local Contractor ABC",Product:"Hydra Crane 16T",QTY:5,Revenue:1250000,GrossTotal:1405000,Entity:"ma",Month:"2025-04",FY:"2025-2026",InvoiceNo:"INV-MA-001",PO:"PO-LCA-4508"}
-  ];
 
   function loadTargets(data) {
     return loadTargetsFromRows(data);
@@ -249,19 +241,36 @@
   // ============================================================
   // LOAD DATA 100% FROM LOCAL SERVER JSON (/api/sales/docs)
   // ============================================================
+  let salesLoadVersion = 0;
   async function loadData(fy = window.CURRENT_FY) {
+    const version = ++salesLoadVersion;
     console.log('📥 Loading sales data from local server JSON for FY:', fy);
-    ALL_DATA = [];
-
     try {
       const sdRes = await fetch('/api/sales/docs');
       const sdJson = await sdRes.json();
+      if (!sdRes.ok || !Array.isArray(sdJson?.items)) throw new Error('Sales register did not return records.');
+      let archive = null;
+      let archiveUnavailable = false;
+      if (fy === '2025-2026') {
+        try {
+          const response = await fetch(`/api/sales/history/${encodeURIComponent(fy)}`);
+          if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('Archive unavailable.');
+          archive = await response.json();
+        } catch { archiveUnavailable = true; }
+      }
+      if (version !== salesLoadVersion) return;
+      ALL_DATA = [];
       if (sdJson && Array.isArray(sdJson.items)) {
         window._allSalesDocs = sdJson.items;
         const seenInv = new Set();
-        sdJson.items.filter(x => x.docType === 'INVOICE' && x.date).forEach(x => {
-          const invKey = String(x.docNo || '').trim().toUpperCase();
-          if (!invKey || seenInv.has(invKey)) return;
+        const currentRows = sdJson.items.filter(x => x.docType === 'INVOICE' && x.date);
+        const historical = Array.isArray(archive?.rows) && archive.rows.length > 0;
+        const keepCurrent = historical ? currentRows.filter(x => fiscalYearFromDate(new Date(x.date)) !== fy) : currentRows;
+        const historicalRows = new Set(historical ? archive.rows : []);
+        [...keepCurrent, ...historicalRows].forEach(x => {
+          const fromArchive = historicalRows.has(x);
+          const invKey = [x.entity, String(x.docNo || '').trim().toUpperCase()].join('|');
+          if (!x.docNo || (!fromArchive && seenInv.has(invKey))) return;
           const d = new Date(String(x.date).slice(0, 10) + 'T00:00:00Z');
           if (isNaN(d.getTime())) return;
           seenInv.add(invKey);
@@ -273,7 +282,7 @@
             Date: d.toISOString().slice(0, 10),
             Customer: x.customer || 'Customer',
             Product: x.product || 'Sales Invoice',
-            QTY: Number(x.qty) || 1,
+            QTY: fromArchive && x.qty === '' ? '' : (Number(x.qty) || 1),
             VoucherNo: 'Sales',
             InvoiceNo: x.docNo,
             PO: x.poRef || '-',
@@ -287,12 +296,15 @@
           });
         });
       }
+      updateSyncStatus(archive?.rows?.length ? 'local-archive' : archiveUnavailable ? 'archive-unavailable' : 'local');
       console.log(`📈 Final ALL_DATA (Local JSON): ${ALL_DATA.length} records`);
       renderEntityMode();
       rebuildFilterDropdowns();
       updateAll();
     } catch (err) {
+      if (version !== salesLoadVersion) return;
       console.error('❌ Local JSON load error:', err.message);
+      updateSyncStatus('local-unavailable');
       renderEntityMode();
       updateAll();
     }
@@ -313,7 +325,7 @@
       if (d.FY !== window.CURRENT_FY) return false;
       if (from && d.Date < from) return false;
       if (to && d.Date > to) return false;
-      if (product && d.Product !== product) return false;
+      if (product && HubProducts.filterKey(d.Product) !== product) return false;
       if (customer && d.Customer !== customer) return false;
       if (poSearch && !String(d.PO).toLowerCase().includes(poSearch)) return false;
       return true;
@@ -326,7 +338,7 @@
   }
 
   function rebuildFilterDropdowns() {
-    const products = [...new Set(ALL_DATA.map(d => d.Product).filter(Boolean))].sort();
+    const products = [...new Set(ALL_DATA.map(d => HubProducts.filterKey(d.Product)).filter(Boolean))].sort();
     const customers = [...new Set(ALL_DATA.map(d => d.Customer).filter(Boolean))].sort();
 
     const pSel = document.getElementById('filter-product');
@@ -548,7 +560,7 @@
 
   function updateProductPie(data) {
     const map = {};
-    data.forEach(d => { map[d.Product] = (map[d.Product]||0) + (d.Revenue||0); });
+    data.forEach(d => { map[HubProducts.filterKey(d.Product)] = (map[HubProducts.filterKey(d.Product)]||0) + (d.Revenue||0); });
     const sorted = Object.entries(map).sort((a,b)=>b[1]-a[1]);
     const labels = sorted.map(x=>x[0]);
     const values = sorted.map(x=>x[1]);
@@ -679,7 +691,7 @@
     const prog = target ? Math.round((total/target)*100) : 0;
     
     const prodMap = {};
-    data.forEach(d => { prodMap[d.Product] = (prodMap[d.Product]||0) + d.Revenue; });
+    data.forEach(d => { prodMap[HubProducts.filterKey(d.Product)] = (prodMap[HubProducts.filterKey(d.Product)]||0) + d.Revenue; });
     const topProd = Object.entries(prodMap).sort((a,b)=>b[1]-a[1])[0] || ['None', 0];
 
     el.innerHTML = `
@@ -751,7 +763,7 @@
         <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${r.InvoiceNo||'-'}</td>
         <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${r.PO||'-'}</td>
         <td>${r.Customer||'-'}</td>
-        <td><span class="product-tag">${r.Product||'-'}</span></td>
+        <td data-filter-value="${HubProducts.filterKey(r.Product) === 'EOT Crane' ? 'EOT Crane' : ''}"><span class="product-tag">${r.Product||'-'}</span></td>
         <td style="text-align:center">${r.QTY||1}</td>
         <td style="text-align:right;font-weight:600">${fmtINR(r.Revenue||0)}</td>
         <td style="text-align:right;color:var(--txt3)">${fmtINR(r.GrossTotal||0)}</td>
@@ -820,7 +832,7 @@
   window.initSalesMceMa = async function() {
     window.CURRENT_FY = getCurrentFY();
 
-    // Load data for current FY from google sheets
+    // Load the local sales register for the current fiscal year.
     await loadData(window.CURRENT_FY);
     rebuildFilterDropdowns();
 
@@ -833,11 +845,6 @@
 
     // default entity
     window.CURRENT_ENTITY = window.CURRENT_SALES_ENTITY || 'combined';
-
-    // Update Hub Sync Status (100% Local Server JSON)
-    if (typeof updateSyncStatus === 'function') updateSyncStatus('local');
-    const syncLbl = document.getElementById('sync-label') || document.querySelector('.sync-badge-txt');
-    if (syncLbl) syncLbl.textContent = 'Local Server JSON';
 
     updateAll();
 

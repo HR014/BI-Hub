@@ -18,3 +18,9 @@ backend/data/*.docx
 *.log
 .DS_Store
 Thumbs.db
+backend/data/historical_sales.json
+backend/data/project_planning.json
+
+# Local operational data. Demo fixtures belong outside this runtime directory.
+/backend/data/
+/GUIDEBOOK.pdf

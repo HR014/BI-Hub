@@ -1,11 +1,12 @@
 /**
  * Malgudi Cranes — Automated RFQ Notification Engine
  * Supports:
- * 1. SMTP Email via Nodemailer (Internal alert to sales@malgudicranes.com + Customer auto-acknowledgment)
+ * 1. SMTP Email via Nodemailer (Internal alert to the Sales mailbox)
  * 2. Optional WhatsApp Business API (Meta Cloud API / Interakt / AiSensy)
  */
 
 const nodemailer = require('nodemailer');
+const { renderRfqSheetPdfBuffer } = require('./rfqPdf');
 
 function createTransporter() {
   const host = process.env.SMTP_HOST;
@@ -23,7 +24,21 @@ function createTransporter() {
   });
 }
 
-async function sendEmailNotifications(rfq) {
+const htmlText = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[char]));
+
+function getSheetRows(rows) {
+  if (!Array.isArray(rows)) return [];
+  return rows.slice(0, 100).flatMap((row) => {
+    if (typeof row?.label !== 'string' || typeof row?.value !== 'string') return [];
+    const label = row.label.trim().slice(0, 120);
+    const value = row.value.trim().slice(0, 500);
+    return label && value ? [{ label, value }] : [];
+  });
+}
+
+async function sendEmailNotifications(rfq, sheet) {
   const transporter = createTransporter();
   if (!transporter) {
     return { emailSent: false, reason: 'SMTP not configured in .env' };
@@ -34,24 +49,59 @@ async function sendEmailNotifications(rfq) {
   const company = rfq['Company Name'] || 'Customer';
   const sr = rfq['Sr no'] ? `Sr #${rfq['Sr no']}` : 'New RFQ';
 
-  // 1. Internal Alert Email to Malgudi Sales Team
+  const leadOwner = String(rfq['Lead Owner'] || '').trim() || 'Unassigned';
+  const attachments = [];
+  try {
+    const companyFile = String(company).replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 50) || 'RFQ';
+    const reference = String(rfq['Sr no'] || 'New').replace(/[^a-zA-Z0-9_-]/g, '') || 'New';
+    const content = await renderRfqSheetPdfBuffer({
+      sr: rfq['Sr no'],
+      company,
+      contact: rfq['Contact Person'],
+      phone: rfq.Phone,
+      email: rfq.Email,
+      location: rfq.Location,
+      state: rfq.State,
+      date: rfq.Date,
+      owner: leadOwner,
+      source: rfq['Lead Source'],
+      status: rfq['Inquiry Status'],
+      productType: rfq['Product Type'],
+      specsSummary: rfq['Capacity / Specs'],
+      specRows: getSheetRows(sheet?.specRows),
+      scopeRows: getSheetRows(sheet?.scopeRows),
+      scopeTitle: typeof sheet?.scopeTitle === 'string' ? sheet.scopeTitle.slice(0, 120) : undefined,
+      remarks: rfq.Remarks
+    });
+    attachments.push({
+      filename: 'Malgudi_RFQ_' + reference + '_' + companyFile + '.pdf',
+      content,
+      contentType: 'application/pdf'
+    });
+  } catch (error) {
+    console.warn('[Notifier] RFQ PDF generation failed:', error.message);
+  }
+
+  // Internal alert to the Malgudi Sales team
   const internalHtml = `
     <div style="font-family:Arial,sans-serif;max-width:620px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
       <div style="background:#0f172a;color:#fff;padding:16px 22px;border-bottom:3px solid #dc2626;">
-        <h2 style="margin:0;font-size:18px;">🚨 New Technical RFQ Received [${sr}]</h2>
+        <h2 style="margin:0;font-size:18px;">🚨 New Technical RFQ Received [${htmlText(sr)}]</h2>
         <p style="margin:4px 0 0;font-size:13px;color:#cbd5e1;">Malgudi Cranes &amp; Equipments Pvt. Ltd.</p>
       </div>
       <div style="padding:20px 22px;color:#1e293b;font-size:14px;line-height:1.6;">
-        <p><strong>Company:</strong> ${company}</p>
-        <p><strong>Contact Person:</strong> ${rfq['Contact Person'] || 'N/A'}</p>
-        <p><strong>Phone / WhatsApp:</strong> ${rfq.Phone || 'N/A'}</p>
-        <p><strong>Email:</strong> ${rfq.Email || 'N/A'}</p>
-        <p><strong>Location:</strong> ${rfq.Location || ''} ${rfq.State ? '(' + rfq.State + ')' : ''}</p>
-        <p><strong>Product Type:</strong> ${rfq['Product Type'] || 'Crane'}</p>
+        <p><strong>Company:</strong> ${htmlText(company)}</p>
+        <p><strong>Contact Person:</strong> ${htmlText(rfq['Contact Person'] || 'N/A')}</p>
+        <p><strong>Phone / WhatsApp:</strong> ${htmlText(rfq.Phone || 'N/A')}</p>
+        <p><strong>Email:</strong> ${htmlText(rfq.Email || 'N/A')}</p>
+        <p><strong>Location:</strong> ${htmlText(rfq.Location || '')} ${htmlText(rfq.State ? '(' + rfq.State + ')' : '')}</p>
+        <p><strong>Lead Owner:</strong> ${htmlText(leadOwner)}</p>
+        <p><strong>Product Type:</strong> ${htmlText(rfq['Product Type'] || 'Crane')}</p>
         <div style="background:#f8fafc;border-left:4px solid #2563eb;padding:12px;margin:12px 0;">
-          <strong>Specifications:</strong><br>${rfq['Capacity / Specs'] || 'Not specified'}
+          <strong>Specifications:</strong><br>${htmlText(rfq['Capacity / Specs'] || 'Not specified')}
         </div>
-        <p><strong>Scope &amp; Remarks:</strong> ${rfq.Remarks || 'None'}</p>
+        <p><strong>Scope &amp; Remarks:</strong> ${htmlText(rfq.Remarks || 'None')}</p>
+        ${attachments.length ? '' : '<p>The RFQ PDF could not be generated. The RFQ is available in BI Hub.</p>'}
       </div>
     </div>
   `;
@@ -60,44 +110,11 @@ async function sendEmailNotifications(rfq) {
     from: fromAddr,
     to: salesTo,
     subject: `[RFQ ${sr}] ${rfq['Product Type'] || 'Crane'} — ${company}`,
-    html: internalHtml
+    html: internalHtml,
+    attachments
   });
 
-  // 2. Customer Auto-Acknowledgment Email (if customer email provided)
-  const custEmail = (rfq.Email || '').trim();
-  let customerAckSent = false;
-  if (custEmail && custEmail.includes('@')) {
-    const custHtml = `
-      <div style="font-family:Arial,sans-serif;max-width:620px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
-        <div style="background:#0f172a;color:#fff;padding:16px 22px;border-bottom:3px solid #f59e0b;">
-          <h2 style="margin:0;font-size:18px;">Thank You for Your RFQ — Malgudi Cranes</h2>
-          <p style="margin:4px 0 0;font-size:12px;color:#cbd5e1;">Reference: ${sr} · ISO 9001:2015 Certified</p>
-        </div>
-        <div style="padding:20px 22px;color:#1e293b;font-size:14px;line-height:1.6;">
-          <p>Dear ${rfq['Contact Person'] || company},</p>
-          <p>We thank you for your enquiry for <strong>${rfq['Product Type'] || 'Material Handling Equipment'}</strong>. Our engineering estimation team is reviewing your specifications:</p>
-          <div style="background:#f8fafc;border-left:4px solid #10b981;padding:12px;margin:12px 0;">
-            ${rfq['Capacity / Specs'] || rfq['Product Type']}
-          </div>
-          <p>We will revert with our technical GA drawing and formal quotation promptly.</p>
-          <p style="margin-top:16px;font-size:13px;color:#475569;">
-            <strong>Malgudi Cranes and Equipments Pvt. Ltd.</strong><br>
-            Plot No. 238, Sector No. 7, PCNTDA, Bhosari, Pune - 411026<br>
-            Sales: +91 89569 47817 | Tech Engg: +91 83800 00859 | sales@malgudicranes.com
-          </p>
-        </div>
-      </div>
-    `;
-    await transporter.sendMail({
-      from: fromAddr,
-      to: custEmail,
-      subject: `RFQ Received [${sr}] — Malgudi Cranes & Equipments Pvt. Ltd.`,
-      html: custHtml
-    });
-    customerAckSent = true;
-  }
-
-  return { emailSent: true, salesTo, customerAckSent };
+  return { emailSent: true, salesTo, attachmentIncluded: attachments.length > 0 };
 }
 
 /**
@@ -139,10 +156,10 @@ async function sendWhatsAppBusinessAlert(rfq) {
   return { whatsappSent: true, results };
 }
 
-async function sendRfqNotifications(rfq) {
+async function sendRfqNotifications(rfq, sheet) {
   const out = { email: null, whatsapp: null };
   try {
-    out.email = await sendEmailNotifications(rfq);
+    out.email = await sendEmailNotifications(rfq, sheet);
   } catch (e) {
     console.warn('[Notifier] Email send warning:', e.message);
     out.email = { emailSent: false, error: e.message };

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script src="shared/clock-theme.js"></script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
 <title>Services — Malgudi BI Hub</title>
@@ -10,7 +11,7 @@
 <body>
 <script src="shared/nav.js"></script><script>initTheme();</script>
 <header class="header">
-  <div class="hdr-brand"><div class="hdr-logo">⚙️</div><div><div class="hdr-name">Services</div><div class="hdr-sub">Tickets & AMC Tracking</div></div></div>
+  <div class="hdr-brand"><div class="hdr-logo">⚙️</div><div><div class="hdr-name">Services</div><div class="hdr-sub">RFQs &amp; quotations</div></div></div>
   <nav class="hdr-nav" id="mainNav"></nav>
   <div class="hdr-right">
     <div class="refresh-bar"><span class="pulse"></span><span id="cdown">30</span>s</div>
@@ -19,16 +20,18 @@
   </div>
 </header>
 <div class="filter-bar">
-  <div class="fg"><label>📅 From</label><input type="date" id="fFrom" onchange="applyFilters()"></div>
-  <div class="fg"><label>To</label><input type="date" id="fTo" onchange="applyFilters()"></div>
-  <div class="fg"><label>🗺 State</label><select id="fState" onchange="applyFilters()"><option value="">All</option></select></div>
-  <div class="fg"><label>📦 Product</label><select id="fProd" onchange="applyFilters()"><option value="">All</option></select></div>
-  <div class="fg"><label>👤 Owner</label><select id="fOwner" onchange="applyFilters()"><option value="">All</option></select></div>
-  <div class="fg"><label>📡 Source</label><select id="fSrc" onchange="applyFilters()"><option value="">All</option></select></div>
-  <div class="fg"><label>🔁 Status</label><select id="fStatus" onchange="applyFilters()"><option value="">All</option></select></div>
-  <button class="btn-rst" onclick="resetFilters()">↺ Reset</button>
+  <div class="fg"><label>📅 From</label><input type="date" id="fFrom" ></div>
+  <div class="fg"><label>To</label><input type="date" id="fTo" ></div>
+  <div class="fg"><label>🗺 State</label><select id="fState" ><option value="">All</option></select></div>
+  <div class="fg"><label>Service type</label><select id="fProd" ><option value="">All</option></select></div>
+  <div class="fg"><label>👤 Owner</label><select id="fOwner" ><option value="">All</option></select></div>
+  <div class="fg"><label>📡 Source</label><select id="fSrc" ><option value="">All</option></select></div>
+  <div class="fg"><label>🔁 Status</label><select id="fStatus" ><option value="">All</option></select></div>
+  <button class="btn-rst" id="serviceReset">↺ Reset</button>
 </div>
 <main class="main">
+<section class="tbl-card" id="serviceRFQs" aria-label="Service quotations"></section>
+<details><summary style="cursor:pointer;font-weight:600;padding:12px">Ticket and AMC dashboard · sample data only</summary>
 <div class="kpi-grid">
   <div class="kpi-card" style="--kc:#06b6d4"><div class="kpi-ico">🎫</div><div class="kpi-meta"><div class="kpi-lbl">Open Tickets</div><div class="kpi-sub">Pending</div></div><div class="kpi-val">14</div></div>
   <div class="kpi-card" style="--kc:#10b981"><div class="kpi-ico">✅</div><div class="kpi-meta"><div class="kpi-lbl">Resolved</div><div class="kpi-sub">This month</div></div><div class="kpi-val">48</div></div>
@@ -55,6 +58,7 @@
     </tbody></table>
   </div>
 </div>
+</details>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
@@ -65,4 +69,5 @@ mkChart('cSvcType',{type:'bar',data:{labels:['Breakdown','AMC Visit','Preventive
 mkChart('cSvcRev',{type:'line',data:{labels:['Apr','May','Jun','Jul','Aug'],datasets:[{label:'Revenue (₹L)',data:[2.8,3.1,3.5,4.2,4.9],borderColor:'#06b6d4',backgroundColor:'rgba(6,182,212,.1)',fill:true,tension:.4,pointRadius:5,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:O.tt},scales:{x:{grid:{color:O.grid}},y:{grid:{color:O.grid},beginAtZero:false}}}});
 startCountdown(30, c => setV('cdown',c), ()=>{});
 </script>
+<script src="shared/service-rfqs.js"></script>
 </body></html>

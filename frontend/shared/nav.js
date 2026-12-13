@@ -1,4 +1,4 @@
-﻿/* ═══════════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════
    MALGUDI CRANES — Shared Navigation, Auth & Helpers
    v2.0 — backend Excel integration
    ═══════════════════════════════════════════════════ */
@@ -22,16 +22,16 @@ const MALGUDI = {
   // ─────────────────────────────────────────────────
 
   USERS: {
-    admin:     { pass: 'admin123',     email: 'admin@malgudicranes.com',     leadOwner: 'SALES',   role: 'Admin (All Access)',     pages: ['home', 'leads', 'lead-register', 'rfq', 'sales', 'projects', 'services', 'design', 'accounts'] },
-    sales:     { pass: 'sales123',     email: 'sales@malgudicranes.com',     leadOwner: 'SALES',   role: 'Sales & Marketing',      pages: ['home', 'leads', 'lead-register', 'rfq', 'sales'] },
-    sales_1:   { pass: 'sales1@123',   email: 'sales1@malgudicranes.com',    leadOwner: 'SALES_1', role: 'Marketing & Sales 1',    pages: ['home', 'lead-register', 'rfq'] },
-    sales_2:   { pass: 'sales2@123',   email: 'sales2@malgudicranes.com',    leadOwner: 'SALES_2', role: 'Marketing & Sales 2',    pages: ['home', 'lead-register', 'rfq'] },
-    marketing: { pass: 'marketing123', email: 'marketing@malgudicranes.com', leadOwner: 'SALES',   role: 'Marketing & Leads',      pages: ['home', 'leads', 'lead-register', 'rfq'] },
-    manager:   { pass: 'manager456',   email: 'manager@malgudicranes.com',   leadOwner: 'SALES',   role: 'Sales Manager',          pages: ['home', 'leads', 'lead-register', 'rfq', 'sales', 'projects'] },
-    projects:  { pass: 'projects123',  role: 'Projects Dept',          pages: ['home', 'sales', 'projects'] },
-    services:  { pass: 'services123',  role: 'Services & AMC',         pages: ['home', 'services'] },
-    design:    { pass: 'design123',    role: 'Design Dept',            pages: ['home', 'design'] },
-    accounts:  { pass: 'accounts789',  role: 'Accounts Dept',          pages: ['home', 'accounts'] }
+    admin:     { email: 'admin@malgudicranes.com',     leadOwner: 'SALES',   role: 'Admin (All Access)',     pages: ['home', 'leads', 'lead-register', 'rfq', 'sales', 'projects', 'services', 'design', 'accounts'] },
+    sales:     { email: 'sales@malgudicranes.com',     leadOwner: 'SALES',   role: 'Sales & Marketing',      pages: ['home', 'leads', 'lead-register', 'rfq', 'sales'] },
+    sales_1:   { email: 'sales1@malgudicranes.com',    leadOwner: 'SALES_1', role: 'Marketing & Sales 1',    pages: ['home', 'lead-register', 'rfq'] },
+    sales_2:   { email: 'sales2@malgudicranes.com',    leadOwner: 'SALES_2', role: 'Marketing & Sales 2',    pages: ['home', 'lead-register', 'rfq'] },
+    marketing: { email: 'marketing@malgudicranes.com', leadOwner: 'SALES',   role: 'Marketing & Leads',      pages: ['home', 'leads', 'lead-register', 'rfq'] },
+    manager:   { email: 'manager@malgudicranes.com',   leadOwner: 'SALES',   role: 'Sales Manager',          pages: ['home', 'leads', 'lead-register', 'rfq', 'sales', 'projects'] },
+    projects:  { role: 'Projects Dept',          pages: ['home', 'sales', 'projects'] },
+    services:  { role: 'Services & AMC',         pages: ['home', 'services'] },
+    design:    { role: 'Design Dept',            pages: ['home', 'design'] },
+    accounts:  { role: 'Accounts Dept',          pages: ['home', 'accounts'] }
   },
   COLORS: ['#3b82f6','#10b981','#f59e0b','#ef4444','#a855f7','#06b6d4','#6366f1','#f97316','#ec4899','#14b8a6','#84cc16','#f43f5e'],
   REFRESH: 30,
@@ -50,18 +50,22 @@ const MALGUDI = {
 };
 
 (function syncHubUsersFromServer() {
+  const safeUsers = users => Object.fromEntries(Object.entries(users).map(([name, {pass, ...user}]) => [name, user]));
   try {
     const cached = localStorage.getItem('mg_hub_users_cache');
     if (cached) {
       const parsed = JSON.parse(cached);
-      if (parsed && typeof parsed === 'object') MALGUDI.USERS = parsed;
+      if (parsed && typeof parsed === 'object') {
+        MALGUDI.USERS = safeUsers(parsed);
+        localStorage.setItem('mg_hub_users_cache', JSON.stringify(MALGUDI.USERS));
+      }
     }
   } catch {}
   if (typeof fetch === 'function') {
     fetch('/api/hub/users').then(r => r.json()).then(d => {
       if (d && d.success && d.users) {
-        MALGUDI.USERS = d.users;
-        try { localStorage.setItem('mg_hub_users_cache', JSON.stringify(d.users)); } catch {}
+        MALGUDI.USERS = safeUsers(d.users);
+        try { localStorage.setItem('mg_hub_users_cache', JSON.stringify(MALGUDI.USERS)); } catch {}
       }
     }).catch(() => {});
   }
@@ -116,6 +120,7 @@ window.toggleLeftSidebar = toggleLeftSidebar;
 
 function doLogout() {
   if (!confirm('Sign out of Malgudi Cranes Hub?')) return;
+  fetch('/api/hub/logout', {method: 'POST', keepalive: true}).catch(() => {});
   sessionStorage.removeItem('mg_user');
   sessionStorage.removeItem('mg_customer');
   sessionStorage.removeItem('mg_cust_name');
@@ -169,7 +174,6 @@ function buildNav(activePage) {
       sidebar.className = 'left-sidebar';
       document.body.appendChild(sidebar);
     }
-    const tabQ = new URLSearchParams(window.location.search).get('tab');
     const mkOpen = localStorage.getItem('mg_grp_mkt') !== '0';
     const slOpen = localStorage.getItem('mg_grp_sales') !== '0';
     const mkLink = (file, ico, lbl, color, active, isSub = false) => `
@@ -193,7 +197,7 @@ function buildNav(activePage) {
 
         ${hasMkt ? `
           <div class="ls-group">
-            <button type="button" class="ls-link ls-grp-btn" onclick="toggleSidebarGroup('mkt')" style="--link-color:#f59e0b;width:100%;border:none;background:transparent;text-align:left;cursor:pointer;justify-content:space-between;">
+            <button type="button" class="ls-link ls-grp-btn" title="Marketing" aria-label="Marketing" onclick="toggleSidebarGroup('mkt')" style="--link-color:#f59e0b;width:100%;border:none;background:transparent;text-align:left;cursor:pointer;justify-content:space-between;">
               <span style="display:flex;align-items:center;gap:10px;"><span class="dot"></span><span class="ls-ico">📣</span><span class="ls-lbl" style="font-weight:700;">Marketing</span></span>
               <span class="ls-lbl" id="grpArrow_mkt" style="font-size:.7rem;opacity:.7;">${mkOpen ? '▾' : '▸'}</span>
             </button>
@@ -205,7 +209,7 @@ function buildNav(activePage) {
 
         ${hasSalesGrp ? `
           <div class="ls-group">
-            <button type="button" class="ls-link ls-grp-btn" onclick="toggleSidebarGroup('sales')" style="--link-color:#10b981;width:100%;border:none;background:transparent;text-align:left;cursor:pointer;justify-content:space-between;">
+            <button type="button" class="ls-link ls-grp-btn" title="Sales" aria-label="Sales" onclick="toggleSidebarGroup('sales')" style="--link-color:#10b981;width:100%;border:none;background:transparent;text-align:left;cursor:pointer;justify-content:space-between;">
               <span style="display:flex;align-items:center;gap:10px;"><span class="dot"></span><span class="ls-ico">💹</span><span class="ls-lbl" style="font-weight:700;">Sales</span></span>
               <span class="ls-lbl" id="grpArrow_sales" style="font-size:.7rem;opacity:.7;">${slOpen ? '▾' : '▸'}</span>
             </button>
@@ -219,7 +223,10 @@ function buildNav(activePage) {
             </div>
           </div>` : ''}
 
-        ${deptPages.map(p => mkLink(p.file, p.icon, p.label, p.color, activePage === p.id)).join('')}
+        ${deptPages.map(p => p.id !== 'projects'
+          ? mkLink(p.file, p.icon, p.label, p.color, activePage === p.id)
+          : mkLink(p.file, p.icon, 'Projects', '#b4232b', activePage === p.id)
+        ).join('')}
         ${user === 'admin' ? `<a href="#admin-users" onclick="openHubAdminUsersModal(event)" class="ls-link" style="--link-color:#ec4899;" title="Manage BI Hub Users & Passwords"><span class="dot"></span><span class="ls-ico">🛡️</span><span class="ls-lbl">Admin Users</span></a>` : ''}
       </nav>
     `;
@@ -255,6 +262,36 @@ function buildNav(activePage) {
 
   ensureAuthModalsInDOM();
   if (document.getElementById('erpRegisterLink')) refreshErpRegistrationLink();
+
+  const headerControls = document.querySelector('.hdr-right');
+  if (isStaff && headerControls && ['localhost','127.0.0.1'].includes(location.hostname)) {
+    headerControls.insertAdjacentHTML('afterbegin','<a class="btn-sm" href="http://127.0.0.1:4310/login.html" target="_blank" rel="noopener noreferrer">Demo Mode ↗</a>');
+  }
+  const openActivity = new URLSearchParams(window.location.search).get('activity') === '1';
+  if (isStaff && headerControls) {
+    const bell = document.getElementById('hubActivityBell') || document.createElement('button');
+    bell.id = 'hubActivityBell';
+    bell.type = 'button';
+    bell.className = 'hub-activity-bell';
+    bell.title = 'Activity Inbox';
+    bell.setAttribute('aria-label', 'Activity Inbox');
+    bell.innerHTML = '<span aria-hidden="true">🔔</span><span class="hub-activity-count" hidden></span>';
+    headerControls.prepend(bell);
+    const activity = import('/shared/activity-inbox.js?v=20261212-recent');
+    activity.then(({ watchActivityBadge }) => watchActivityBadge(bell, user, getAllowedPages(user))).catch(() => {});
+    const showActivity = async () => {
+      try {
+        const { openActivityInbox } = await activity;
+        openActivityInbox(user, getAllowedPages(user));
+      } catch {
+        alert('The Activity Inbox could not open. Refresh the page and try again.');
+      }
+    };
+    bell.onclick = showActivity;
+    if (openActivity) showActivity();
+  } else if (openActivity && isHomePage) {
+    openAuthModal('login');
+  }
 }
 
 // ══════════════════════════════════
@@ -292,14 +329,14 @@ function ensureAuthModalsInDOM() {
             <button class="auth-btn-submit" onclick="submitModalLogin()">Sign In →</button>
             <button type="button" onclick="sendModalOtp()" style="width:100%;margin-top:8px;padding:9px;background:var(--s2);color:var(--txt);border:1px solid var(--bdr2);border-radius:9px;font-weight:700;font-size:.8rem;cursor:pointer;">📧 Sign In with Free Email OTP</button>
             <div id="modalOtpSection" style="display:none;margin-top:10px;padding:10px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.3);border-radius:9px;">
-              <label style="display:block;font-size:.73rem;font-weight:700;color:var(--blue);margin-bottom:6px;">Enter 6-digit OTP sent to your email:</label>
+              <label style="display:block;font-size:.73rem;font-weight:700;color:var(--link-ink, #2563eb);margin-bottom:6px;">Enter 6-digit OTP sent to your email:</label>
               <div style="display:flex;gap:8px;">
                 <input type="text" id="modalOtpInput" maxlength="6" placeholder="123456" class="auth-input" style="flex:1;letter-spacing:3px;text-align:center;font-family:var(--mono);">
                 <button type="button" onclick="verifyModalOtp()" style="padding:8px 14px;background:#10b981;color:#0b141a;border:none;border-radius:8px;font-weight:800;cursor:pointer;">Verify ✓</button>
               </div>
             </div>
             <div style="text-align:center; margin-top:14px; font-size:0.8rem; color:var(--txt3);">
-              Are you a client? <a href="javascript:void(0)" onclick="switchAuthTab('signup')" style="color:var(--blue); font-weight:700;">Sign up as a customer</a>
+              Are you a client? <a href="javascript:void(0)" onclick="switchAuthTab('signup')" style="color:var(--link-ink, #2563eb); font-weight:700;">Sign up as a customer</a>
             </div>
           </div>
 
@@ -348,7 +385,7 @@ function ensureAuthModalsInDOM() {
               <select id="suProduct" class="auth-select">
                 <option value="Single Girder EOT Crane">Single Girder EOT Crane</option>
                 <option value="Double Girder EOT Crane">Double Girder EOT Crane</option>
-                <option value="Gantry / Semi-Gantry Crane">Gantry / Semi-Gantry Crane</option>
+                <option value="Gantry / Semi-Gantry Crane">Portable Gantry Crane</option>
                 <option value="Jib Crane">Jib Crane (Pillar / Wall mounted)</option>
                 <option value="Electric Wire Rope Hoist">Electric Wire Rope Hoist</option>
                 <option value="AMC / Crane Overhauling">AMC / Crane Overhauling</option>
@@ -383,7 +420,7 @@ function ensureAuthModalsInDOM() {
             <div style="background:var(--s2);border:1px solid var(--bdr2);border-left:3px solid var(--blue);border-radius:10px;padding:12px 14px;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
                 <div>
-                  <div style="font-size:0.68rem;font-weight:800;color:var(--blue);text-transform:uppercase;">Sales Department</div>
+                  <div style="font-size:0.68rem;font-weight:800;color:var(--link-ink, #2563eb);text-transform:uppercase;">Sales Department</div>
                   <div style="font-weight:800;font-size:0.9rem;color:var(--txt);">New Inquiries &amp; Quotations</div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -391,7 +428,7 @@ function ensureAuthModalsInDOM() {
                   <a href="https://wa.me/918956947817" target="_blank" class="btn-sm" style="background:#25D366;color:#0b141a;border:none;font-weight:700;text-decoration:none;">💬 WhatsApp</a>
                 </div>
               </div>
-              <div style="font-size:0.76rem;color:var(--txt3);margin-top:4px;">✉️ <a href="mailto:sales@malgudicranes.com" style="color:var(--blue);">sales@malgudicranes.com</a></div>
+              <div style="font-size:0.76rem;color:var(--txt3);margin-top:4px;">✉️ <a href="mailto:sales@malgudicranes.com" style="color:var(--link-ink, #2563eb);">sales@malgudicranes.com</a></div>
             </div>
 
             <!-- SALES ENGINEER -->
@@ -407,8 +444,8 @@ function ensureAuthModalsInDOM() {
                 </div>
               </div>
               <div style="font-size:0.76rem;color:var(--txt3);margin-top:4px;">
-                ✉️ <a href="mailto:sales1@malgudicranes.com" style="color:var(--blue);">sales1@malgudicranes.com</a> &nbsp;|&nbsp;
-                <a href="mailto:sales2@malgudicranes.com" style="color:var(--blue);">sales2@malgudicranes.com</a>
+                ✉️ <a href="mailto:sales1@malgudicranes.com" style="color:var(--link-ink, #2563eb);">sales1@malgudicranes.com</a> &nbsp;|&nbsp;
+                <a href="mailto:sales2@malgudicranes.com" style="color:var(--link-ink, #2563eb);">sales2@malgudicranes.com</a>
               </div>
             </div>
 
@@ -424,7 +461,7 @@ function ensureAuthModalsInDOM() {
                   <a href="tel:+918237089255" class="btn-sm" style="background:var(--s1);border:1px solid var(--bdr2);text-decoration:none;">📞 +91 82370 89255</a>
                 </div>
               </div>
-              <div style="font-size:0.76rem;color:var(--txt3);margin-top:4px;">✉️ <a href="mailto:account@malgudicranes.com" style="color:var(--blue);">account@malgudicranes.com</a></div>
+              <div style="font-size:0.76rem;color:var(--txt3);margin-top:4px;">✉️ <a href="mailto:account@malgudicranes.com" style="color:var(--link-ink, #2563eb);">account@malgudicranes.com</a></div>
             </div>
 
             <!-- LEVEL 1 ESCALATION -->
@@ -439,14 +476,14 @@ function ensureAuthModalsInDOM() {
                   <a href="https://wa.me/918237089252" target="_blank" class="btn-sm" style="background:#25D366;color:#0b141a;border:none;font-weight:700;text-decoration:none;">💬 WhatsApp</a>
                 </div>
               </div>
-              <div style="font-size:0.76rem;color:var(--txt3);margin-top:4px;">✉️ <a href="mailto:ravikumar@malgudicranes.com" style="color:var(--blue);">ravikumar@malgudicranes.com</a></div>
+              <div style="font-size:0.76rem;color:var(--txt3);margin-top:4px;">✉️ <a href="mailto:ravikumar@malgudicranes.com" style="color:var(--link-ink, #2563eb);">ravikumar@malgudicranes.com</a></div>
             </div>
 
             <!-- LEVEL 2 ESCALATION -->
             <div style="background:var(--s2);border:1px solid var(--bdr2);border-left:3px solid #dc2626;border-radius:10px;padding:12px 14px;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
                 <div>
-                  <div style="font-size:0.68rem;font-weight:800;color:#f87171;text-transform:uppercase;">Escalation Level 2 · Managing Director</div>
+                  <div style="font-size:0.68rem;font-weight:800;color:var(--negative-ink);text-transform:uppercase;">Escalation Level 2 · Managing Director</div>
                   <div style="font-weight:800;font-size:0.9rem;color:var(--txt);">Mallesh B. K.</div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -454,7 +491,7 @@ function ensureAuthModalsInDOM() {
                   <a href="https://wa.me/919422512489" target="_blank" class="btn-sm" style="background:#25D366;color:#0b141a;border:none;font-weight:700;text-decoration:none;">💬 WhatsApp</a>
                 </div>
               </div>
-              <div style="font-size:0.76rem;color:var(--txt3);margin-top:4px;">✉️ <a href="mailto:mallesh@malgudicranes.com" style="color:var(--blue);">mallesh@malgudicranes.com</a></div>
+              <div style="font-size:0.76rem;color:var(--txt3);margin-top:4px;">✉️ <a href="mailto:mallesh@malgudicranes.com" style="color:var(--link-ink, #2563eb);">mallesh@malgudicranes.com</a></div>
             </div>
 
             <div style="font-size:0.74rem;color:var(--txt3);text-align:center;margin-top:4px;">
@@ -519,15 +556,6 @@ function switchAuthTab(tab) {
   }
 }
 
-function fillDemoCred(u, p) {
-  const elU = document.getElementById('modalUsername');
-  const elP = document.getElementById('modalPassword');
-  if (elU) elU.value = u;
-  if (elP) elP.value = p;
-  const err = document.getElementById('modalLoginErr');
-  if (err) err.style.display = 'none';
-}
-
 function findStaffUserKey(rawInput) {
   const rawU = String(rawInput || '').trim().toLowerCase();
   return Object.keys(MALGUDI.USERS).find(k =>
@@ -535,23 +563,38 @@ function findStaffUserKey(rawInput) {
   );
 }
 
-function submitModalLogin() {
+async function submitModalLogin() {
   const rawU = (document.getElementById('modalUsername').value || '').trim();
   const p = (document.getElementById('modalPassword').value || '').trim();
   const err = document.getElementById('modalLoginErr');
-  const matchedKey = findStaffUserKey(rawU);
-
-  if (matchedKey && MALGUDI.USERS[matchedKey].pass === p) {
-    sessionStorage.setItem('mg_user', matchedKey);
+  try {
+    const username = await signInHubStaff(rawU, p);
+    sessionStorage.setItem('mg_user', username);
     sessionStorage.removeItem('mg_customer');
     closeAuthModal();
     window.location.reload();
-  } else {
+  } catch (error) {
     if (err) {
-      err.textContent = '❌ Invalid username/email or password. Please try credentials below.';
+      err.textContent = error.message;
       err.style.display = 'block';
     }
   }
+}
+
+async function signInHubStaff(username, password) {
+  const response = await fetch('/api/hub/login', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({username,password})
+  });
+  const data = await response.json();
+  if (!response.ok || !data.username) throw new Error(data.message || 'Sign-in failed.');
+  if (data.user) {
+    const {pass, ...profile} = data.user;
+    MALGUDI.USERS[data.username] = profile;
+    try { localStorage.setItem('mg_hub_users_cache', JSON.stringify(MALGUDI.USERS)); } catch {}
+  }
+  return data.username;
 }
 
 let _modalOtpUserKey = null;
@@ -846,21 +889,26 @@ document.addEventListener('click', (e) => {
 // THEME
 // ══════════════════════════════════
 function initTheme() {
-  const t = localStorage.getItem('mg_theme') || 'dark';
-  document.documentElement.setAttribute('data-theme', t);
-  const btn = document.getElementById('themeBtn');
-  if (btn) btn.textContent = t === 'light' ? '☀️ Light' : '🌙 Dark';
+  const light = document.documentElement.dataset.theme === 'light';
+  const button = document.getElementById('themeBtn');
+  if (button) {
+    button.textContent = light ? '🌙 Dark' : '☀️ Light';
+    button.title = light ? 'Switch to dark mode' : 'Switch to light mode';
+  }
+  if (typeof Chart !== 'undefined') Chart.defaults.color = light ? '#475569' : '#cbd5e1';
 }
-function toggleTheme() {
-  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-  const next = isLight ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', next);
-  localStorage.setItem('mg_theme', next);
-  const btn = document.getElementById('themeBtn');
-  if (btn) btn.textContent = next === 'light' ? '☀️ Light' : '🌙 Dark';
-  if (typeof Chart !== 'undefined') Chart.defaults.color = next === 'light' ? '#475569' : '#64748b';
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTheme);
+else initTheme();
+
+function toggleTheme() { window.toggleClockTheme(); }
+
+window.addEventListener('clockthemechange', () => {
+  initTheme();
   if (typeof redrawCharts === 'function') redrawCharts();
-}
+  else if (typeof Chart !== 'undefined') {
+    for (const chart of Object.values(Chart.instances)) chart.update('none');
+  }
+});
 
 /**
  * Returns the current Financial Year string (e.g., "2025-2026")
@@ -1055,9 +1103,15 @@ function updateSyncStatus(source) {
   } else if (source === 'api-fallback') {
     el.innerHTML = `<span class="gsync-dot offline"></span> Sheet Failed - API Fallback`;
     el.style.color = 'var(--amber)';
-  } else if (source === 'json_db' || source === 'api') {
+  } else if (source === 'local' || source === 'json_db' || source === 'api') {
     el.innerHTML = `<span class="gsync-dot live"></span> Local DB Live`;
     el.style.color = 'var(--green)';
+  } else if (source === 'local-unavailable') {
+    el.innerHTML = `<span class="gsync-dot offline"></span> Local DB Unavailable`;
+    el.style.color = 'var(--amber)';
+  } else if (source === 'local-archive' || source === 'archive-unavailable') {
+    el.textContent = source === 'local-archive' ? 'Local Sales Archive' : 'Sales Archive Unavailable';
+    el.style.color = source === 'local-archive' ? 'var(--green)' : 'var(--amber)';
   } else {
     el.innerHTML = `<span class="gsync-dot offline"></span> Sample Data`;
     el.style.color = 'var(--amber)';
@@ -1119,6 +1173,7 @@ function ensureChartBox(el, baseHeight) {
   return box;
 }
 function mkChart(id, cfg) {
+  if (typeof Chart === 'undefined') return;
   if (CH[id]) { CH[id].destroy(); delete CH[id]; }
   const el = document.getElementById(id);
   if (!el) return;
@@ -1171,7 +1226,7 @@ const RFQ_PRODUCT_GALLERY = {
     { src: 'shared/rfq_dg_eot_3.png', title: 'Malgudi Dual-Bay Double Girder EOT System' },
     { src: 'shared/overhead_crane.jpg', title: 'Heavy Duty Double Girder EOT Crane' },
     { src: 'shared/single_girder_crane.jpg', title: 'Single Girder EOT Crane' },
-    { src: 'shared/gantry_crane.jpg', title: 'Gantry / Goliath Crane' }
+    { src: 'shared/gantry_crane.jpg', title: 'Portable Gantry Crane / Goliath' }
   ],
   jib: [
     { src: 'shared/jib_crane.jpg', title: 'Pillar & Wall Mounted JIB Crane' }
@@ -1279,8 +1334,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
         <label>Inquiry Status</label>
         <select id="${prefix}_status" class="auth-select" style="padding:8px 10px;font-size:0.8rem;">
           <option value="NEW">NEW</option>
-          <option value="WHATSAPP">WHATSAPP</option>
-          <option value="IN PROCESS">IN PROCESS</option>
+          <option value="CONTACTED">CONTACTED</option>
           <option value="SITE VISIT REQ.">SITE VISIT REQ.</option>
           <option value="QUOTATION REQ." selected>QUOTATION REQ.</option>
           <option value="QUOTATION SHARED">QUOTATION SHARED</option>
@@ -1329,7 +1383,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
     ? ''
     : `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
          <button type="button" class="auth-btn-submit" style="flex:1;margin-top:0;min-width:220px;" onclick="submitEquipmentRfq('${prefix}')">🚀 Submit Technical RFQ &amp; Generate Confirmation</button>
-         <button type="button" class="btn-sm" style="background:rgba(59,130,246,0.14);color:var(--blue);border:1px solid rgba(59,130,246,0.4);font-weight:700;padding:10px 16px;" onclick="downloadTailoredRfqPdf('${prefix}', false)">📥 Download RFQ PDF</button>
+         <button type="button" class="btn-sm" style="background:rgba(59,130,246,0.14);color:var(--link-ink, #2563eb);border:1px solid rgba(59,130,246,0.4);font-weight:700;padding:10px 16px;" onclick="downloadTailoredRfqPdf('${prefix}', false)">📥 Download RFQ PDF</button>
        </div>`;
 
   return `
@@ -1367,7 +1421,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
       </div>
       <div class="rfq-slider-meta">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap;">
-          <span id="${prefix}_sliderBadge" style="font-size:0.65rem;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:12px;background:rgba(59,130,246,0.18);color:#93c5fd;border:1px solid rgba(59,130,246,0.35);">${defaultType.toUpperCase()} SHOWCASE</span>
+          <span id="${prefix}_sliderBadge" style="font-size:0.65rem;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:12px;background:rgba(59,130,246,0.18);color:var(--link-ink);border:1px solid rgba(59,130,246,0.35);">${defaultType.toUpperCase()} SHOWCASE</span>
           <span id="${prefix}_sliderCount" style="font-size:0.7rem;color:var(--txt3);font-family:var(--mono);">1 / ${(RFQ_PRODUCT_GALLERY[defaultType] || RFQ_PRODUCT_GALLERY.eot).length}</span>
         </div>
         <div id="${prefix}_sliderTitle" style="font-size:0.9rem;font-weight:800;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${(RFQ_PRODUCT_GALLERY[defaultType] || RFQ_PRODUCT_GALLERY.eot)[0].title}</div>
@@ -1417,7 +1471,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
 
     <!-- PANEL A: EOT CRANE DETAILS -->
     <div id="${prefix}_panel_eot" style="display:${defaultType==='eot'?'block':'none'};background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:14px;">
-      <div style="font-size:0.75rem;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">
+      <div style="font-size:0.75rem;font-weight:800;color:var(--link-ink, #2563eb);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">
         🏗️ EOT / Gantry Crane Technical Specifications
       </div>
       <div class="rfq-form-grid" style="margin-top:0;gap:10px;">
@@ -1426,8 +1480,8 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
           <select id="${prefix}_eot_subtype" class="auth-select">
             <option value="Single Girder EOT Crane">Single Girder EOT Crane</option>
             <option value="Double Girder EOT Crane">Double Girder EOT Crane</option>
-            <option value="Gantry / Goliath Crane">Gantry / Goliath Crane</option>
-            <option value="Semi-Gantry Crane">Semi-Gantry Crane</option>
+            <option value="Portable Gantry Crane">Portable Gantry Crane</option>
+            <option value="Goliath">Goliath</option>
             <option value="Underslung Crane">Underslung Crane</option>
           </select>
         </div>
@@ -1730,7 +1784,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>1. Type Of Crane</label>
           <select id="${prefix}_kbk_subtype" class="auth-select">
-            <option value="KBK Light Crane System">KBK Light Crane System</option>
+            <option value="KBK / LCS">KBK / LCS</option>
             <option value="KBK">KBK</option>
             <option value="KBK Single Girder">KBK Single Girder</option>
             <option value="KBK Double Girder">KBK Double Girder</option>
@@ -1776,7 +1830,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
         <div class="auth-form-group" style="margin-bottom:0;">
           <label style="display:flex;justify-content:space-between;align-items:center;">
             <span>9. Number of Hoist</span>
-            <button type="button" onclick="var h=document.getElementById('${prefix}_kbk_hoist_count'),c=document.getElementById('${prefix}_kbk_ct_count');if(h&&c){h.dataset.manual='';h.value=c.value;}" style="background:none;border:none;color:var(--blue);font-size:0.66rem;font-weight:700;cursor:pointer;padding:0;" title="Reset Number of Hoist equal to Number of CT">↺ = No. of CT</button>
+            <button type="button" onclick="var h=document.getElementById('${prefix}_kbk_hoist_count'),c=document.getElementById('${prefix}_kbk_ct_count');if(h&&c){h.dataset.manual='';h.value=c.value;}" style="background:none;border:none;color:var(--link-ink, #2563eb);font-size:0.66rem;font-weight:700;cursor:pointer;padding:0;" title="Reset Number of Hoist equal to Number of CT">↺ = No. of CT</button>
           </label>
           <input type="text" id="${prefix}_kbk_hoist_count" class="auth-input" oninput="this.dataset.manual=this.value.trim()?'1':'';" placeholder="Auto = No. of CT (or type manually)">
         </div>
@@ -2026,7 +2080,7 @@ function collectTailoredRfqData(prefix) {
       `7. QTY: ${qty}\n8. No of Columns: ${cols}\n9. Location: ${location}\n` +
       `*Scope:* Beam/Track(${getVal('mono_sc_beam')}), Columns(${getVal('mono_sc_cols')}), Bus bar(${getVal('mono_sc_busbar')}), Trans(${getVal('mono_sc_trans')}), Inst(${getVal('mono_sc_inst')}), Hydra(${getVal('mono_sc_hydra')})`;
   } else if (type === 'kbk') {
-    productType = getVal('kbk_subtype') || 'KBK Light Crane System';
+    productType = getVal('kbk_subtype') || 'KBK / LCS';
     const rawSwl = getVal('kbk_swl'), rawQty = getVal('kbk_qty'), rawSpan = getVal('kbk_span'), rawHeight = getVal('kbk_height'), rawBay = getVal('kbk_bay'), rawCtCount = getVal('kbk_ct_count'), rawHoistCount = getVal('kbk_hoist_count');
     hasTypedSpecs = !!(rawSwl || rawQty || rawSpan || rawHeight || rawBay || rawCtCount || rawHoistCount);
     const swl = rawSwl || 'N/A', qty = rawQty || '1', span = rawSpan || 'N/A', height = rawHeight || 'N/A', bay = rawBay || 'N/A';
@@ -2348,7 +2402,8 @@ async function submitEquipmentRfq(prefix) {
       'Lead Source': 'WEBSITE RFQ',
       'Lead Owner': 'SALES TEAM',
       Remarks: d.fullRemarks,
-      rfqDetails: d.rfqDetails
+      rfqDetails: d.rfqDetails,
+      rfqSheet: { specRows: d.specRows, scopeRows: d.scopeRows, scopeTitle: d.scopeTitle }
     };
 
     const res = await fetch(MALGUDI.API + '/rfq', {
@@ -2433,7 +2488,7 @@ function ensureStaffAddRfqModalInDOM() {
             <button type="button" id="staffRfqTabBtn_sheet" class="btn-sm" style="background:rgba(59,130,246,0.16);color:var(--txt);border-color:var(--blue);font-weight:700;" onclick="switchStaffRfqTab('sheet')">📋 Technical RFQ Sheet</button>
             <button type="button" id="staffRfqTabBtn_text" class="btn-sm" onclick="switchStaffRfqTab('text')">✉️ Paste Email / Text</button>
             <button type="button" id="staffRfqTabBtn_ocr" class="btn-sm" onclick="switchStaffRfqTab('ocr')">📄 Upload RFQ (PDF / Image)</button>
-            <button type="button" id="staffRfqSampleBtn" class="btn-sm" style="margin-left:auto;background:rgba(59,130,246,0.14);color:var(--blue);border:1px solid rgba(59,130,246,0.35);" onclick="loadStaffSampleRfqScreenshot()">✨ Try Sample Screenshot</button>
+            <button type="button" id="staffRfqSampleBtn" class="btn-sm" style="margin-left:auto;background:rgba(59,130,246,0.14);color:var(--link-ink, #2563eb);border:1px solid rgba(59,130,246,0.35);" onclick="loadStaffSampleRfqScreenshot()">✨ Try Sample Screenshot</button>
           </div>
 
           <div id="staffRfqExtractBanner" style="display:none;margin-bottom:12px;background:rgba(59,130,246,0.09);border:1px solid rgba(59,130,246,0.28);border-radius:8px;padding:9px 14px;font-size:0.8rem;align-items:center;gap:10px;">
@@ -2454,13 +2509,13 @@ function ensureStaffAddRfqModalInDOM() {
             <div class="rfq-dropzone" id="staffRfqDropzone" onclick="document.getElementById('staffRfqFileInput').click()">
               <input type="file" id="staffRfqFileInput" accept="image/*,.pdf,.txt,.csv,.eml" style="display:none;" onchange="handleStaffRfqFileInput(this.files[0])">
               <div style="font-size:1.8rem;margin-bottom:4px;">📄</div>
-              <div style="font-weight:700;font-size:0.95rem;margin-bottom:3px;">Drag &amp; Drop Filled RFQ PDF, Screenshot, or Text here, or <span style="color:var(--blue);">Browse File</span></div>
+              <div style="font-weight:700;font-size:0.95rem;margin-bottom:3px;">Drag &amp; Drop Filled RFQ PDF, Screenshot, or Text here, or <span style="color:var(--link-ink, #2563eb);">Browse File</span></div>
               <div style="font-size:0.76rem;color:var(--txt2);">Supports Malgudi RFQ PDFs (restore deleted / manual RFQs), customer PDFs, Outlook/Gmail/IndiaMART screenshots • Or press <b>Ctrl + V</b></div>
             </div>
             <div id="staffRfqPreviewWrap" style="display:none;margin-top:10px;background:rgba(0,0,0,0.22);border-radius:8px;padding:10px;text-align:center;">
               <div style="font-size:0.72rem;color:var(--txt3);margin-bottom:6px;" id="staffRfqPreviewInfo">Preview</div>
               <img id="staffRfqImgPreview" src="" alt="RFQ Screenshot" style="max-width:100%;max-height:240px;object-fit:contain;border-radius:6px;">
-              <div id="staffRfqFileBadge" style="display:none;padding:10px 14px;border-radius:8px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:#34d399;font-weight:700;font-size:0.84rem;"></div>
+              <div id="staffRfqFileBadge" style="display:none;padding:10px 14px;border-radius:8px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:var(--positive-ink);font-weight:700;font-size:0.84rem;"></div>
             </div>
           </div>
 
@@ -2480,11 +2535,11 @@ function ensureStaffAddRfqModalInDOM() {
 
           <div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr);">
             <button type="button" class="btn-sm" onclick="closeStaffAddRfqModal()">Cancel</button>
-            <button type="button" id="staffRfqRestoreBtn" class="btn-sm" style="display:none;background:rgba(59,130,246,0.12);color:var(--blue);border-color:rgba(59,130,246,0.35);" onclick="restorePreviousStaffRfqDraft()">🕘 Restore Previous</button>
+            <button type="button" id="staffRfqRestoreBtn" class="btn-sm" style="display:none;background:rgba(59,130,246,0.12);color:var(--link-ink, #2563eb);border-color:rgba(59,130,246,0.35);" onclick="restorePreviousStaffRfqDraft()">🕘 Restore Previous</button>
             <button type="button" id="staffRfqClearBtn" class="btn-sm" style="background:var(--s2);color:var(--txt);" onclick="clearStaffAddRfqWithUndo()">↺ Clear</button>
-            <button type="button" class="btn-sm" style="border-color:rgba(59,130,246,0.45);color:var(--blue);font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', false)">📥 Download PDF</button>
-            <button type="button" class="btn-sm" style="border-color:rgba(139,92,246,0.45);color:#a78bfa;font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', true)">🖨️ Print RFQ</button>
-            <button type="button" id="staffRfqShareInboxBtn" class="btn-sm" style="border-color:rgba(245,158,11,0.45);color:#fbbf24;font-weight:700;" onclick="shareStaffRfqToInbox()">🔔 Submit RFQ to Sales Inbox</button>
+            <button type="button" class="btn-sm" style="border-color:rgba(59,130,246,0.45);color:var(--link-ink, #2563eb);font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', false)">📥 Download PDF</button>
+            <button type="button" class="btn-sm" style="border-color:rgba(139,92,246,0.45);color:var(--violet-ink);font-weight:700;" onclick="downloadTailoredRfqPdf('staff_rfq', true)">🖨️ Print RFQ</button>
+            <button type="button" id="staffRfqShareInboxBtn" class="btn-sm" style="border-color:rgba(245,158,11,0.45);color:var(--amber);font-weight:700;" onclick="shareStaffRfqToInbox()">🔔 Submit RFQ to Sales Inbox</button>
             <button type="button" id="staffRfqWaBtn" class="btn-sm" style="background:#25D366;color:#0b141a;font-weight:700;border:none;" onclick="saveStaffAddRfqLead(true)">💾 Save &amp; WhatsApp</button>
             <button type="button" id="staffRfqSaveBtn" class="btn-rfq-action" style="padding:8px 18px;" onclick="saveStaffAddRfqLead(false)">💾 Save RFQ Lead</button>
           </div>
@@ -2542,6 +2597,8 @@ function setStaffSelectVal(id, rawVal) {
   const el = document.getElementById(id);
   if (!el || rawVal === undefined || rawVal === null) return;
   let v = String(rawVal).trim();
+  if (id === 'staff_rfq_status' && typeof LeadStages !== 'undefined') v = LeadStages.normalize(v);
+  if (id.endsWith('_kbk_subtype') && /^KBK(?:\s+Light Crane System|\s*\/\s*Light Crane System)$/i.test(v)) v = 'KBK / LCS';
   if (/^our\s*\/\s*vendor(\s*scope)?$/i.test(v)) v = 'Vendor Scope';
   if (!v) return;
   const match = [...el.options].find(o => o.value.toLowerCase() === v.toLowerCase() || o.textContent.toLowerCase() === v.toLowerCase());
@@ -3231,7 +3288,7 @@ function lookupStaffRfqCompany(prefix, val) {
         <div class="rfq-suggest-item" onclick="selectStaffPastCompany('${prefix}', ${idx})">
           <div style="font-weight:700;color:var(--txt);display:flex;justify-content:space-between;gap:6px;">
             <span>${m.companyName}</span>
-            <span style="font-size:0.68rem;color:${m.winCount ? '#10b981' : '#fbbf24'};white-space:nowrap;">${m.totalLeads} past • ${m.winCount} WIN</span>
+            <span style="font-size:0.68rem;color:${m.winCount ? '#10b981' : '#fde047'};white-space:nowrap;">${m.totalLeads} past • ${m.winCount} WIN</span>
           </div>
           <div style="font-size:0.69rem;color:var(--txt3);margin-top:2px;">
             ${m.contactPerson || 'No contact'} · ${m.phone || '-'} · ${m.location || ''}${m.state ? ', ' + m.state : ''}
@@ -3950,7 +4007,7 @@ function openLeadReportModal(opts = {}) {
           <div style="font-size:0.78rem;color:var(--txt3);margin-bottom:12px;">Includes Official Letterhead, KPI Summary, Key Insights, Visual Charts (Status, Products, Sources, States, Monthly Trend), and Full Lead Register Table.</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button type="button" id="mgRepPdfBtn" class="btn-rfq-action" style="flex:1;padding:10px 14px;" onclick="downloadExecutiveLeadReport('pdf')">📄 Download PDF Report</button>
-            <button type="button" id="mgRepWordBtn" class="btn-sm" style="flex:1;padding:10px 14px;border-color:rgba(59,130,246,0.5);color:var(--blue);font-weight:700;" onclick="downloadExecutiveLeadReport('word')">📝 Download Word (.doc)</button>
+            <button type="button" id="mgRepWordBtn" class="btn-sm" style="flex:1;padding:10px 14px;border-color:rgba(59,130,246,0.5);color:var(--link-ink, #2563eb);font-weight:700;" onclick="downloadExecutiveLeadReport('word')">📝 Download Word (.doc)</button>
           </div>
         </div>
       </div>
@@ -4047,6 +4104,7 @@ function sumUniqueLeadMetric(leads, getValFn) {
   for (const v of byKey.values()) total += v;
   return total;
 }
+window.isDirectQuoteReference = row => /^direct(?:-|$)/i.test(String(row['Quotation No'] || '').trim());
 window.sumUniqueQuoteValue = sumUniqueLeadMetric;
 window.sumUniqueOrderValue = sumUniqueLeadMetric;
 
@@ -4213,6 +4271,7 @@ window.handleSidebarSalesTab = handleSidebarSalesTab;
 
   function cellText(tr, idx) {
     const td = tr.children[idx];
+    if (td?.dataset.filterValue) return td.dataset.filterValue;
     return td ? td.textContent.replace(/\s+/g, ' ').trim() : '';
   }
 
@@ -4234,15 +4293,18 @@ window.handleSidebarSalesTab = handleSidebarSalesTab;
     });
   }
 
-  function sortTableByCol(tbl, idx, btn) {
+  function sortTableByCol(tbl, idx, btn, existingDirection) {
     const tbody = tbl.tBodies[0];
     if (!tbody) return;
     const rows = [...tbody.rows].filter(r => r.children.length > 1);
-    const dir = (tbl._mgSortCol === idx && tbl._mgSortDir === 'asc') ? 'desc' : 'asc';
+    const dir = existingDirection || ((tbl._mgSortCol === idx && tbl._mgSortDir === 'asc') ? 'desc' : 'asc');
     tbl._mgSortCol = idx;
     tbl._mgSortDir = dir;
     const mul = dir === 'asc' ? 1 : -1;
     rows.sort((a, b) => {
+      const rankA = a.children[idx]?.dataset.sortRank;
+      const rankB = b.children[idx]?.dataset.sortRank;
+      if (rankA && rankB) return (Number(rankA) - Number(rankB)) * mul;
       const va = cellText(a, idx);
       const vb = cellText(b, idx);
       const na = Number(va.replace(/[₹,\s]/g, ''));
@@ -4256,6 +4318,15 @@ window.handleSidebarSalesTab = handleSidebarSalesTab;
       b.textContent = b === btn ? (dir === 'asc' ? '↑' : '↓') : '↕';
     });
   }
+
+  window.refreshRegisterTable = tbl => {
+    if (!tbl) return;
+    if (tbl._mgColFilters) applyTableFilters(tbl);
+    const idx = tbl._mgSortCol;
+    if (idx == null) return;
+    const button = tbl.tHead?.rows[0]?.cells[idx]?.querySelector('.mg-th-sort-btn');
+    if (button) sortTableByCol(tbl, idx, button, tbl._mgSortDir);
+  };
 
   function enhanceTable(tbl) {
     if (tbl.dataset.mgEnhanced) return;
@@ -4470,7 +4541,6 @@ window.openHubAdminUsersModal = async function (e) {
               <thead>
                 <tr style="text-align:left;border-bottom:1px solid var(--bdr,rgba(148,163,184,.25));opacity:.75;">
                   <th style="padding:7px;">Username</th>
-                  <th style="padding:7px;">Password</th>
                   <th style="padding:7px;">Email</th>
                   <th style="padding:7px;">Role</th>
                   <th style="padding:7px;">Modules</th>
@@ -4510,7 +4580,7 @@ window.openHubAdminUsersModal = async function (e) {
       const uIn = document.getElementById('huUsername');
       uIn.value = uname;
       uIn.readOnly = true;
-      document.getElementById('huPass').value = u.pass || '';
+      document.getElementById('huPass').value = '';
       document.getElementById('huPass').placeholder = 'Enter new password (or keep existing)';
       document.getElementById('huEmail').value = u.email || '';
       document.getElementById('huRole').value = u.role || '';
@@ -4562,7 +4632,7 @@ window.openHubAdminUsersModal = async function (e) {
         renderHubUsersTable();
       } else {
         msg.style.background = 'rgba(239,68,68,.18)';
-        msg.style.color = '#fca5a5';
+        msg.style.color = 'var(--negative-ink, #ae2137)';
         msg.textContent = data.message || 'Failed to save user.';
       }
     };
@@ -4574,13 +4644,12 @@ window.openHubAdminUsersModal = async function (e) {
     tbody.innerHTML = Object.entries(MALGUDI.USERS).map(([k, u]) => `
       <tr style="border-bottom:1px solid rgba(148,163,184,.12);">
         <td style="padding:7px;font-family:monospace;font-weight:700;">${escH(k)}</td>
-        <td style="padding:7px;font-family:monospace;">${escH(u.pass)}</td>
         <td style="padding:7px;">${escH(u.email || '—')}</td>
         <td style="padding:7px;">${escH(u.role || '—')}</td>
         <td style="padding:7px;font-size:.72rem;">${escH((u.pages || []).join(', '))}</td>
         <td style="padding:7px;text-align:right;white-space:nowrap;">
           <button type="button" onclick="editHubUserRow('${escH(k)}')" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(245,158,11,.55);background:rgba(245,158,11,.12);color:inherit;cursor:pointer;" title="Edit User & Password">✏️</button>
-          ${k !== 'admin' ? `<button type="button" onclick="deleteHubUserRow('${escH(k)}')" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#f87171;cursor:pointer;margin-left:4px;" title="Delete User">🗑️</button>` : ''}
+          ${k !== 'admin' ? `<button type="button" onclick="deleteHubUserRow('${escH(k)}')" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:var(--negative-ink);cursor:pointer;margin-left:4px;" title="Delete User">🗑️</button>` : ''}
         </td>
       </tr>`).join('');
   }
@@ -4647,15 +4716,15 @@ window.openHubAdminUsersModal = async function (e) {
     modal.innerHTML = `
       <div style="background:var(--s1,#0f172a);color:var(--txt,#f8fafc);border:1px solid rgba(239,68,68,.55);border-radius:14px;max-width:560px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.5);">
         <div style="padding:14px 18px;border-bottom:1px solid var(--bdr,rgba(148,163,184,.2));display:flex;justify-content:space-between;align-items:center;">
-          <div style="font-weight:800;font-size:.98rem;color:#f87171;">🔔 Incoming Shared RFQ (${items.length} Pending)</div>
+          <div style="font-weight:800;font-size:.98rem;color:var(--negative-ink);">🔔 Incoming Shared RFQ (${items.length} Pending)</div>
           <button type="button" onclick="document.getElementById('mgGlobalIncomingRfqModal').style.display='none'" style="background:none;border:none;color:inherit;font-size:1.15rem;cursor:pointer;">✕</button>
         </div>
         <div style="padding:14px 18px;overflow:auto;flex:1;">
           ${items.slice(0, 5).map(i => `
             <div style="background:var(--s2,#1e293b);border:1px solid var(--bdr,rgba(148,163,184,.2));border-left:3px solid ${i.autoMovedToLead ? '#10b981' : '#ef4444'};border-radius:8px;padding:10px 12px;margin-bottom:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span style="font-size:.72rem;color:${i.autoMovedToLead ? '#34d399' : '#fca5a5'};font-weight:700;">Shared by: ${escH(i.sharedBy || i['Lead Owner'] || 'Staff')} · ${escH(i.Date || '')}</span>
-                ${i.autoMovedToLead ? '<span style="font-size:.66rem;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,.18);color:#34d399;font-weight:700;">✅ Auto-Added to Lead Register</span>' : ''}
+                <span style="font-size:.72rem;color:${i.autoMovedToLead ? '#34d399' : 'var(--negative-ink, #ae2137)'};font-weight:700;">Shared by: ${escH(i.sharedBy || i['Lead Owner'] || 'Staff')} · ${escH(i.Date || '')}</span>
+                ${i.autoMovedToLead ? '<span style="font-size:.66rem;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,.18);color:var(--positive-ink);font-weight:700;">✅ Auto-Added to Lead Register</span>' : ''}
               </div>
               <div style="font-size:.9rem;font-weight:800;margin:3px 0;">${escH(i['Company Name'] || 'Unknown Company')}</div>
               <div style="font-size:.77rem;opacity:.85;">${escH(i['Product Type'] || '')} · ${escH(i['Capacity / Specs'] || '')}</div>

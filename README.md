@@ -1,10 +1,32 @@
 # 🏗️ Malgudi Cranes & Equipments Pvt. Ltd.
+
+## Service quotations · December 2026
+
+[Service RFQ walkthrough](docs/SERVICE.md) covers upload, attachment retry, manual entry, pricing, draft recovery and sharing checks. Use **Services → Upload RFQ** in BI Hub and select **Prepare quotation** on the saved row. In ERP choose **Service** for manual work. The customer sheet leads directly to Commercials and the final offer. Review service-specific payment, delivery, warranty and scope wording before issue. Equipment quotations retain their technical sheets.
 ### Website · RFQ Portal · BI Hub · Lead Management System
 
 > **Malgudi Cranes & Equipments Pvt. Ltd.** — Bhosari, Pune, Maharashtra  
 > An all-in-one platform: public product website, smart RFQ portal, internal business intelligence dashboard, and full-lifecycle lead management.
 
 ---
+
+## Start here
+
+[Daily operations](GUIDEBOOK.md#daily-operations) · [Compare totals](GUIDEBOOK.md#compare-like-for-like-totals) · [Setup](SETUP_GUIDE.md) · [ERP](https://github.com/HR014/erp-system)
+
+On the office host, open [BI Hub](http://localhost:3000) or [ERP](http://localhost:5173). On another office device, replace `localhost` with the host PC’s LAN address. Keep the host awake.
+
+| Task | Where to go |
+| --- | --- |
+| Review an enquiry and assign an owner | Sales → RFQ Sheet → Lead Register |
+| Compare pipeline stages and follow up | Sales → Lead Tracker |
+| Prepare an offer | Sales → ERP System |
+| Check orders and billing | Sales → Sales Overview → PO or Invoice |
+| Track equipment and drawings | Projects → Tracker → Project workspace |
+
+The Lead Tracker shows 14 metrics in two rows. Swipe sideways on narrow screens. **EOT Crane** groups SGEOT and DGEOT in filters while each record keeps its girder type. The display follows the device clock from 6 AM to 6 PM in light mode and switches to dark overnight.
+
+> **Office access** — The Hub `start.bat` can open a public tunnel when `cloudflared` is installed. Use `npm start` for the Hub alone or the ERP startup launcher for the paired office services. Keep all real records, files and backups out of public releases.
 
 ## 📋 Table of Contents
 
@@ -83,33 +105,48 @@ malgudi-hub/
 │   ├── server.js                ← 🧠 Main Express server + all API routes
 │   ├── leadDb.js                ← 🗃️  JSON Lead DB engine (CRUD, import, PO handoffs)
 │   ├── leadSync.js              ← 🔄 Excel helpers, RFQ parsing, WhatsApp reminders
+│   ├── projectsDb.js            ← 🏗️  Projects handover & execution milestone DB
+│   ├── salesDocs.js             ← 💰 Sales PO / Invoice register & USD→INR normalization
+│   ├── hubUsersDb.js            ← 👥 Hub user accounts & page-access permissions
 │   ├── notifier.js              ← 📧 SMTP email alerts + 6-digit OTP engine
 │   ├── rfqPdf.js                ← 🖨️  PDFKit letterheaded RFQ PDF generator
+│   ├── reportGenerator.js       ← 📊 Branded HTML/PDF report builder
 │   ├── package.json
-│   ├── .env                     ← 🔒 SMTP credentials (NEVER commit this)
+│   ├── .env                     ← 🔒 SMTP credentials (gitignored, local only)
 │   ├── .env.example             ← Template for .env
-│   └── data/
-│       ├── Lead Tracker.xlsx    ← Source Excel (read-only)
+│   └── data/                    ← 🔒 Live office data (gitignored, never pushed)
 │       ├── lead_tracker_db.json ← Live JSON database
 │       ├── incoming_rfqs.json   ← Website RFQ inbox queue
-│       ├── RFQ.xlsx             ← Raw RFQ register
-│       ├── RFQ_Standardized.xlsx
+│       ├── projects_db.json     ← Project execution milestones
+│       ├── sales_docs.json      ← PO & Invoice register
+│       ├── hub_users.json       ← Hub user accounts
 │       ├── quotations/          ← Uploaded quotation PDFs/docs
 │       └── pos/                 ← Supply & Installation PO files
+│
+├── docs/
+│   └── demo/
+│       ├── run-demo.js          ← 🎭 Isolated fictional demo server (port 3099)
+│       ├── LINKEDIN_POST.md     ← 📝 LinkedIn showcase post & carousel captions
+│       └── screenshots/         ← 📸 Sanitized fictional UI screenshots
 │
 └── frontend/
     ├── index.html               ← 🌐 Public website + RFQ forms + Mr. Crane mascot
     ├── login.html               ← 🔑 Staff login (password or Email OTP)
     ├── leads.html               ← 📊 Lead Tracker analytics dashboard
     ├── lead-register.html       ← 📋 Full-screen Lead Register (CRUD)
-    ├── sales.html               ← 💰 Sales analytics
-    ├── projects.html            ← 🏗️  Project management
-    ├── services.html            ← 🔧 Services register
+    ├── sales.html               ← 💰 Sales analytics & PO/Invoice register
+    ├── projects.html            ← 🏗️  Project management & handover execution
+    ├── services.html            ← 🔧 Services & Service RFQs register
     ├── design.html              ← 📐 Design handoffs (filtered view)
-    ├── accounts.html            ← 🧾 Accounts module
+    ├── accounts.html            ← 🧾 Accounts module & Export/GST Invoice generator
     └── shared/
         ├── nav.js               ← ⚙️  MASTER: Auth, sidebar, ALL modals & RFQ forms
         ├── style.css            ← 🎨 Global theme, sidebar, RFQ, modal styles
+        ├── clock-theme.js       ← 🌓 Theme + live IST clock bootstrap
+        ├── project-planning.js  ← 📅 Project timeline & milestone planning
+        ├── project-workflow.js  ← 🔧 Project execution activity tracker
+        ├── project-report.js    ← 📊 Project report exporter
+        ├── service-rfqs.js      ← 🔧 Service RFQ intake & status helpers
         ├── home.js              ← 🏠 Homepage animations, hoist carousel
         ├── home.css             ← 🎨 Homepage-specific styles
         ├── mr_crane.png         ← 🤖 Mascot idle image
@@ -263,7 +300,8 @@ Staff log in at `/login.html` using **Username + Password** OR the **📧 Free E
 - **Mr. Crane Mascot**: Animated 3D mascot with hover gesture change + product chatbot
 
 ### 📊 Lead Tracker (`leads.html`)
-- KPI postcards: Total Enquiries, Quotation Rate, Win Rate, Order Value, etc.
+- Seven cards per row show amounts, enquiry counts, conversion and outstanding work. Privacy Mode masks the amount cards.
+- **Leads by inquiry status** shows the count and percentage for each stage after filtering. The longest bar represents the highest count.
 - **Chart.js** interactive graphs with Compact/Standard/Large size switcher
 - Financial Year switcher (e.g. 2025-2026, 2026-2027)
 - **Incoming RFQ Sales Popup**: Auto-alerts Sales team when new website RFQs arrive
@@ -356,7 +394,9 @@ Read the [Setup Guide](SETUP_GUIDE.md) for local startup and the [Developer Guid
 
 ## Project execution and Design
 
-- In **Projects → Project Overview**, open a project to add its equipment numbers, set the project owner, and save the kickoff meeting. Use **Print kickoff MoM** for the operational minutes. The printout uses project references and technical meeting details.
+[Dispatch priority](GUIDEBOOK.md#dispatch-priority) updates with the expected dispatch date. Use the priority filter to review urgent deliveries and generate a focused project report.
+
+- In **Projects → Tracker**, open a project to add its equipment numbers, set the project owner, and save the kickoff meeting. Use **Print kickoff MoM** for the operational minutes. The printout uses project references and technical meeting details.
 - Fill and save each equipment's technical sheet, then select **Send to Design**. For a bought-out item, select **Bought-out equipment** to start at procurement.
 - In **Design → Design Work Queue**, attach the GA and submit it for internal approval. Projects can return changes with a note or markup, approve the GA, draft the customer email, and record the customer's response. After recording the customer's approval, assign the manufacturing drawing to Design. Drawings and reviews are kept with the equipment.
 - Log team work minutes separately from elapsed queue time. The EOT, Jib, and KBK/LCS equipment types include production checklists. Close the project when its equipment is ready for delivery.
@@ -365,3 +405,13 @@ Read the [Setup Guide](SETUP_GUIDE.md) for local startup and the [Developer Guid
 Use **Project Tracker** for the register, **Project Dashboard** for delivery and execution insights, and **Project Planning** for manual updates and workbook imports. The planning import keeps missing fields blank and preserves saved edits when the same rows are uploaded again. The Projects team sees the value before GST from a linked PO or a manually entered project value.
 
 In **Sales → Overview**, choose **FY 2025–26** to use the local JSON sales archive for insights. The archive and project planning data are stored in `backend/data/historical_sales.json` and `backend/data/project_planning.json`. Include both in local backups.
+
+---
+
+## 🧩 Recent Additions & Interview Architecture Notes
+
+- **Hub Admin Panel (`🛡️ Admin Users`)**: Manage staff accounts, passwords, and per-module permissions (`backend/hubUsersDb.js` → `hub_users.json`).
+- **Accounts Invoice Generator (`accounts.html`)**: Dual-format **International Export Invoice** (USD/EUR, LUT ARN, RODTEP/FEMA declarations, SWIFT/MICR bank details) and **Indian Tax Invoice** (CGST/SGST or IGST) with PO pre-fill, Print/PDF, and Sales Register sync.
+- **Why BI Hub & ERP Are Separate Folders/Repos**: BI Hub (`Node.js/Express + HTML/JS`, port `3000`) is a lightweight company-wide intelligence portal, while ERP (`Java 17 Spring Boot + MySQL + React/Vite`, ports `8080`/`5173`) is a dedicated engineering costing & quotation engine. Keeping them separate avoids coupling release cycles, supports multi-company onboarding (BI Hub first, ERP optional), and demonstrates a clean modular/service architecture.
+- **GitHub Feature Sync vs. Local Company Data**: `.gitignore` excludes `/backend/data/`, `.env`, `*.xlsx`, `*.pptx`, `*.docx`, and `GUIDEBOOK.pdf`. You can push/pull feature updates on GitHub from any machine while live company data stays strictly on the office PC.
+- **Safe LinkedIn Demo & Screenshots**: See [`docs/demo/LINKEDIN_POST.md`](docs/demo/LINKEDIN_POST.md) for a fictional-data demo script, sanitized screenshot collection, and ready-to-publish LinkedIn post.

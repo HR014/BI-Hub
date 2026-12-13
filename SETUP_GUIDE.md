@@ -1,5 +1,11 @@
 # 🏗️ Malgudi BI Hub v2.3 — Complete Setup Guide
 
+## Service quotations · December 2026
+
+[Service RFQ walkthrough](docs/SERVICE.md) covers upload, attachment retry, manual entry, pricing, draft recovery and sharing checks. Use **Services → Upload RFQ** in BI Hub and select **Prepare quotation** on the saved row. In ERP choose **Service** for manual work. The customer sheet leads directly to Commercials and the final offer. Review service-specific payment, delivery, warranty and scope wording before issue. Equipment quotations retain their technical sheets.
+
+After a release, check that Services loads shared/service-rfqs.js and that both apps are using compatible versions. Use a hard refresh after saving edits. Confirm the ERP company selector loads before attempting a handoff.
+
 ## FILE STRUCTURE
 ```
 malgudi-hub/

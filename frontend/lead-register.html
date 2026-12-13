@@ -1,6 +1,7 @@
 ﻿<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script src="shared/clock-theme.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lead Register (Full Screen) — Malgudi Cranes BI Hub</title>
@@ -272,7 +273,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
-<script src="shared/nav.js?v=20261206-rfq"></script>
+<script src="shared/product-categories.js"></script>
+<script src="shared/lead-stages.js"></script>
+<script src="shared/nav.js?v=20261212"></script>
 <script>initTheme();</script>
 
 <header class="header">
@@ -288,8 +291,8 @@
     <span id="syncStatus" style="font-size:.75rem;display:flex;align-items:center;gap:5px;"></span>
     <button type="button" class="btn-sm" id="fyBtn" onclick="cycleFY()">FY</button>
     <button class="btn-sm green" onclick="exportCsv()" title="Download currently filtered leads as CSV">⬇ Export CSV</button>
-    <button class="btn-sm" onclick="exportExcel()" style="border-color:rgba(16,185,129,0.45);color:#34d399;font-weight:700;" title="Download currently filtered leads as Excel (.xlsx)">⬇ Export Excel</button>
-    <button class="btn-sm" onclick="openRegisterReport()" style="border-color:rgba(245,158,11,0.45);color:#fbbf24;font-weight:700;" title="Generate Executive PDF or Word Report with KPIs, Charts & Insights">📊 Generate Report</button>
+    <button class="btn-sm" onclick="exportExcel()" style="border-color:rgba(16,185,129,0.45);color:var(--positive-ink);font-weight:700;" title="Download currently filtered leads as Excel (.xlsx)">⬇ Export Excel</button>
+    <button class="btn-sm" onclick="openRegisterReport()" style="border-color:rgba(245,158,11,0.45);color:var(--amber);font-weight:700;" title="Generate Executive PDF or Word Report with KPIs, Charts & Insights">📊 Generate Report</button>
     <button class="btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
     <div class="user-pill" onclick="doLogout()"><div class="user-av" id="userAv">A</div><span id="userNm">admin</span></div>
   </div>
@@ -363,12 +366,12 @@
     <div style="display:flex; align-items:center; gap:8px;">
       <span id="tblCount" style="font-size:0.75rem; color:var(--txt2); font-weight:600;">—</span>
       <button type="button" class="btn-rfq-action" onclick="openRegisterAddRfq('sheet')" title="Add new RFQ using Technical RFQ Sheet (EOT / JIB / Hoist)">+ Add RFQ</button>
-      <button type="button" class="btn-sm" onclick="openRegisterAddRfq('ocr')" style="border-color:rgba(16,185,129,0.45); color:#34d399; font-weight:700;" title="Upload a filled RFQ PDF, Screenshot, or Text to add or restore a lead">📄 Upload RFQ</button>
-      <button type="button" class="btn-sm" onclick="openFromQuotationModal()" style="border-color:rgba(59,130,246,0.45); color:#60a5fa; font-weight:700;" title="Create a new QUOTATION SHARED lead directly from a Shared Quotation PDF">🧾 From Quotation</button>
-      <button type="button" class="btn-sm" onclick="syncSharedQuotationFolder(() => loadData())" style="border-color:rgba(245,158,11,0.45); color:#fbbf24; font-weight:700;" title="Auto-link PDF and Word quotations from Y:\PC2\2026-27 Malgudi Pvt Ltd to matching leads">🔄 Sync Quotes (Y:\)</button>
-      <button class="btn-sm" onclick="openExcelUploadModal()" style="border-color:rgba(139,92,246,0.45); color:#a78bfa; font-weight:700;">📤 Upload Excel</button>
-      <button class="btn-sm" id="toolbarUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:700;">↩️ Undo Import</button>
-      <a href="leads.html" class="btn-sm" style="text-decoration:none; color:var(--blue); border-color:rgba(59,130,246,0.35);">📊 Analytics</a>
+      <button type="button" class="btn-sm" onclick="openRegisterAddRfq('ocr')" style="border-color:rgba(16,185,129,0.45); color:var(--positive-ink); font-weight:700;" title="Upload a filled RFQ PDF, Screenshot, or Text to add or restore a lead">📄 Upload RFQ</button>
+      <button type="button" class="btn-sm" onclick="openFromQuotationModal()" style="border-color:rgba(59,130,246,0.45); color:var(--link-ink); font-weight:700;" title="Create a new QUOTATION SHARED lead directly from a Shared Quotation PDF">🧾 From Quotation</button>
+      <button type="button" class="btn-sm" onclick="syncSharedQuotationFolder(() => loadData())" style="border-color:rgba(245,158,11,0.45); color:var(--amber); font-weight:700;" title="Auto-link PDF and Word quotations from Y:\PC2\2026-27 Malgudi Pvt Ltd to matching leads">🔄 Sync Quotes (Y:\)</button>
+      <button class="btn-sm" onclick="openExcelUploadModal()" style="border-color:rgba(139,92,246,0.45); color:var(--violet-ink); font-weight:700;">📤 Upload Excel</button>
+      <button class="btn-sm" id="toolbarUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:var(--negative-ink); font-weight:700;">↩️ Undo Import</button>
+      <a href="leads.html" class="btn-sm" style="text-decoration:none; color:var(--link-ink, #2563eb); border-color:rgba(59,130,246,0.35);">📊 Analytics</a>
     </div>
   </div>
 
@@ -376,7 +379,7 @@
 
   <div id="bulkStatusBar" style="display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:8px 14px; background:rgba(59,130,246,0.08); border-bottom:1px solid var(--bdr); font-size:0.76rem;">
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-      <span style="font-weight:800; color:var(--blue);">⚡ Bulk Status Update</span>
+      <span style="font-weight:800; color:var(--link-ink, #2563eb);">⚡ Bulk Status Update</span>
       <span id="bulkCountInfo" style="color:var(--txt2);">Selected: <b>0</b> • Filtered: <b>0</b></span>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -398,8 +401,8 @@
         <option value="IRRELEVANT">IRRELEVANT</option>
       </select>
       <button type="button" class="btn-sm" onclick="runBulkStatusUpdate()" style="background:var(--blue); color:#fff; border:none; font-weight:700; padding:6px 12px;">⚡ Update Status</button>
-      <button type="button" class="btn-sm" onclick="runBulkAttachQuotation()" style="background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.45); font-weight:700; padding:6px 12px;" title="Attach and link the same Quotation PDF to all selected/filtered leads at once">📄 Attach Same Quote</button>
-      <button type="button" class="btn-sm" onclick="runBulkDelete()" style="background:rgba(239,68,68,0.16); color:#f87171; border:1px solid rgba(239,68,68,0.45); font-weight:700; padding:6px 12px;" title="Delete selected or filtered leads">🗑️ Delete</button>
+      <button type="button" class="btn-sm" onclick="runBulkAttachQuotation()" style="background:rgba(16,185,129,0.16); color:var(--positive-ink); border:1px solid rgba(16,185,129,0.45); font-weight:700; padding:6px 12px;" title="Attach and link the same Quotation PDF to all selected/filtered leads at once">📄 Attach Same Quote</button>
+      <button type="button" class="btn-sm" onclick="runBulkDelete()" style="background:rgba(239,68,68,0.16); color:var(--negative-ink); border:1px solid rgba(239,68,68,0.45); font-weight:700; padding:6px 12px;" title="Delete selected or filtered leads">🗑️ Delete</button>
     </div>
   </div>
     <div class="fs-tbl-wrap">
@@ -407,7 +410,7 @@
         <thead>
           <tr>
             <th style="width:32px;text-align:center;"><input type="checkbox" id="chkAllRows" onchange="toggleAllVisible(this.checked)" title="Select all on this page"></th><th data-sort="Sr" data-type="number" onclick="sortByColumn('Sr','number')" style="cursor:pointer;user-select:none;">Sr no <span class="sort-ind" style="opacity:0.45;">↕</span></th>
-            <th data-sort="Date" data-type="date" onclick="sortByColumn('Date','date')" style="cursor:pointer;user-select:none;">Date <span id="dateSortArrow" class="sort-ind" style="color:var(--blue);">↓</span></th>
+            <th data-sort="Date" data-type="date" onclick="sortByColumn('Date','date')" style="cursor:pointer;user-select:none;">Date <span id="dateSortArrow" class="sort-ind" style="color:var(--link-ink, #2563eb);">↓</span></th>
             <th data-sort="Company Name" data-type="text" onclick="sortByColumn('Company Name','text')" style="cursor:pointer;user-select:none;">Company Name <span class="sort-ind" style="opacity:0.45;">↕</span></th>
             <th data-sort="Location" data-type="text" onclick="sortByColumn('Location','text')" style="cursor:pointer;user-select:none;">Location <span class="sort-ind" style="opacity:0.45;">↕</span></th>
             <th data-sort="State" data-type="text" onclick="sortByColumn('State','text')" style="cursor:pointer;user-select:none;">State <span class="sort-ind" style="opacity:0.45;">↕</span></th>
@@ -441,11 +444,14 @@
 
 <script>
 buildNav('lead-register');
+const activityParams = new URLSearchParams(window.location.search);
+document.getElementById('qSearch').value = activityParams.get('activitySearch') || '';
 
 let allLeads = [], filtered = [], page = 0;
 const PAGE_SZ = 50;
-let activeFY = getCurrentFY();
-const STATUS_OPTIONS = ['NEW', 'CONTACTED', 'SITE VISIT REQ.', 'QUOTATION REQ.', 'QUOTATION SHARED', 'PO EXPECTED', 'WIN', 'LOST', 'CLOSED', 'FAKE', 'IRRELEVANT'];
+const activityFY = activityParams.get('fy') || '';
+let activeFY = /^\d{4}-\d{4}$/.test(activityFY) ? activityFY : getCurrentFY();
+const STATUS_OPTIONS = LeadStages.options;
 
 function ymd(d) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return String(d);
@@ -479,6 +485,7 @@ function populateSelects() {
   const uniq = k => [...new Set(allLeads.map(l => l[k]).filter(Boolean))].sort();
   [['fStatus','Inquiry Status','All Status'],['fSource','Lead Source','All Sources'],['fOwner','Lead Owner','All Owners']].forEach(([id, key, lbl]) => {
     const sel = document.getElementById(id);
+    if (id === 'fStatus') return LeadStages.fill(sel, lbl);
     const cur = sel.value;
     const extra = id === 'fOwner' ? '<option value="__ALL_SALES__">ALL SALES (Team + 1 + 2)</option>' : '';
     sel.innerHTML = `<option value="">${lbl}</option>` + extra + uniq(key).map(v => `<option value="${v}" ${v===cur?'selected':''}>${v}</option>`).join('');
@@ -561,7 +568,7 @@ function applyFilters() {
     const d = ymd(l.Date);
     if (from && d && d < from) return false;
     if (to && d && d > to) return false;
-    if (st && l['Inquiry Status'] !== st) return false;
+    if (st && LeadStages.stage(l) !== st) return false;
     if (src && l['Lead Source'] !== src) return false;
     if (own === '__ALL_SALES__') {
       if (!/^(sales|sales\s*team|sales[_\s]*1|sales[_\s]*2)$/i.test(String(l['Lead Owner'] || '').trim())) return false;
@@ -586,13 +593,13 @@ function renderRegisterKpis() {
   const myLeads = isSalesGrp
     ? allLeads.filter(l => isSalesTeamOwner(l['Lead Owner']))
     : allLeads.filter(l => String(l['Lead Owner'] || '').trim().toUpperCase() === myOwner.toUpperCase());
-  const st = l => String(l['Inquiry Status'] || '').trim().toUpperCase();
+  const st = LeadStages.stage;
 
   const newCnt = filtered.filter(l => st(l) === 'NEW').length;
   const waCnt = filtered.filter(l => ['CONTACTED','WHATSAPP','IN PROCESS'].includes(st(l))).length;
   const procCnt = filtered.filter(l => st(l) === 'SITE VISIT REQ.').length;
   const qReqCnt = filtered.filter(l => st(l) === 'QUOTATION REQ.').length;
-  const qShared = filtered.filter(l => st(l) === 'QUOTATION SHARED' || st(l) === 'PO EXPECTED');
+  const qShared = filtered.filter(LeadStages.shared);
   const qSharedVal = typeof sumUniqueQuoteValue === 'function'
     ? sumUniqueQuoteValue(qShared, l => parseVal(l['Quotation Shared Value'] || l['Expected Order Value']))
     : qShared.reduce((s, l) => s + parseVal(l['Quotation Shared Value'] || l['Expected Order Value']), 0);
@@ -610,7 +617,7 @@ function renderRegisterKpis() {
   setV('rkNewWaSub', `${newCnt} New · ${waCnt} Contacted`);
   setV('rkProcess', procCnt.toLocaleString('en-IN'));
   setV('rkQuotReq', qReqCnt.toLocaleString('en-IN'));
-  setV('rkQuotShared', qShared.length.toLocaleString('en-IN'));
+  setV('rkQuotShared', qShared.filter(l => !isDirectQuoteReference(l)).length.toLocaleString('en-IN'));
   setV('rkQuotVal', fmtINR(qSharedVal));
   setV('rkWon', won.length.toLocaleString('en-IN'));
   setV('rkWonVal', fmtINR(wonVal));
@@ -743,7 +750,7 @@ async function sendWhatsAppAndMark(lid, waUrl, btnEl) {
 function fmtEmailLink(raw) {
   const s = String(raw || '').trim();
   if (!s || s === '-' || s === '0' || !s.includes('@')) return s || '-';
-  return `<a href="mailto:${encodeURIComponent(s)}" style="color:var(--blue); text-decoration:underline;" title="Email ${s}">${s}</a>`;
+  return `<a href="mailto:${encodeURIComponent(s)}" style="color:var(--link-ink, #2563eb); text-decoration:underline;" title="Email ${s}">${s}</a>`;
 }
 
 function renderTable() {
@@ -755,7 +762,7 @@ function renderTable() {
 
   document.getElementById('regBody').innerHTML = rows.map(l => {
     const lid = encodeURIComponent(l.id || `${l.FY}_${l.Sr}`);
-    const curStatus = String(l['Inquiry Status'] || '').trim();
+    const curStatus = LeadStages.stage(l);
     const opts = STATUS_OPTIONS.includes(curStatus.toUpperCase()) ? STATUS_OPTIONS : (curStatus ? [curStatus, ...STATUS_OPTIONS] : STATUS_OPTIONS);
     const qVal = parseVal(l['Quotation Shared Value'] || l['Expected Order Value']);
     const oVal = parseVal(l['Order Value']);
@@ -779,16 +786,16 @@ function renderTable() {
         </td>
         <td style="color:var(--txt2)">${l.Location || dash}</td>
         <td>${l.State || dash}</td>
-        <td><span style="background:rgba(59,130,246,.1);color:var(--blue);padding:2px 7px;border-radius:4px;font-size:.72rem">${l['Product Type'] || dash}</span></td>
+        <td data-filter-value="${HubProducts.family(l['Product Type'])}"><span style="background:rgba(59,130,246,.1);color:var(--link-ink, #2563eb);padding:2px 7px;border-radius:4px;font-size:.72rem">${HubProducts.normalize(l['Product Type'])}</span></td>
         <td style="color:var(--txt2);max-width:240px;overflow:hidden;text-overflow:ellipsis" title="${(l['Capacity / Specs']||'').replace(/"/g,'&quot;')}">${l['Capacity / Specs'] || dash}</td>
         <td style="font-family:var(--mono);font-size:.72rem">${fmtPhoneLink(l.Phone, lid, Boolean(l.whatsappSent) || curStatus.toUpperCase() === 'WHATSAPP', ['QUOTATION SHARED','PO EXPECTED','WIN','LOST','CLOSED','FAKE','IRRELEVANT'].includes(curStatus.toUpperCase()) || Boolean(l['Quotation File']))}</td>
-        <td style="color:var(--blue);max-width:190px;overflow:hidden;text-overflow:ellipsis">${fmtEmailLink(l.Email)}</td>
+        <td style="color:var(--link-ink, #2563eb);max-width:190px;overflow:hidden;text-overflow:ellipsis">${fmtEmailLink(l.Email)}</td>
         <td>
           <select class="inline-status-sel" onchange="updateField('${lid}', {'Inquiry Status': this.value})">
             ${opts.map(o => `<option value="${o}" ${o.toUpperCase()===curStatus.toUpperCase()?'selected':''}>${o}</option>`).join('')}
           </select>
-          ${curStatus.toUpperCase()==='LOST' && (l['Order Loss Analysis'] || l.lostReason) ? `<div style="margin-top:3px;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;font-size:0.67rem;font-weight:700;max-width:170px;white-space:normal;">⚠️ Lost: ${esc(l['Order Loss Analysis'] || l.lostReason)}</div>` : ''}
-          ${(curStatus.toUpperCase()==='QUOTATION SHARED' || curStatus.toUpperCase()==='PO EXPECTED') ? `<div style="margin-top:3px;display:flex;align-items:center;gap:4px;"><span style="font-size:0.66rem;color:${l['Next Follow Up'] ? '#fbbf24' : 'var(--txt3)'};">${l['Next Follow Up'] ? '⏳ ' + esc(l['Next Follow Up']) : 'No follow-up date'}</span><button type="button" class="file-chip" style="padding:1px 5px;font-size:0.64rem;border-color:rgba(245,158,11,0.45);color:#fbbf24;" onclick="logLeadFollowUp('${lid}')" title="Log Follow-Up & Next Date">📝 F/U</button></div>` : ''}
+          ${curStatus.toUpperCase()==='LOST' && (l['Order Loss Analysis'] || l.lostReason) ? `<div style="margin-top:3px;padding:2px 6px;border-radius:5px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:var(--negative-ink);font-size:0.67rem;font-weight:700;max-width:170px;white-space:normal;">⚠️ Lost: ${esc(l['Order Loss Analysis'] || l.lostReason)}</div>` : ''}
+          ${(curStatus.toUpperCase()==='QUOTATION SHARED' || curStatus.toUpperCase()==='PO EXPECTED') ? `<div style="margin-top:3px;display:flex;align-items:center;gap:4px;"><span style="font-size:0.66rem;color:${l['Next Follow Up'] ? '#fbbf24' : 'var(--txt3)'};">${l['Next Follow Up'] ? '⏳ ' + esc(l['Next Follow Up']) : 'No follow-up date'}</span><button type="button" class="file-chip" style="padding:1px 5px;font-size:0.64rem;border-color:rgba(245,158,11,0.45);color:var(--amber);" onclick="logLeadFollowUp('${lid}')" title="Log Follow-Up & Next Date">📝 F/U</button></div>` : ''}
         </td>
         <td>
           <div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap;">
@@ -820,15 +827,15 @@ function renderTable() {
             const curOwn = String(l['Lead Owner'] || 'UNASSIGNED').trim() || 'UNASSIGNED';
             const opts = [...new Set(['UNASSIGNED', 'SALES TEAM', 'SALES_1', 'SALES_2', 'MALLESH', 'RAVI', curOwn])];
             const isUn = curOwn.toUpperCase() === 'UNASSIGNED';
-            return `<select class="inline-status-sel" onchange="updateField('${lid}', {'Lead Owner': this.value})" style="${isUn ? 'border-color:rgba(245,158,11,0.55);color:#fbbf24;font-weight:700;' : ''}">${opts.map(o => `<option value="${o}" ${o===curOwn?'selected':''}>${o}</option>`).join('')}</select>`;
+            return `<select class="inline-status-sel" onchange="updateField('${lid}', {'Lead Owner': this.value})" style="${isUn ? 'border-color:rgba(245,158,11,0.55);color:var(--amber);font-weight:700;' : ''}">${opts.map(o => `<option value="${o}" ${o===curOwn?'selected':''}>${o}</option>`).join('')}</select>`;
           })()}
         </td>
         <td style="font-family:var(--mono);font-size:.72rem;color:var(--txt3)">${(() => {
     const qn = l['Quotation No'] || '';
     const rev = l['Quotation Revision'] || ((qn.match(/(?:^|[-_\s])(R\d+)(?:[-_\s]|$)/i) || [])[1] || '').toUpperCase();
-    const revBadge = rev ? ` <span style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);padding:1px 5px;border-radius:4px;font-size:0.64rem;font-weight:800;">🔄 ${rev}</span>` : '';
-    if (hasFile && qn) return `<a href="/api/leads/${lid}/quotation-file" target="_blank" style="color:var(--blue);font-weight:700;text-decoration:underline;" title="Click to open Quotation PDF">${qn}</a>${revBadge}`;
-    if (hasFile) return `<a href="/api/leads/${lid}/quotation-file" target="_blank" style="color:var(--blue);font-weight:700;text-decoration:underline;" title="Click to open Quotation PDF">View PDF</a>${revBadge}`;
+    const revBadge = rev ? ` <span style="background:rgba(245,158,11,0.18);color:var(--amber);border:1px solid rgba(245,158,11,0.35);padding:1px 5px;border-radius:4px;font-size:0.64rem;font-weight:800;">🔄 ${rev}</span>` : '';
+    if (hasFile && qn) return `<a href="/api/leads/${lid}/quotation-file" target="_blank" style="color:var(--link-ink, #2563eb);font-weight:700;text-decoration:underline;" title="Click to open Quotation PDF">${qn}</a>${revBadge}`;
+    if (hasFile) return `<a href="/api/leads/${lid}/quotation-file" target="_blank" style="color:var(--link-ink, #2563eb);font-weight:700;text-decoration:underline;" title="Click to open Quotation PDF">View PDF</a>${revBadge}`;
     return (qn || dash) + revBadge;
   })()}</td>
         <td style="font-family:var(--mono);font-size:.72rem">${l['Quotation Date'] ? fmtDateLabel(l['Quotation Date']) : dash}</td>
@@ -1213,6 +1220,12 @@ async function loadData() {
 }
 
 setFyDates();
+LeadStages.fill(document.getElementById('fStatus'), 'All Status');
+const requestedStage = activityParams.get('leadStatus');
+if (STATUS_OPTIONS.includes(requestedStage)) document.getElementById('fStatus').value = requestedStage;
+for (const id of ['fFrom', 'fTo']) {
+  if (activityParams.has(id)) document.getElementById(id).value = activityParams.get(id);
+}
 loadData();
 </script>
 
@@ -1288,14 +1301,14 @@ loadData();
 
       <div id="upHeaderMatchWrap" style="display:none; background:var(--s2); border:1px solid var(--bdr); border-radius:8px; padding:12px; margin-bottom:14px; max-height:220px; overflow-y:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <span style="font-size:0.74rem; font-weight:800; color:var(--blue);">🔍 EXCEL HEADER CHECK &amp; MAPPING</span>
+          <span style="font-size:0.74rem; font-weight:800; color:var(--link-ink, #2563eb);">🔍 EXCEL HEADER CHECK &amp; MAPPING</span>
           <span id="upHeaderSummary" style="font-size:0.7rem; color:var(--green); font-weight:600;"></span>
         </div>
         <div id="upHeaderMapGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <button class="btn-sm" id="modalUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:#f87171; font-weight:700;">↩️ Undo Last Import</button>
+        <button class="btn-sm" id="modalUndoImportBtn" onclick="undoLastExcelImport()" style="display:none; border-color:rgba(239,68,68,0.45); color:var(--negative-ink); font-weight:700;">↩️ Undo Last Import</button>
         <div style="display:flex; gap:8px; margin-left:auto;">
           <button class="btn-sm" onclick="closeExcelUploadModal()">Cancel</button>
           <button class="btn-sm" id="upExcelSubmitBtn" onclick="submitExcelUpload()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; border:none; font-weight:700; padding:8px 16px;">📤 Import Leads</button>
@@ -1443,7 +1456,7 @@ refreshLastImportStatus();
           <label style="display:block;font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin-bottom:4px;">Upload Shared Quotation PDF</label>
           <input type="file" id="fqPdfInput" accept=".pdf" onchange="previewQuotationPdf(this)" style="width:100%;padding:7px;border-radius:8px;border:1px dashed var(--bdr2);background:var(--s2);color:var(--txt);font-size:0.8rem;">
         </div>
-        <button type="button" class="btn-sm" onclick="loadUnlinkedSharedQuotations()" style="margin-top:18px;border-color:rgba(245,158,11,0.45);color:#fbbf24;font-weight:700;">📁 Scan Shared Folder (Y:\)</button>
+        <button type="button" class="btn-sm" onclick="loadUnlinkedSharedQuotations()" style="margin-top:18px;border-color:rgba(245,158,11,0.45);color:var(--amber);font-weight:700;">📁 Scan Shared Folder (Y:\)</button>
       </div>
 
       <div id="fqSharedListWrap" style="display:none;margin-bottom:12px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:10px;max-height:150px;overflow-y:auto;">
@@ -1475,7 +1488,7 @@ refreshLastImportStatus();
 
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--bdr);flex-wrap:wrap;">
         <button type="button" class="btn-sm" onclick="closeFromQuotationModal()">Cancel</button>
-        <button type="button" id="fqRestoreBtn" class="btn-sm" style="display:none;background:rgba(59,130,246,0.12);color:var(--blue);border-color:rgba(59,130,246,0.35);" onclick="restoreFromQuotDraft('mg_from_quot_prev')">🕘 Restore Previous</button>
+        <button type="button" id="fqRestoreBtn" class="btn-sm" style="display:none;background:rgba(59,130,246,0.12);color:var(--link-ink, #2563eb);border-color:rgba(59,130,246,0.35);" onclick="restoreFromQuotDraft('mg_from_quot_prev')">🕘 Restore Previous</button>
         <button type="button" class="btn-sm" onclick="clearFromQuotationForm()">↺ Clear</button>
         <button type="button" id="fqSaveBtn" class="btn-rfq-action" style="padding:8px 18px;" onclick="saveLeadFromQuotation()">💾 Save as QUOTATION SHARED Lead</button>
       </div>
@@ -1605,7 +1618,7 @@ async function loadUnlinkedSharedQuotations() {
     const data = await res.json();
     if (!data.accessible) {
       title.textContent = `Shared Folder Not Mounted (${data.folder})`;
-      body.innerHTML = '<div style="font-size:0.76rem;color:#fbbf24;">Y:\\ shared drive is not accessible from this PC — please upload the Quotation PDF directly above.</div>';
+      body.innerHTML = '<div style="font-size:0.76rem;color:var(--amber);">Y:\\ shared drive is not accessible from this PC — please upload the Quotation PDF directly above.</div>';
       return;
     }
     title.textContent = `Unlinked Shared Quotations (${data.files.length} found)`;
@@ -1620,7 +1633,7 @@ async function loadUnlinkedSharedQuotations() {
       </div>
     `).join('');
   } catch (e) {
-    body.innerHTML = `<div style="font-size:0.76rem;color:#f87171;">Error: ${e.message}</div>`;
+    body.innerHTML = `<div style="font-size:0.76rem;color:var(--negative-ink);">Error: ${e.message}</div>`;
   }
 }
 

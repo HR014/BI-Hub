@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script src="shared/clock-theme.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
@@ -69,6 +70,20 @@ body{font-family:var(--font);background:#070b12;min-height:100vh;display:flex;al
 
 @media(max-width:768px){.login-left{display:none;}.login-wrap{width:100%;max-width:420px;}.login-right{width:100%;border-left:1px solid rgba(255,255,255,.08);border-radius:20px;padding:36px 28px;}}
 </style>
+<style>
+:root {color-scheme:dark; --txt3:#a8b8ce; --blue:#8dbbff; --red:#ff9aa6;}
+body {overflow:auto;}
+.login-right .btn-login {background:linear-gradient(135deg,#1d4ed8,#4338ca);}
+#themeBtn {align-self:flex-end; padding:7px 12px; border:1px solid var(--bdr2); border-radius:8px; background:transparent; color:var(--txt); cursor:pointer;}
+[data-theme="light"] {color-scheme:light; --txt:#132039; --txt2:#374960; --txt3:#485b73; --blue:#184da0; --purple:#6d28d9; --red:#aa1830; --bdr2:#9caec6;}
+[data-theme="light"] body {background:#eef3fa;}
+[data-theme="light"] .login-wrap {box-shadow:0 15px 48px #263e621f;}
+[data-theme="light"] .login-left {background:#edf4ff;}
+[data-theme="light"] .login-right, [data-theme="light"] .stat-box {background:white;}
+[data-theme="light"] :is(.brand-name,.login-tagline,.stat-num,.login-right h2,.form-group input,.feature-item) {color:var(--txt);}
+[data-theme="light"] :is(.form-group input,#lotp,button[onclick="sendLoginOtp()"]) {background:#f8fafc !important;color:var(--txt) !important;border-color:var(--bdr2) !important;}
+[data-theme="light"] #otpSection label {color:var(--blue) !important;}
+</style>
 </head>
 <body>
 <div class="bg-orbs">
@@ -112,13 +127,15 @@ body{font-family:var(--font);background:#070b12;min-height:100vh;display:flex;al
 
   <!-- RIGHT -->
   <div class="login-right">
+    <button type="button" id="themeBtn" onclick="toggleTheme()">Theme</button>
         <div style="margin-bottom:14px;">
-      <a href="index.html" style="font-size:0.8rem;color:var(--txt2);text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:color .2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--txt2)'">
+      <a href="index.html" style="font-size:0.8rem;color:var(--txt2);text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:color .2s;" onmouseover="this.style.color='var(--blue)'" onmouseout="this.style.color='var(--txt2)'">
         ← Back to Public Home Page
       </a>
     </div>
     <h2>Welcome back 👋</h2>
     <p>Sign in to your Malgudi BI Hub</p>
+    <a id="localDemoLink" hidden href="http://127.0.0.1:4310/login.html" target="_blank" rel="noopener noreferrer" style="margin-bottom:14px;font-weight:600">Demo Mode ↗</a><script>document.getElementById('localDemoLink').hidden = !['localhost','127.0.0.1'].includes(location.hostname);</script>
     <div class="form-group">
       <label>Username or Email ID</label>
       <input type="text" id="lu" placeholder="Enter username or email (e.g. sales1@malgudicranes.com)" autocomplete="username">
@@ -151,32 +168,12 @@ async function submitLogin() {
   const rawU = document.getElementById('lu').value.trim().toLowerCase();
   const p = document.getElementById('lp').value.trim();
   try {
-    const res = await fetch('/api/hub/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: rawU, password: p })
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.success && data.username) {
-        if (data.user) {
-          MALGUDI.USERS[data.username] = data.user;
-          try { localStorage.setItem('mg_hub_users_cache', JSON.stringify(MALGUDI.USERS)); } catch {}
-        }
-        sessionStorage.setItem('mg_user', data.username);
-        window.location.href = 'index.html';
-        return;
-      }
-    }
-  } catch {}
-  const matchedKey = Object.keys(MALGUDI.USERS).find(k =>
-    k.toLowerCase() === rawU || (MALGUDI.USERS[k].email && MALGUDI.USERS[k].email.toLowerCase() === rawU)
-  );
-  if (matchedKey && MALGUDI.USERS[matchedKey].pass === p) {
-    sessionStorage.setItem('mg_user', matchedKey);
+    sessionStorage.setItem('mg_user', await signInHubStaff(rawU, p));
+    sessionStorage.removeItem('mg_customer');
     window.location.href = 'index.html';
-  } else {
+  } catch (error) {
     const e = document.getElementById('lerr');
+    e.textContent = error.message;
     e.style.display = 'block';
     document.getElementById('lp').select();
   }
