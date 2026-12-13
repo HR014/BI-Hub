@@ -101,6 +101,8 @@ const DEMO_PLANNING = {
   ]
 };
 
+app.get('/api/site-media', (req, res) => res.json({ success: true, items: [] }));
+app.get('/api/leads/import-excel/last', (req, res) => res.json({ success: true, lastImport: null }));
 app.get('/api/leads', (req, res) => res.json({ success: true, source: 'json_db', count: DEMO_LEADS.length, data: DEMO_LEADS }));
 app.get('/api/rfqs/pending', (req, res) => res.json({ success: true, count: 0, items: [] }));
 app.get('/api/rfqs/all', (req, res) => res.json({ success: true, count: 0, items: [] }));
