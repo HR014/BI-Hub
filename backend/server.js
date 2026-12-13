@@ -14,6 +14,8 @@ const express  = require('express');
 const cors     = require('cors');
 const path     = require('path');
 const fs       = require('fs');
+const http     = require('node:http');
+const { spawn } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 const XLSX     = require('xlsx');
 const leadSync = require('./leadSync');
@@ -451,6 +453,32 @@ function readErpConfig() {
 function writeErpConfig(cfg) {
   fs.writeFileSync(ERP_CONFIG_PATH, JSON.stringify(cfg, null, 2), 'utf8');
 }
+
+app.get('/api/demo/open', async (req, res) => {
+  const demoUrl = 'http://127.0.0.1:4310/login.html';
+  const isUp = () => new Promise((resolve) => {
+    const r = http.get('http://127.0.0.1:4310/api/leads', (resp) => { resp.resume(); resolve(resp.statusCode < 500); });
+    r.on('error', () => resolve(false));
+    r.setTimeout(500, () => { r.destroy(); resolve(false); });
+  });
+  if (!(await isUp())) {
+    const demoScript = path.join(__dirname, '..', 'docs', 'demo', 'run-demo.js');
+    if (fs.existsSync(demoScript)) {
+      const child = spawn(process.execPath, [demoScript], {
+        cwd: path.join(__dirname, '..'),
+        env: { ...process.env, DEMO_PORT: '4310' },
+        detached: true,
+        stdio: 'ignore'
+      });
+      child.unref();
+      for (let i = 0; i < 12; i++) {
+        await new Promise((r) => setTimeout(r, 200));
+        if (await isUp()) break;
+      }
+    }
+  }
+  res.redirect(demoUrl);
+});
 
 app.get('/api/erp/open', (req, res) => {
   const config = readErpConfig();

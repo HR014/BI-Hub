@@ -1,13 +1,13 @@
 /**
  * Isolated Fictional Demo Server for Screenshots & Interviews
- * Port: 3099 (completely disconnected from live office data & outbound email)
+ * Port: 4310 (completely disconnected from live office data & outbound email)
  * Usage: node docs/demo/run-demo.js
  */
 const path = require('path');
 const express = require(path.join(__dirname, '..', '..', 'backend', 'node_modules', 'express'));
 
 const app = express();
-const PORT = process.env.DEMO_PORT || 3099;
+const PORT = process.env.DEMO_PORT || 4310;
 const FRONTEND_DIR = path.join(__dirname, '..', '..', 'frontend');
 
 app.use(express.json());

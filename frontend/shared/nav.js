@@ -265,7 +265,7 @@ function buildNav(activePage) {
 
   const headerControls = document.querySelector('.hdr-right');
   if (isStaff && headerControls && ['localhost','127.0.0.1'].includes(location.hostname)) {
-    headerControls.insertAdjacentHTML('afterbegin','<a class="btn-sm" href="http://127.0.0.1:4310/login.html" target="_blank" rel="noopener noreferrer">Demo Mode ↗</a>');
+    headerControls.insertAdjacentHTML('afterbegin','<a class="btn-sm" href="/api/demo/open" target="_blank" rel="noopener noreferrer" style="font-size:.7rem;padding:3px 7px;opacity:.7;font-weight:500;">Demo ↗</a>');
   }
   const openActivity = new URLSearchParams(window.location.search).get('activity') === '1';
   if (isStaff && headerControls) {

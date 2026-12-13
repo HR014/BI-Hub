@@ -135,7 +135,7 @@ body {overflow:auto;}
     </div>
     <h2>Welcome back 👋</h2>
     <p>Sign in to your Malgudi BI Hub</p>
-    <a id="localDemoLink" hidden href="http://127.0.0.1:4310/login.html" target="_blank" rel="noopener noreferrer" style="margin-bottom:14px;font-weight:600">Demo Mode ↗</a><script>document.getElementById('localDemoLink').hidden = !['localhost','127.0.0.1'].includes(location.hostname);</script>
+    <a id="localDemoLink" hidden href="/api/demo/open" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-bottom:10px;font-size:0.74rem;font-weight:500;color:var(--txt3);text-decoration:none;opacity:0.75;">Demo Mode ↗</a><script>document.getElementById('localDemoLink').hidden = !['localhost','127.0.0.1'].includes(location.hostname);</script>
     <div class="form-group">
       <label>Username or Email ID</label>
       <input type="text" id="lu" placeholder="Enter username or email (e.g. sales1@malgudicranes.com)" autocomplete="username">
