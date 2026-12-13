@@ -238,6 +238,7 @@
     const scope=parts.slice(1).join(' — ')||lead['Capacity / Specs']||'—';
     $('#serviceRfqSheetTitle').textContent=`Service RFQ Sheet — #${lead.Sr} (${lead['Company Name']||''})`;
     $('#serviceRfqSheetBody').innerHTML=`
+      <style>#serviceRfqSheetBody table td{color:#0f172a !important;background:#ffffff !important;}</style>
       <div style="background:#fff;color:#0f172a;padding:18px;border-radius:10px;border:1px solid #cbd5e1;font-family:Arial,sans-serif;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid #b4232b;padding-bottom:10px;margin-bottom:12px;">
           <div style="display:flex;align-items:center;gap:10px;">

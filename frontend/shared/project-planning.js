@@ -224,7 +224,7 @@ export async function mountProjectPlanning() {
       <td><span class="badge b-prog">${esc(row.status || 'Planned')}</span></td>
       <td>${stageBadgeHtml(row)}</td>
       <td style="min-width:90px;"><div style="display:flex;align-items:center;gap:6px;"><div style="flex:1;height:6px;background:var(--s2);border-radius:99px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:${pctColor};"></div></div><span style="font-size:.72rem;font-weight:700;">${pct}%</span></div></td>
-      <td class="hub-number">${row.amount === '' ? '—' : amount.format(row.amount)}</td>
+      <td class="hub-number">${row.amount === '' || row.amount == null || !Number.isFinite(Number(row.amount)) ? '—' : amount.format(Number(row.amount))}</td>
       <td><button class="btn-sm" type="button" data-row="${esc(row.id)}">Edit</button></td></tr>`;
     }).join('')
       : '<tr><td colspan="12">No planning rows match the filters.</td></tr>';

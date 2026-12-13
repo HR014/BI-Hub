@@ -19,7 +19,11 @@ const DEMO_LEADS = [
   { id: 'D_103', Sr: 103, FY: '2026-2027', Date: '2026-12-04', 'Company Name': 'VANGUARD STEELWORKS', 'Contact Person': 'Rohan Kulkarni', Phone: '9000000103', Email: 'rohan@vanguard-demo.example', Location: 'Chennai', State: 'Tamil Nadu', 'Product Type': 'Gantry / Goliath Crane', 'Capacity / Specs': '15T | Span 20m | Outdoor', 'Lead Owner': 'SALES_2', 'Lead Source': 'Reference', 'Inquiry Status': 'PO EXPECTED', 'Quotation No': '103-VANGUARD-GANTRY-15T-4-Dec-26', 'Quotation Shared Value': 4200000, 'Expected Order Value': 4200000, 'Order Value': 0, 'Next Follow Up': '2026-12-15', 'Follow Up Notes': 'Technical approval done; PO expected this week' },
   { id: 'D_104', Sr: 104, FY: '2026-2027', Date: '2026-12-05', 'Company Name': 'ORION INFRASTRUCTURE', 'Contact Person': 'Priya Nair', Phone: '9000000104', Email: 'priya@orion-demo.example', Location: 'Hyderabad', State: 'Telangana', 'Product Type': 'Jib Crane', 'Capacity / Specs': '2T | 5m Arm | 360 deg', 'Lead Owner': 'SALES TEAM', 'Lead Source': 'Website RFQ', 'Inquiry Status': 'QUOTATION REQ.', Remarks: 'Urgent bay installation' },
   { id: 'D_105', Sr: 105, FY: '2026-2027', Date: '2026-12-06', 'Company Name': 'COBALT MANUFACTURING', 'Contact Person': 'Vikram Joshi', Phone: '9000000105', Email: 'vikram@cobalt-demo.example', Location: 'Ahmedabad', State: 'Gujarat', 'Product Type': 'KBK / LCS Crane', 'Capacity / Specs': '1T | 12m x 8m Grid', 'Lead Owner': 'SALES_1', 'Lead Source': 'Website RFQ', 'Inquiry Status': 'CONTACTED', Remarks: 'Layout drawing shared' },
-  { id: 'D_106', Sr: 106, FY: '2026-2027', Date: '2026-12-07', 'Company Name': 'SUMMIT PORTS & TERMINALS', 'Contact Person': 'Karan Verma', Phone: '9000000106', Email: 'karan@summit-demo.example', Location: 'Mumbai', State: 'Maharashtra', 'Product Type': 'Electric Chain Hoist', 'Capacity / Specs': '5T | 9m HOL | Power Trolley', 'Lead Owner': 'SALES_2', 'Lead Source': 'Direct', 'Inquiry Status': 'LOST', 'Order Loss Analysis': 'Delivery timeline mismatch', Remarks: 'Client needed 1-week ex-stock' }
+  { id: 'D_106', Sr: 106, FY: '2026-2027', Date: '2026-12-07', 'Company Name': 'SUMMIT PORTS & TERMINALS', 'Contact Person': 'Karan Verma', Phone: '9000000106', Email: 'karan@summit-demo.example', Location: 'Mumbai', State: 'Maharashtra', 'Product Type': 'Electric Chain Hoist', 'Capacity / Specs': '5T | 9m HOL | Power Trolley', 'Lead Owner': 'SALES_2', 'Lead Source': 'Direct', 'Inquiry Status': 'LOST', 'Order Loss Analysis': 'Delivery timeline mismatch', Remarks: 'Client needed 1-week ex-stock' },
+  { id: 'D_201', Sr: 201, FY: '2026-2027', Date: '2026-12-04', 'Company Name': 'NORTHSTAR AUTOMOTIVE', 'Contact Person': 'Sneha Kulkarni', Phone: '9000000201', Email: 'sneha@northstar-demo.example', Location: 'Pune', State: 'Maharashtra', 'Product Type': 'Service', 'Capacity / Specs': 'AMC — Annual Maintenance Contract for 6x EOT Cranes (5T to 20T), quarterly preventive visits & priority breakdown support', 'Lead Owner': 'SERVICES', 'Lead Source': 'Service RFQ', 'Inquiry Status': 'QUOTATION SHARED', 'Quotation No': '302-NORTHSTAR-AMC-4-Dec-26', 'Quotation Shared Value': 480000, 'Expected Order Value': 480000, 'Order Value': 0 },
+  { id: 'D_202', Sr: 202, FY: '2026-2027', Date: '2026-12-06', 'Company Name': 'MERIDIAN FORGE LTD', 'Contact Person': 'Arjun Nair', Phone: '9000000202', Email: 'arjun@meridian-demo.example', Location: 'Aurangabad', State: 'Maharashtra', 'Product Type': 'Service', 'Capacity / Specs': 'Installation — Erection, electrical wiring & load-test commissioning of 10T SGEOT Crane', 'Lead Owner': 'SERVICES', 'Lead Source': 'Service RFQ', 'Inquiry Status': 'QUOTATION REQ.', 'Quotation No': '', 'Order Value': 0 },
+  { id: 'D_203', Sr: 203, FY: '2026-2027', Date: '2026-12-08', 'Company Name': 'CRESTLINE METALS', 'Contact Person': 'Meera Iyer', Phone: '9000000203', Email: 'meera@crestline-demo.example', Location: 'Nashik', State: 'Maharashtra', 'Product Type': 'Service', 'Capacity / Specs': 'Health Checkup — Comprehensive IS 3177 safety & structural audit for 4x Bay Cranes', 'Lead Owner': 'SERVICES', 'Lead Source': 'Service RFQ', 'Inquiry Status': 'WIN', 'Quotation No': '303-CRESTLINE-HC-8-Dec-26', 'Quotation Shared Value': 95000, 'Expected Order Value': 95000, 'Order Value': 95000 },
+  { id: 'D_204', Sr: 204, FY: '2026-2027', Date: '2026-12-10', 'Company Name': 'HARBOR LOGISTICS HUB', 'Contact Person': 'Dev Patel', Phone: '9000000204', Email: 'dev@harbor-demo.example', Location: 'Surat', State: 'Gujarat', 'Product Type': 'Service', 'Capacity / Specs': 'Spares — Supply of wire rope drum, brake thruster & pendant controller for 15T DGEOT', 'Lead Owner': 'SERVICES', 'Lead Source': 'Service RFQ', 'Inquiry Status': 'QUOTATION SHARED', 'Quotation No': '304-HARBOR-SPARES-10-Dec-26', 'Quotation Shared Value': 165000, 'Expected Order Value': 165000, 'Order Value': 0 }
 ];
 
 const DEMO_SALES_DOCS = [
@@ -27,7 +31,8 @@ const DEMO_SALES_DOCS = [
   { id: 'D_PO_2', docType: 'PO', entity: 'MCE', date: '2026-11-18', docNo: 'APX-PO-26-27-0088', customer: 'APEX HEAVY ENGINEERING', product: '10T Single Girder EOT Crane', qty: 2, basicValue: 4900000, gstValue: 882000, grossValue: 5782000, poStatus: 'OPEN', quoteRef: '101-APEX HEAVY-SGEOT-10T-2-Dec-26', remarks: 'GA drawing under fabrication' },
   { id: 'D_PO_3', docType: 'PO', entity: 'MA', date: '2026-10-22', docNo: 'VG-PO-26-27-0054', customer: 'VANGUARD STEELWORKS', product: 'Annual Crane Maintenance & Spares', qty: 1, basicValue: 1250000, gstValue: 225000, grossValue: 1475000, poStatus: 'CLOSED', quoteRef: '054-VANGUARD-AMC', remarks: 'Completed & billed' },
   { id: 'D_INV_1', docType: 'INVOICE', entity: 'MCE', date: '2026-12-06', docNo: 'DEMO-INV-26-041', poRef: 'ZN-PO-26-27-0102', customer: 'ZENITH LOGISTICS LTD', product: '25T DGEOT Crane — Stage 1 Supply', qty: 1, basicValue: 4110000, gstValue: 739800, grossValue: 4849800, invoiceStatus: 'DONE', poStatus: 'CLOSED' },
-  { id: 'D_INV_2', docType: 'INVOICE', entity: 'MA', date: '2026-11-12', docNo: 'DEMO-INV-26-038', poRef: 'VG-PO-26-27-0054', customer: 'VANGUARD STEELWORKS', product: 'AMC & Spares Package', qty: 1, basicValue: 1250000, gstValue: 225000, grossValue: 1475000, invoiceStatus: 'DONE', poStatus: 'CLOSED' }
+  { id: 'D_INV_2', docType: 'INVOICE', entity: 'MA', date: '2026-11-12', docNo: 'DEMO-INV-26-038', poRef: 'VG-PO-26-27-0054', customer: 'VANGUARD STEELWORKS', product: 'AMC & Spares Package', qty: 1, basicValue: 1250000, gstValue: 225000, grossValue: 1475000, invoiceStatus: 'DONE', poStatus: 'CLOSED' },
+  { id: 'D_INV_3', docType: 'INVOICE', entity: 'MCE', date: '2026-12-09', docNo: 'DEMO-EXP-26-009', poRef: 'GLF-PO-26-019', customer: 'GULF PORTS DEMO W.L.L.', product: 'Support Structure Design & Inspection', qty: 1, currency: 'USD', exchangeRate: 84.5, sourceBasicValue: 1200, sourceGrossValue: 1200, basicValue: 101400, gstValue: 0, grossValue: 101400, invoiceStatus: 'PENDING', remarks: 'INTERNATIONAL Invoice' }
 ];
 
 const DEMO_PROJECTS = [
@@ -79,11 +84,30 @@ const DEMO_PROJECTS = [
   }
 ];
 
+const DEMO_PLANNING = {
+  fields: {
+    serial: 'SR.NO.', contractor: 'CONTRACTOR NAME', customer: 'CUSTOMER NAME', description: 'DESCRIPTION',
+    quantity: 'QTY', dispatchDate: 'DISPATCH DATE', plannedCompletion: 'PLANNED COMPLETION DATE',
+    status: 'PRODUCTION STATUS', progress: 'PROGRESS %', amount: 'AMOUNT',
+    momStatus: 'MOM / KICKOFF', drawing: 'DRAWING STATUS', material: 'MATERIAL STATUS',
+    fabrication: 'FABRICATION STATUS', qc: 'QC / INSPECTION STATUS', readiness: 'DISPATCH READINESS',
+    installation: 'INSTALLATION STATUS', commissioning: 'COMMISSIONING / HANDOVER'
+  },
+  dates: ['dispatchDate', 'plannedCompletion'],
+  rows: [
+    { id: 'PL-1', sheet: 'DEC 2026', customer: 'ZENITH LOGISTICS LTD', contractor: 'Heavy Crane Team', description: '25T DGEOT Crane (22m Span)', projectId: 'P-001', quantity: 1, dispatchDate: '2027-01-20', plannedCompletion: '2027-01-15', status: 'In Progress', progress: '65', amount: 6850000, momStatus: 'Done', drawing: 'Done', material: 'Done', fabrication: 'In Progress', qc: 'Pending', readiness: 'Pending', installation: 'Pending', commissioning: 'Pending' },
+    { id: 'PL-2', sheet: 'DEC 2026', customer: 'APEX HEAVY ENGINEERING', contractor: 'EOT Assembly Team', description: '2x 10T SGEOT Cranes', projectId: 'P-002', quantity: 2, dispatchDate: '2026-12-18', plannedCompletion: '2026-12-15', status: 'Design Approved', progress: '45', amount: 4900000, momStatus: 'Done', drawing: 'Done', material: 'In Progress', fabrication: 'Pending', qc: 'Pending', readiness: 'Pending', installation: 'Pending', commissioning: 'Pending' },
+    { id: 'PL-3', sheet: 'NOV 2026', customer: 'VANGUARD STEELWORKS', contractor: 'Service & Commissioning', description: '15T Gantry Overhaul & Commissioning', projectId: '', quantity: 1, dispatchDate: '2026-11-30', plannedCompletion: '2026-11-28', status: 'Commissioned', progress: '100', amount: 1250000, momStatus: 'Done', drawing: 'Done', material: 'Done', fabrication: 'Done', qc: 'Done', readiness: 'Done', installation: 'Done', commissioning: 'Done', actualDispatch: '2026-11-29' }
+  ]
+};
+
 app.get('/api/leads', (req, res) => res.json({ success: true, source: 'json_db', count: DEMO_LEADS.length, data: DEMO_LEADS }));
 app.get('/api/rfqs/pending', (req, res) => res.json({ success: true, count: 0, items: [] }));
 app.get('/api/rfqs/all', (req, res) => res.json({ success: true, count: 0, items: [] }));
 app.get('/api/sales/docs', (req, res) => res.json({ success: true, count: DEMO_SALES_DOCS.length, items: DEMO_SALES_DOCS }));
 app.get('/api/projects', (req, res) => res.json({ success: true, count: DEMO_PROJECTS.length, items: DEMO_PROJECTS }));
+app.get('/api/project-planning', (req, res) => res.json(DEMO_PLANNING));
+app.get('/api/project-workflow', (req, res) => res.json({ projects: [] }));
 app.get('/api/hub/users', (req, res) => res.json({
   success: true,
   users: {
