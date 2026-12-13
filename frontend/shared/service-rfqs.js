@@ -16,7 +16,7 @@
   #serviceRFQs td:nth-child(4){white-space:pre-wrap;min-width:190px;max-width:390px;overflow-wrap:anywhere}
   </style>
   <div class="tbl-top"><h2>Service RFQs &amp; quotations</h2>
-    <input type="search" aria-label="Search service enquiries" placeholder="Customer, RFQ or scope">
+    <input type="search" name="service_rfq_search" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" aria-label="Search service enquiries" placeholder="Customer, RFQ or scope">
     <button class="btn-sm" id="serviceRefresh">Refresh</button>
     <button class="btn-sm" id="serviceAdd">+ New service RFQ</button>
     <button class="btn-sm primary" id="serviceUpload">Upload RFQ</button>

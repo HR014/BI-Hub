@@ -4745,7 +4745,7 @@ window.openHubAdminUsersModal = async function (e) {
       const cur = (sessionStorage.getItem('mg_user') || localStorage.getItem('mg_user') || '').trim().toLowerCase();
       if (cur) knownUsers.add(cur);
     } catch {}
-    const inputs = document.querySelectorAll('input[type="search"], input[id*="Search"], input[id*="search"], input[placeholder*="Search" i]');
+    const inputs = document.querySelectorAll('input[type="search"], input[data-search], input[data-value], input[id*="Search"], input[id*="search"], input[placeholder*="Search" i]');
     let cleared = false;
     inputs.forEach((el) => {
       if (!el.getAttribute('autocomplete')) el.setAttribute('autocomplete', 'off');

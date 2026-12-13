@@ -100,7 +100,7 @@ export async function mountProjectPlanning() {
     </div>
 
     <div class="project-workflow-tabs">
-      <label>Search<input type="search" data-search autocomplete="off" name="planning_search_q" placeholder="Customer, contractor, equipment"></label>
+      <label>Search<input type="search" data-search autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" name="planning_search_q" placeholder="Customer, contractor, equipment"></label>
       <label>Planning tab<select data-sheet><option value="">All tabs</option></select></label>
       <label>Production status<select data-status><option value="">All statuses</option></select></label>
       <label>Dispatch from<input type="date" data-from></label>
@@ -110,7 +110,7 @@ export async function mountProjectPlanning() {
     <div class="project-workflow-tabs">
       <label><input type="checkbox" data-all> Select visible rows</label>
       <label>Update field<select data-field></select></label>
-      <label>New value<input data-value autocomplete="off" name="planning_bulk_val" placeholder="Enter value to apply"></label>
+      <label>New value<input data-value autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" name="planning_bulk_val" placeholder="Enter value to apply"></label>
       <button class="btn-sm" data-bulk="update" disabled>Update selected</button>
       <button class="btn-sm" data-bulk="delete" disabled>Delete selected</button>
     </div>
