@@ -31,6 +31,11 @@
   <button class="btn-rst" id="serviceReset">↺ Reset</button>
 </div>
 <main class="main">
+<nav class="project-module-tabs" aria-label="Service views" style="margin-bottom:14px;">
+  <a href="services.html?view=all" data-svc-view="all" class="active">All (Dashboard + RFQs)</a>
+  <a href="services.html?view=dashboard" data-svc-view="dashboard">📊 Service Dashboard</a>
+  <a href="services.html?view=rfqs" data-svc-view="rfqs">📋 Service RFQs (One-Shot)</a>
+</nav>
 <section id="serviceDashboard" aria-label="Service Dashboard" style="margin-bottom:18px;">
   <div class="kpi-grid">
     <div class="kpi-card" style="--kc:#3b82f6"><div class="kpi-ico">⚙️</div><div class="kpi-meta"><div class="kpi-lbl">Service Enquiries</div><div class="kpi-sub">Filtered RFQs</div></div><div class="kpi-val" id="skTotal">0</div></div>
@@ -51,6 +56,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 buildNav('services');
+(function(){
+  const v = new URLSearchParams(location.search).get('view') || 'all';
+  document.querySelectorAll('[data-svc-view]').forEach(a => a.classList.toggle('active', a.dataset.svcView === v));
+  const dash = document.getElementById('serviceDashboard');
+  const rfqs = document.getElementById('serviceRFQs');
+  if (v === 'dashboard') { if (rfqs) rfqs.hidden = true; }
+  else if (v === 'rfqs') { if (dash) dash.hidden = true; }
+})();
 startCountdown(30, c => setV('cdown',c), ()=>{});
 </script>
 <script src="shared/service-rfqs.js"></script>

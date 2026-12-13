@@ -17,6 +17,7 @@
   </style>
   <div class="tbl-top"><h2>Service RFQs &amp; quotations</h2>
     <input type="search" name="service_rfq_search" autocomplete="new-password" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" aria-label="Search service enquiries" placeholder="Customer, RFQ or scope">
+    <button class="btn-sm" id="serviceViewToggle" type="button" title="Switch between Table and One-Shot Card view">🗂️ One-Shot Cards</button>
     <button class="btn-sm" id="serviceRefresh">Refresh</button>
     <button class="btn-sm" id="serviceAdd">+ New service RFQ</button>
     <button class="btn-sm primary" id="serviceUpload">Upload RFQ</button>
@@ -40,7 +41,8 @@
     <button class="btn-sm" type="button" id="serviceCancel">Cancel</button>
   </form>
   <div class="message" role="status"></div>
-  <div class="tbl-wrap"><table><thead><tr><th>RFQ</th><th>Date</th><th>Customer</th><th>Service requirement</th><th>Owner</th><th>Status</th><th>Quotation</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  <div id="serviceCards" hidden style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;padding:14px;"></div>
+  <div class="tbl-wrap" id="serviceTblWrap"><table><thead><tr><th>RFQ</th><th>Date</th><th>Customer</th><th>Service requirement</th><th>Owner</th><th>Status</th><th>Quotation</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
   <dialog id="serviceRfqSheetDlg" class="hub-activity" aria-labelledby="serviceRfqSheetTitle" style="max-width:720px;width:92vw;">
     <div class="project-workflow-heading" style="margin-bottom:10px;">
       <h3 id="serviceRfqSheetTitle" style="margin:0;">Service RFQ Sheet</h3>
@@ -56,6 +58,15 @@
   const field=name=>form.elements.namedItem(name);
   const message=text=>$('.message').textContent=text;
   let records=[], attachment, saved, version=0;
+  let oneShotMode = new URLSearchParams(location.search).get('view') === 'rfqs';
+  const syncViewMode=()=>{
+    const cards=$('#serviceCards'), tbl=$('#serviceTblWrap'), btn=$('#serviceViewToggle');
+    if(!cards||!tbl||!btn) return;
+    cards.hidden=!oneShotMode;
+    cards.style.display=oneShotMode?'grid':'none';
+    tbl.hidden=oneShotMode;
+    btn.textContent=oneShotMode?'📋 Table View':'🗂️ One-Shot Cards';
+  };
   async function request(url,body){
     const res=await fetch('/api/'+url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
     const json=await res.json();
@@ -172,6 +183,48 @@
       link('Prepare quotation','/api/erp/open?serviceLead='+encodeURIComponent(lead.id||lead.Sr)+'&quotationCategory=SERVICE');
     }
     updateServiceDashboard(filtered);
+    const cards=$('#serviceCards');
+    if(cards){
+      cards.replaceChildren();
+      if(!filtered.length){
+        const empty=document.createElement('div');empty.style.cssText='grid-column:1/-1;padding:16px;color:var(--txt3);';
+        empty.textContent=records.length?'No matching service enquiries.':'No service enquiries yet. Upload an RFQ or enter one manually.';
+        cards.append(empty);
+      } else {
+        for(const lead of filtered){
+          const parts=String(lead['Capacity / Specs']||'').split(' — ');
+          const svcType=parts[0]||'Service', scope=parts.slice(1).join(' — ')||lead['Capacity / Specs']||'—';
+          const card=document.createElement('div');
+          card.style.cssText='border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--s2);display:flex;flex-direction:column;gap:8px;';
+          card.innerHTML=`
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span style="font-family:var(--mono);font-size:11.5px;color:var(--txt3);font-weight:700;">SVC-RFQ #${escHtml(lead.Sr)} · ${escHtml(lead.Date?.split('-').reverse().join('-')||'')}</span>
+              <span class="badge b-prog">${escHtml(lead['Inquiry Status']||'OPEN')}</span>
+            </div>
+            <div style="font-weight:800;font-size:14px;">${escHtml(lead['Company Name']||'—')}</div>
+            <div style="font-size:12px;color:var(--txt3);">
+              <strong style="color:var(--txt);">${escHtml(svcType)}</strong> · Owner: ${escHtml(lead['Lead Owner']||'—')}
+              ${lead['Location']||lead['State']?` · ${escHtml([lead['Location'],lead['State']].filter(Boolean).join(', '))}`:''}
+            </div>
+            <div style="font-size:12px;white-space:pre-wrap;line-height:1.45;padding:8px;border-radius:6px;background:var(--s1);border:1px solid var(--border);">${escHtml(scope)}</div>
+            <div style="font-size:11.5px;color:var(--txt3);">Contact: ${escHtml([lead['Contact Person'],lead['Phone'],lead['Email']].filter(Boolean).join(' · ')||'—')} | Quote: <strong>${escHtml(lead['Quotation No']||'Pending')}</strong></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px;"></div>`;
+          const act=card.lastElementChild;
+          const b1=document.createElement('button');b1.type='button';b1.className='btn-sm';b1.textContent='📋 RFQ Sheet';b1.onclick=()=>openServiceRfqSheet(lead);
+          act.append(b1);
+          if(lead['Attachment File Name']){
+            const f=document.createElement('a');f.className='btn-sm';f.textContent='File';f.target='_blank';f.rel='noopener';
+            f.href='/api/leads/'+encodeURIComponent(lead.id||lead.Sr)+'/attachment?year='+encodeURIComponent(lead.FY);
+            act.append(f);
+          }
+          const q=document.createElement('a');q.className='btn-sm primary';q.textContent='Prepare quotation';q.target='_blank';q.rel='noopener';
+          q.href='/api/erp/open?serviceLead='+encodeURIComponent(lead.id||lead.Sr)+'&quotationCategory=SERVICE';
+          act.append(q);
+          cards.append(card);
+        }
+      }
+    }
+    syncViewMode();
     if(!body.rows.length){
       const cell=body.insertRow().insertCell();cell.colSpan=8;cell.textContent=records.length?'No matching service enquiries.':'No service enquiries yet. Upload an RFQ or enter one manually.';
     }
@@ -255,6 +308,7 @@
   $('#serviceAdd').onclick=()=>{open();field('Company Name').focus()};
   $('#serviceUpload').onclick=()=>{open();file.click()};
   $('#serviceCancel').onclick=()=>{version++;form.hidden=true;message('')};
+  $('#serviceViewToggle').onclick=()=>{oneShotMode=!oneShotMode;syncViewMode()};
   $('#serviceRefresh').onclick=refresh;
   $('[type=search]').oninput=render;
   file.onchange=async()=>{
