@@ -915,12 +915,26 @@ app.post('/api/admin/quotation-folders/parse-file', async (req, res) => {
     } catch {}
     const base = fileName.replace(/\.pdf$/i, '').trim();
     const parts = base.split('-');
+    const toNum = (s) => {
+      const n = Number(String(s || '').replace(/[^\d.]/g, ''));
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    };
     const grandMatch = text.match(/GRAND\s+TOTAL\s*(?:\([^)]*\))?[:\s₹Rs.]*([\d,]+(?:\.\d{1,2})?)/i) ||
       text.match(/TOTAL\s*\(Incl\.?\s*GST\)[:\s₹Rs.]*([\d,]+(?:\.\d{1,2})?)/i);
-    const basicMatch = text.match(/(?:COMBINED\s+PROJECT\s+COST|Basic\s+(?:Ex-Works|Project\s+Cost)|Sub\s*-?\s*Total)[^\d\n]{0,30}(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
-    const toNum = (s) => { const n = Number(String(s || '').replace(/[^\d.]/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
-    const grandTotal = toNum(grandMatch?.[1]) || (toNum(basicMatch?.[1]) ? Math.round(toNum(basicMatch?.[1]) * 1.18) : 0);
-    const basicTotal = toNum(basicMatch?.[1]) || (grandTotal ? Math.round((grandTotal / 1.18) * 100) / 100 : 0);
+    const basicExplicitMatch = text.match(/(?:COMBINED\s+PROJECT\s+COST|Basic\s+(?:Ex-Works|Project\s+Cost)|Total\s+Basic\s+(?:Cost|Price|Amount)|Sub\s*-?\s*Total)[^\d\r\n]{0,35}(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+    // Manual Word-to-PDF quotations often have one "PROJECT COST <amt>" row per crane/area without a combined total
+    let projectCostSum = 0;
+    const projectCostMatches = [...text.matchAll(/(?<!COMBINED\s)(?<!BASIC\s)PROJECT\s+COST[^\d\r\n]{0,30}(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/gi)];
+    for (const m of projectCostMatches) {
+      const val = toNum(m[1]);
+      if (val >= 1000) projectCostSum += val;
+    }
+    const fallbackTotalMatch = text.match(/(?:TOTAL\s+(?:PRICE|AMOUNT|VALUE)|NET\s+PAYABLE)[^\d\r\n]{0,30}(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+    const explicitBasic = toNum(basicExplicitMatch?.[1]);
+    const extractedBasic = explicitBasic || (projectCostSum > 0 ? Math.round(projectCostSum * 100) / 100 : 0) || toNum(fallbackTotalMatch?.[1]);
+    const grandTotal = toNum(grandMatch?.[1]) || (extractedBasic ? Math.round(extractedBasic * 1.18) : 0);
+    const basicTotal = extractedBasic || (grandTotal ? Math.round((grandTotal / 1.18) * 100) / 100 : 0);
+    const isSoftwareGenerated = /COMBINED\s+PROJECT\s+COST|TOTAL\s*\(Incl\.?\s*GST\)|Generated\s+via\s+Malgudi/i.test(text);
     const dMatch = base.match(/(\d{1,2})[-/]([A-Za-z]{3})[-/](\d{2,4})/);
     const months = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
     const quoteDate = dMatch && months[dMatch[2].toLowerCase()]
@@ -933,7 +947,8 @@ app.post('/api/admin/quotation-folders/parse-file', async (req, res) => {
       productCode: (parts[2] || '').trim(),
       quoteDate,
       basicTotal,
-      grandTotal
+      grandTotal,
+      isSoftwareGenerated
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
