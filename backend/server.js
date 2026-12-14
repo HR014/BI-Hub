@@ -990,6 +990,13 @@ async function parseQuotationPdfBuffer(buf, fileName) {
       }
     }
   }
+  // Safety check: if extracted line items don't add up to the printed basicTotal, don't under-report the total
+  if (parsedItems.length > 0 && basicTotal > 0) {
+    const itemsSum = parsedItems.reduce((s, it) => s + (Number(it.quantity) || 1) * (Number(it.unitPrice) || 0), 0);
+    if (Math.abs(itemsSum - basicTotal) > 100) {
+      parsedItems.length = 0;
+    }
+  }
 
   // Parse Technical Sheet rows (supports BOTH Word "Technical Sheet" AND ERP "ANNEXURE - 1.x : TECHNICAL SPECIFICATIONS")
   const parsedSpecs = [];
