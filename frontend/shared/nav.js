@@ -4550,6 +4550,26 @@ window.openHubAdminUsersModal = async function (e) {
               <tbody id="huTbody"></tbody>
             </table>
           </div>
+          <div style="margin-top:16px;padding:12px;border-radius:10px;background:var(--s2,rgba(148,163,184,.08));border:1px solid var(--bdr,rgba(148,163,184,.25));display:grid;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:.82rem;">📁 Offline Quotation Folders &amp; Location Links (Sales &amp; Service)</strong>
+              <span id="huQuotFolderStatus" style="font-size:.74rem;color:#10b981;font-weight:600;"></span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr;gap:8px;font-size:.77rem;">
+              <label style="display:grid;gap:4px;">
+                <span style="font-weight:600;opacity:.85;">Sales Quotations Folder Path / Link <span id="huSalesQuotCount" style="font-weight:400;opacity:.7;"></span></span>
+                <input id="huSalesQuotDir" placeholder="e.g. C:\\...\\quotations" style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:var(--s1,#0f172a);color:var(--txt,#fff);font-size:.77rem;">
+              </label>
+              <label style="display:grid;gap:4px;">
+                <span style="font-weight:600;opacity:.85;">Service Quotations Folder Path / Link <span id="huServiceQuotCount" style="font-weight:400;opacity:.7;"></span></span>
+                <input id="huServiceQuotDir" placeholder="e.g. C:\\...\\service_quotations" style="padding:7px 9px;border-radius:7px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:var(--s1,#0f172a);color:var(--txt,#fff);font-size:.77rem;">
+              </label>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" id="huSaveQuotFoldersBtn" onclick="saveHubQuotationFolders()" style="padding:7px 14px;border:none;border-radius:7px;background:#3b82f6;color:#fff;font-weight:700;cursor:pointer;font-size:.76rem;">💾 Save Folder Locations</button>
+              <button type="button" id="huSyncQuotFoldersBtn" onclick="syncHubQuotationFolders()" style="padding:7px 14px;border:1px solid var(--bdr,rgba(148,163,184,.35));border-radius:7px;background:var(--s1,#0f172a);color:var(--txt,#fff);font-weight:700;cursor:pointer;font-size:.76rem;">🔄 Sync Offline Quotations</button>
+            </div>
+          </div>
         </div>
       </div>`;
     document.body.appendChild(modal);
@@ -4662,6 +4682,33 @@ window.openHubAdminUsersModal = async function (e) {
       localStorage.setItem('mg_hub_users_cache', JSON.stringify(data.users));
     }
   } catch {}
+  
+  fetch('/api/admin/quotation-folders').then(r=>r.json()).then(fData=>{
+    if(fData&&fData.success){
+      document.getElementById('huSalesQuotDir').value=fData.salesQuotationDir||'';
+      document.getElementById('huServiceQuotDir').value=fData.serviceQuotationDir||'';
+      document.getElementById('huSalesQuotCount').textContent=' ('+(fData.salesCount||0)+' PDFs)';
+      document.getElementById('huServiceQuotCount').textContent=' ('+(fData.serviceCount||0)+' PDFs)';
+    }
+  }).catch(()=>{});
+  window.saveHubQuotationFolders=async function(){
+    const st=document.getElementById('huQuotFolderStatus'); st.textContent='Saving...';
+    try{
+      const res=await fetch('/api/admin/quotation-folders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({salesQuotationDir:document.getElementById('huSalesQuotDir').value.trim(),serviceQuotationDir:document.getElementById('huServiceQuotDir').value.trim()})});
+      const d=await res.json(); if(!res.ok||!d.success) throw new Error(d.error||'Failed');
+      document.getElementById('huSalesQuotCount').textContent=' ('+(d.salesCount||0)+' PDFs)';
+      document.getElementById('huServiceQuotCount').textContent=' ('+(d.serviceCount||0)+' PDFs)';
+      st.textContent='✅ Folder locations saved';
+    }catch(e){st.textContent='❌ '+e.message;}
+  };
+  window.syncHubQuotationFolders=async function(){
+    const st=document.getElementById('huQuotFolderStatus'); st.textContent='⏳ Syncing offline PDFs...';
+    try{
+      const res=await fetch('/api/admin/quotation-folders/sync',{method:'POST'});
+      const d=await res.json(); if(!res.ok||!d.success) throw new Error(d.error||'Sync failed');
+      st.textContent='✅ Scanned '+d.scanned+' PDFs, linked '+d.linked+' lead(s)';
+    }catch(e){st.textContent='❌ '+e.message;}
+  };
   renderHubUsersTable();
   modal.style.display = 'flex';
 };

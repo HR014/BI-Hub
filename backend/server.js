@@ -823,6 +823,105 @@ app.get('/api/projects/:id/attachment', (req, res) => {
 });
 
 // ── API: HUB STAFF USERS & ADMIN MANAGEMENT ──────────────
+const QUOT_FOLDERS_CFG = path.join(__dirname, 'data', 'quotation_folders_config.json');
+function readQuotationFoldersConfig() {
+  const defaults = {
+    salesQuotationDir: path.join(__dirname, 'data', 'quotations'),
+    serviceQuotationDir: path.join(__dirname, 'data', 'service_quotations')
+  };
+  try {
+    if (fs.existsSync(QUOT_FOLDERS_CFG)) {
+      const saved = JSON.parse(fs.readFileSync(QUOT_FOLDERS_CFG, 'utf8'));
+      return {
+        salesQuotationDir: String(saved.salesQuotationDir || defaults.salesQuotationDir).trim(),
+        serviceQuotationDir: String(saved.serviceQuotationDir || defaults.serviceQuotationDir).trim()
+      };
+    }
+  } catch {}
+  return defaults;
+}
+
+function countPdfFiles(dirPath) {
+  try {
+    if (!dirPath || !fs.existsSync(dirPath)) return 0;
+    return fs.readdirSync(dirPath).filter(f => /\.pdf$/i.test(f)).length;
+  } catch { return 0; }
+}
+
+app.get('/api/admin/quotation-folders', (req, res) => {
+  const cfg = readQuotationFoldersConfig();
+  res.json({
+    success: true,
+    ...cfg,
+    salesCount: countPdfFiles(cfg.salesQuotationDir),
+    serviceCount: countPdfFiles(cfg.serviceQuotationDir)
+  });
+});
+
+app.post('/api/admin/quotation-folders', (req, res) => {
+  try {
+    const { salesQuotationDir, serviceQuotationDir } = req.body || {};
+    const cfg = readQuotationFoldersConfig();
+    if (typeof salesQuotationDir === 'string' && salesQuotationDir.trim()) {
+      cfg.salesQuotationDir = salesQuotationDir.trim();
+      fs.mkdirSync(cfg.salesQuotationDir, { recursive: true });
+    }
+    if (typeof serviceQuotationDir === 'string' && serviceQuotationDir.trim()) {
+      cfg.serviceQuotationDir = serviceQuotationDir.trim();
+      fs.mkdirSync(cfg.serviceQuotationDir, { recursive: true });
+    }
+    fs.mkdirSync(path.dirname(QUOT_FOLDERS_CFG), { recursive: true });
+    fs.writeFileSync(QUOT_FOLDERS_CFG, JSON.stringify(cfg, null, 2), 'utf8');
+    res.json({
+      success: true,
+      ...cfg,
+      salesCount: countPdfFiles(cfg.salesQuotationDir),
+      serviceCount: countPdfFiles(cfg.serviceQuotationDir)
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/admin/quotation-folders/sync', async (req, res) => {
+  try {
+    const cfg = readQuotationFoldersConfig();
+    const allLeads = leadDb.getLeads('all');
+    let scanned = 0;
+    let linked = 0;
+    const scanDir = async (dirPath, isService) => {
+      if (!dirPath || !fs.existsSync(dirPath)) return;
+      const files = fs.readdirSync(dirPath).filter(f => /\.pdf$/i.test(f));
+      for (const fileName of files) {
+        scanned++;
+        const base = fileName.replace(/\.pdf$/i, '').trim();
+        const parts = base.split('-');
+        const seq = parts[0] || '';
+        const cust = (parts[1] || '').trim().toUpperCase();
+        const match = allLeads.find(l => {
+          const isSvcLead = /^services?$/i.test(String(l['Product Type'] || ''));
+          if (isService !== isSvcLead) return false;
+          const qNo = String(l['Quotation No'] || '').trim().toUpperCase();
+          if (qNo && (qNo === base.toUpperCase() || qNo.startsWith(seq + '-'))) return true;
+          return cust && String(l['Company Name'] || '').trim().toUpperCase().includes(cust) && /QUOTATION/i.test(String(l['Inquiry Status'] || ''));
+        });
+        if (match) {
+          const fullPath = path.join(dirPath, fileName);
+          const buf = fs.readFileSync(fullPath);
+          const dataUrl = 'data:application/pdf;base64,' + buf.toString('base64');
+          await leadDb.attachQuotationToLead(match.id || match.Sr, { fileName, dataUrl, year: match.FY });
+          linked++;
+        }
+      }
+    };
+    await scanDir(cfg.salesQuotationDir, false);
+    await scanDir(cfg.serviceQuotationDir, true);
+    res.json({ success: true, scanned, linked, ...cfg });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/hub/users', (req, res) => {
   res.json({ success: true, users: publicHubUsers() });
 });
