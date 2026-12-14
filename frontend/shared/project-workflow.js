@@ -51,7 +51,7 @@ export async function mountProjectWorkflow(page) {
 
   const project = () => projects.find(item => item.id === projectId);
   const currentItem = () => project()?.equipment.find(item => item.id === selectedEquipment);
-  const templateType = type => ['DGEOT', 'SGEOT'].includes(type) ? 'EOT Crane' : type;
+  const templateType = type => ['DGEOT', 'SGEOT'].includes(type) ? 'EOT Crane' : (/\bkbk\b|\blcs\b/i.test(String(type || '')) ? 'LCS' : type);
   const specRows = item => [
     {key: 'site', group: 'Handover', label: 'Shipping address / site'},
     {key: 'scope', group: 'Handover', label: 'Scope of supply and exclusions'},

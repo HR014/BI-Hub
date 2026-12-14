@@ -57,7 +57,7 @@ Welcome to the **Malgudi BI Hub** and **Malgudi ERP Core Platform**. This guide 
    - Select multiple SR numbers for the same customer to combine them into one quotation.
 
 ### Step 2: Technical Specifications & Product Sheets
-- Choose product type (**SGEOT**, **DGEOT**, **Jib Crane**, **KBK / LCS**, **Wire Rope Hoist**, **Chain Hoist**, **Gantry**, **Goods Lift**, or **Other / Custom**).
+- Choose product type (**SGEOT**, **DGEOT**, **Jib Crane**, **LCS Crane**, **Wire Rope Hoist**, **Chain Hoist**, **Gantry**, **Goods Lift**, or **Other / Custom**).
 - **Multiple Hoists / Multiple Areas**: Add additional hoist sheets or bay areas without overwriting existing technical sheets.
 
 ### Step 3: Commercial Pricing, Working Engine & Discounts

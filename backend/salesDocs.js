@@ -113,7 +113,7 @@ async function parseSalesDocFile(buf, fileName = '', docTypeHint = '', pricing =
   else if (/goliath/i.test(text)) product = 'Goliath';
   else if (/gantry/i.test(text)) product = 'Portable Gantry Crane';
   else if (/jib\s*crane/i.test(text)) product = 'Jib Crane';
-  else if (/kbk|\blcs\b|light\s*crane/i.test(text)) product = 'KBK / LCS';
+  else if (/kbk|\blcs\b|light\s*crane/i.test(text)) product = 'LCS';
   else if (/monorail/i.test(text)) product = 'Monorail System';
   else if (/hoist/i.test(text)) product = 'Electric Hoist';
 

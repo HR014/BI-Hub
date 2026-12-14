@@ -31,7 +31,7 @@
 ### Read the Lead Tracker
 
 - Set the financial year and dates first. Narrow the results by owner, product, source, state or status. Reset extra filters before reconciling another view.
-- Select **EOT Crane** for single-girder, double-girder and unspecified EOT records. Open the individual RFQ to check its subtype. Keep **KBK / LCS** separate from Goods Lift.
+- Select **EOT Crane** for single-girder, double-girder and unspecified EOT records. Open the individual RFQ to check its subtype. Keep **LCS** separate from Goods Lift.
 - The two KPI rows scroll together on a small screen. **This month** metrics use a monthly period. Use the quotations cards for follow-up. **Privacy Mode** blurs amount cards only. It does not anonymize records or exports.
 - Each status bar shows a count and a share of the filtered leads. For example, 5 of 20 leads means 25%. Bar lengths compare counts with the largest stage. **Other / unset** flags unrecognized or missing values. Review those records in the register.
 - The status options come from `frontend/shared/lead-stages.js`. Product grouping comes from `frontend/shared/product-categories.js`. Keep subtype selection in entry forms and use grouped values for reporting.
@@ -215,7 +215,7 @@ NEW: shared/nav.js?v=20261130i  → browser downloads fresh copy
 |---------------|-------------|
 | **Authentication** | Staff login, role check, server session and tab username |
 | **Left Sidebar** | Builds and renders the navigation menu |
-| **All RFQ Forms** | HTML templates + data collection for EOT, Jib, Hoist, Monorail, KBK |
+| **All RFQ Forms** | HTML templates + data collection for EOT, Jib, Hoist, Monorail, LCS |
 | **RFQ PDF** | Calls the backend PDF endpoint |
 | **State Autocomplete** | 40 Indian states with fuzzy matching |
 | **WhatsApp Integration** | Builds pre-filled WA message links |
@@ -431,7 +431,7 @@ Step 8: Sales team sees popup in Lead Tracker
   <button onclick="switchRfqEquipType('jib')">Jib Crane</button>
   <button onclick="switchRfqEquipType('hoist')">Hoist</button>
   <button onclick="switchRfqEquipType('monorail')">Monorail</button>
-  <button onclick="switchRfqEquipType('kbk')">KBK/LCS</button>
+  <button onclick="switchRfqEquipType('kbk')">LCS</button>
 </div>
 
 <!-- Panel for each type (only one shown at a time) -->

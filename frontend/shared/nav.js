@@ -1246,9 +1246,9 @@ const RFQ_PRODUCT_GALLERY = {
     { src: 'shared/rfq_monorail_1.jpg', title: 'Curved Monorail Overhead Track System with Electric Hoist' }
   ],
   kbk: [
-    { src: 'shared/rfq_kbk_1.png', title: 'KBK / LCS Modular Workstation Overhead System' },
-    { src: 'shared/rfq_kbk_2.jpg', title: 'KBK / LCS Enclosed Track & Chain Hoist' },
-    { src: 'shared/kbk_crane.jpg', title: 'KBK / LCS Multi-Bridge Shopfloor Installation' }
+    { src: 'shared/rfq_kbk_1.png', title: 'LCS Modular Workstation Overhead System' },
+    { src: 'shared/rfq_kbk_2.jpg', title: 'LCS Enclosed Track & Chain Hoist' },
+    { src: 'shared/kbk_crane.jpg', title: 'LCS Multi-Bridge Shopfloor Installation' }
   ]
 };
 const _rfqSliderState = {};
@@ -1408,7 +1408,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
           🚋 Monorail System
         </button>
         <button type="button" onclick="switchRfqEquipType('${prefix}','kbk')" id="${prefix}_tab_kbk" class="auth-tab-btn ${defaultType==='kbk'?'active':''}" style="border:1px solid var(--bdr2);border-radius:8px;padding:10px 8px;font-size:0.8rem;">
-          📐 KBK / LCS
+          📐 LCS
         </button>
         <button type="button" onclick="switchRfqEquipType('${prefix}','other')" id="${prefix}_tab_other" class="auth-tab-btn ${defaultType==='other'?'active':''}" style="border:1px solid var(--bdr2);border-radius:8px;padding:10px 8px;font-size:0.8rem;">
           ⚙️ Other / Spares
@@ -1780,20 +1780,19 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
       </div>
     </div>
 
-    <!-- PANEL E: KBK / LCS LIGHT CRANE SYSTEM -->
+    <!-- PANEL E: LCS LIGHT CRANE SYSTEM -->
     <div id="${prefix}_panel_kbk" style="display:${defaultType==='kbk'?'block':'none'};background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:14px;">
       <div style="font-size:0.75rem;font-weight:800;color:#22d3ee;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">
-        📐 KBK / LCS Light Crane System Technical Specifications
+        📐 LCS Light Crane System Technical Specifications
       </div>
       <div class="rfq-form-grid" style="margin-top:0;gap:10px;">
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>1. Type Of Crane</label>
           <select id="${prefix}_kbk_subtype" class="auth-select">
-            <option value="KBK / LCS">KBK / LCS</option>
-            <option value="KBK">KBK</option>
-            <option value="KBK Single Girder">KBK Single Girder</option>
-            <option value="KBK Double Girder">KBK Double Girder</option>
-            <option value="KBK Monorail">KBK Monorail</option>
+            <option value="LCS">LCS</option>
+            <option value="LCS Single Girder">LCS Single Girder</option>
+            <option value="LCS Double Girder">LCS Double Girder</option>
+            <option value="LCS Monorail">LCS Monorail</option>
             <option value="LCS Light Crane System">LCS Light Crane System</option>
           </select>
         </div>
@@ -2090,7 +2089,7 @@ function collectTailoredRfqData(prefix) {
       `7. QTY: ${qty}\n8. No of Columns: ${cols}\n9. Location: ${location}\n` +
       `*Scope:* Beam/Track(${getVal('mono_sc_beam')}), Columns(${getVal('mono_sc_cols')}), Bus bar(${getVal('mono_sc_busbar')}), Trans(${getVal('mono_sc_trans')}), Inst(${getVal('mono_sc_inst')}), Hydra(${getVal('mono_sc_hydra')})`;
   } else if (type === 'kbk') {
-    productType = getVal('kbk_subtype') || 'KBK / LCS';
+    productType = getVal('kbk_subtype') || 'LCS';
     const rawSwl = getVal('kbk_swl'), rawQty = getVal('kbk_qty'), rawSpan = getVal('kbk_span'), rawHeight = getVal('kbk_height'), rawBay = getVal('kbk_bay'), rawCtCount = getVal('kbk_ct_count'), rawHoistCount = getVal('kbk_hoist_count');
     hasTypedSpecs = !!(rawSwl || rawQty || rawSpan || rawHeight || rawBay || rawCtCount || rawHoistCount);
     const swl = rawSwl || 'N/A', qty = rawQty || '1', span = rawSpan || 'N/A', height = rawHeight || 'N/A', bay = rawBay || 'N/A';
@@ -2130,7 +2129,7 @@ function collectTailoredRfqData(prefix) {
       { label: 'Forklift / Hydra / Unloading', value: getVal('kbk_sc_hydra') }
     ];
 
-    waMessage = `*KBK / LCS CRANE RFQ - ${company}*\n` +
+    waMessage = `*LCS CRANE RFQ - ${company}*\n` +
       `1. Type Of Crane: ${productType}\n2. SWL: ${swl}\n3. Span/Width: ${span}\n4. Height: ${height}\n5. Bay Length: ${bay}\n` +
       `6. Operation: ${op}\n7. Location: ${loc}\n8. Number of CT: ${ctCount} | Number of Hoist: ${hoistCount} (${hoistMake})\n` +
       `9. Long Travel: ${lt} | Cross Travel: ${ct}\n10. Qty: ${qty}\n` +
@@ -2666,7 +2665,7 @@ function setStaffSelectVal(id, rawVal) {
   if (!el || rawVal === undefined || rawVal === null) return;
   let v = String(rawVal).trim();
   if (id === 'staff_rfq_status' && typeof LeadStages !== 'undefined') v = LeadStages.normalize(v);
-  if (id.endsWith('_kbk_subtype') && /^KBK(?:\s+Light Crane System|\s*\/\s*Light Crane System)$/i.test(v)) v = 'KBK / LCS';
+  if (id.endsWith('_kbk_subtype') && /kbk/i.test(v)) v = v.replace(/kbk\s*\/\s*lcs/gi, 'LCS').replace(/kbk\s*\/\s*light crane system/gi, 'LCS Light Crane System').replace(/kbk/gi, 'LCS');
   if (/^our\s*\/\s*vendor(\s*scope)?$/i.test(v)) v = 'Vendor Scope';
   if (!v) return;
   const match = [...el.options].find(o => o.value.toLowerCase() === v.toLowerCase() || o.textContent.toLowerCase() === v.toLowerCase());
@@ -2906,7 +2905,7 @@ function populateStaffRfqModalFromLead(lead) {
       crane: 'crane', hoist: 'hoist', trans: 'trans', inst: 'inst', hydra: 'hydra'
     });
   } else if (eq === 'kbk') {
-    if (prod) setStaffSelectVal('staff_rfq_kbk_subtype', prod);
+    if (prod) setStaffSelectVal('staff_rfq_kbk_subtype', prod.replace(/kbk\s*\/\s*lcs/gi, 'LCS').replace(/kbk\s*\/\s*light crane system/gi, 'LCS Light Crane System').replace(/kbk/gi, 'LCS'));
     setV('kbk_swl', cleanVal(kv['swl'] || kv['cap'] || kv['capacity']));
     setV('kbk_span', cleanVal(kv['span'] || kv['span/width']));
     setV('kbk_height', cleanVal(kv['height'] || kv['hol']));

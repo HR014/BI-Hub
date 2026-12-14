@@ -1,7 +1,7 @@
 (function (root) {
   const groups = {
     'EOT Crane': ['SGEOT', 'DGEOT'],
-    'Crane & Lifting Equipment': [ 'Jib Crane', 'Portable Gantry Crane', 'Monorail', 'Underslung', 'Goliath', 'KBK / LCS'],
+    'Crane & Lifting Equipment': [ 'Jib Crane', 'Portable Gantry Crane', 'Monorail', 'Underslung', 'Goliath', 'LCS'],
     'Hoisting & Handling Systems': ['Hoist', 'Manipulator'],
     'Services': ['Service'],
     'Accessories & Others': ['Others']
@@ -9,7 +9,7 @@
   function normalize(value) {
     if (/^services?$/i.test(String(value||'').trim())) return 'Service';
     const name = String(value || '').trim();
-    if (/\bkbk\b|\blcs\b|light crane system/i.test(name)) return 'KBK / LCS';
+    if (/\bkbk\b|\blcs\b|light crane system/i.test(name)) return 'LCS';
     if (/goliath/i.test(name)) return 'Goliath';
     if (/gantry/i.test(name)) return 'Portable Gantry Crane';
     if (/underslung|under.slung/i.test(name)) return 'Underslung';

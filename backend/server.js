@@ -2087,7 +2087,7 @@ function parseMalgudiRfqPdfText(rawText) {
     'Jib Arm Span', 'Rotation Angle & Type', 'JIB Crane Type', 'Mounting Type',
     'Hoist Trolley', 'Hoist Make', 'Ship / Delivery Location',
     'Capacity', 'Lifting Height', 'Bay Length', 'Columns', 'Monorail Type', 'Type',
-    'KBK / LCS Height', 'Number of CT', 'Number of Hoists', 'Operation Mode', 'Location'
+    'LCS Height', 'KBK / LCS Height', 'Number of CT', 'Number of Hoists', 'Operation Mode', 'Location'
   ];
   knownSpecLabels.forEach(lblRe => {
     const cleanKey = lblRe.replace(/\\\(/g, '(').replace(/\\\)/g, ')').replace(/\\\./g, '.');

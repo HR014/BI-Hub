@@ -359,7 +359,7 @@ function askMrCrane(topic) {
       '• <strong>Gantry &amp; Semi-Gantry:</strong> Outdoor rail-mounted up to 100T<br>' +
       '• <strong>JIB Cranes:</strong> Pillar, Wall &amp; Articulating Arm (50 kg – 5T, 360°)<br>' +
       '• <strong>Electric Hoists:</strong> Malgudi &amp; <strong>Carl Stahl Craftsman</strong> Wire Rope &amp; Chain Hoists<br>' +
-      '• <strong>KBK / LCS, Manipulators &amp; Transfer Trolleys</strong>', false
+      '• <strong>LCS, Manipulators &amp; Transfer Trolleys</strong>', false
     );
   } else if (topic === 'delivery') {
     appendMcMsg('What are your delivery time, standards &amp; warranty?', true);

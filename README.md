@@ -292,7 +292,7 @@ Staff log in at `/login.html` using **Username + Password** OR the **📧 Free E
 ## 🌟 Key Features Deep Dive
 
 ### 🌐 Public Website (`index.html`)
-- Product cards for all crane types: **Double Girder EOT, Single Girder EOT, Gantry, Jib Crane, KBK/LCS, Monorail, Hoists**
+- Product cards for all crane types: **Double Girder EOT, Single Girder EOT, Gantry, Jib Crane, LCS, Monorail, Hoists**
 - Each card opens a fully customized **RFQ modal** with product image slider, tabs, and auto-date
 - **Customer Scope / Vendor Scope** toggles on every RFQ line item
 - Filled RFQ generates a **letterheaded PDF** you can download or print — no Excel needed
@@ -399,7 +399,7 @@ Read the [Setup Guide](SETUP_GUIDE.md) for local startup and the [Developer Guid
 - In **Projects → Tracker**, open a project to add its equipment numbers, set the project owner, and save the kickoff meeting. Use **Print kickoff MoM** for the operational minutes. The printout uses project references and technical meeting details.
 - Fill and save each equipment's technical sheet, then select **Send to Design**. For a bought-out item, select **Bought-out equipment** to start at procurement.
 - In **Design → Design Work Queue**, attach the GA and submit it for internal approval. Projects can return changes with a note or markup, approve the GA, draft the customer email, and record the customer's response. After recording the customer's approval, assign the manufacturing drawing to Design. Drawings and reviews are kept with the equipment.
-- Log team work minutes separately from elapsed queue time. The EOT, Jib, and KBK/LCS equipment types include production checklists. Close the project when its equipment is ready for delivery.
+- Log team work minutes separately from elapsed queue time. The EOT, Jib, and LCS equipment types include production checklists. Close the project when its equipment is ready for delivery.
 - After upgrading the server, sign in again to establish the staff session used for workflow actions and drawing downloads. Workflow records are kept in `backend/data/projects.json` and workflow attachments in `backend/data/project_attachments`. Include both in local backups.
 
 Use **Project Tracker** for the register, **Project Dashboard** for delivery and execution insights, and **Project Planning** for manual updates and workbook imports. The planning import keeps missing fields blank and preserves saved edits when the same rows are uploaded again. The Projects team sees the value before GST from a linked PO or a manually entered project value.

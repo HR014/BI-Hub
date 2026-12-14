@@ -410,7 +410,7 @@ async function parseQuotationDetails(buf, originalName) {
 
   let productType = 'EOT Crane';
   const prodSrc = `${subject} ${fileProduct} ${baseName}`.toLowerCase();
-  if (/kbk|lcs|light\s*crane/.test(prodSrc)) productType = 'KBK / LCS';
+  if (/kbk|lcs|light\s*crane/.test(prodSrc)) productType = 'LCS';
   else if (/monorail/.test(prodSrc)) productType = 'Monorail System';
   else if (/jib/.test(prodSrc)) productType = 'Jib Crane';
   else if (/goliath/.test(prodSrc)) productType = 'Goliath';
