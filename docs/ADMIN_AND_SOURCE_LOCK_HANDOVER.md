@@ -60,7 +60,13 @@ Your GitHub repositories (`HR014/BI-Hub.git` and `HR014/erp-system.git`) are con
   1. Develop and test feature / Working Engine changes cleanly in a reviewed `sample-releases` clone (containing code + dummy/sample data only — zero live company records).
   2. Push changes from `sample-releases` to GitHub (`git push origin main`).
 - **How Admin Applies Updates on the Office Server PC**:
-  1. Unlock if needed (`Lock_Source_Folder.ps1 -Unlock` with Admin password).
+  1. Unlock if needed (`Lock_Source_Folder.ps1 -Unlock` with Admin password), or open PowerShell **Run as Administrator**.
   2. Run `.\erp-system\Backup_Malgudi.ps1` first to back up MySQL + `backend\data`.
   3. Pull latest features (`git pull origin main` in `malgudi-hub` and `erp-system`), rebuild ERP frontend (`npm run build` in `erp-system/frontend`), and restart via `Start_Malgudi_AutoBoot.ps1`.
   4. Re-lock source files (`Lock_Source_Folder.ps1 -Lock`).
+
+### How Folder Locking Affects `git push` and `git pull`
+- **`git push` (from your own Developer / `sample-releases` clone)**: **Not affected.** Your separate `sample-releases` folder is not touched by `Lock_Source_Folder.ps1`, so you can push feature updates to GitHub normally. (Direct `git push` from the office checkout is intentionally blocked by `.git/hooks/pre-push` to protect company data.)
+- **`git pull` (on the locked Office Server PC)**:
+  - **Standard office users**: Cannot run `git pull`, `git reset`, or edit source/Working Engine files (`Permission denied`).
+  - **Admin updates**: Because Windows UAC runs regular terminals without Admin tokens, either run `git pull` in **PowerShell (Run as Administrator)** OR run `.\Lock_Source_Folder.ps1 -Unlock` before pulling and `.\Lock_Source_Folder.ps1 -Lock` immediately afterward.
