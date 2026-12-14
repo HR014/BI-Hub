@@ -32,11 +32,13 @@ function resolveSharedImagePath(relOrName) {
   return candidate;
 }
 
-function pickDefaultProductImage(productType, equipType) {
-  const combined = `${equipType || ''} ${productType || ''}`.toLowerCase();
+function pickDefaultProductImage(productType, equipType, extra = '') {
+  const combined = `${equipType || ''} ${productType || ''} ${extra || ''}`.toLowerCase();
   if (/\bkbk\b|\blcs\b|light crane/.test(combined)) return 'rfq_kbk_1.png';
   if (/monorail/.test(combined)) return 'rfq_monorail_2.jpg';
-  if (/jib/.test(combined)) return 'jib_crane.jpg';
+  if (/jib/.test(combined)) {
+    return /motor/i.test(combined) ? 'jib_motorized.png' : 'jib_manual.png';
+  }
   if (/hoist/.test(combined) && !/eot|gantry|girder/.test(combined)) return 'hoists/carlstahl_es_chain_hoist.jpg';
   if (/single\s*girder/.test(combined)) return 'single_girder_crane.jpg';
   if (/gantry|goliath/.test(combined)) return 'gantry_crane.jpg';
@@ -131,8 +133,9 @@ function renderRfqSheetPdfBuffer(data = {}) {
 
     const imgBoxX = left + custBoxW + 10;
     doc.roundedRect(imgBoxX, y, imgBoxW, upperH, 5).fillAndStroke('#ffffff', '#cbd5e1');
-    const imgRel = data.productImage || pickDefaultProductImage(data.productType, data.equipType);
-    const resolvedImg = resolveSharedImagePath(imgRel) || resolveSharedImagePath(pickDefaultProductImage(data.productType, data.equipType));
+    const jibHint = [data.rfqDetails?.jib?.rot, data.specs, data.remarks].filter(Boolean).join(' ');
+    const imgRel = data.productImage || pickDefaultProductImage(data.productType, data.equipType, jibHint);
+    const resolvedImg = resolveSharedImagePath(imgRel) || resolveSharedImagePath(pickDefaultProductImage(data.productType, data.equipType, jibHint));
     if (resolvedImg) {
       try {
         doc.image(resolvedImg, imgBoxX + 10, y + 6, { fit: [imgBoxW - 20, 68], align: 'center', valign: 'center' });

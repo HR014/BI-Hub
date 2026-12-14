@@ -1230,6 +1230,8 @@ const RFQ_PRODUCT_GALLERY = {
     { src: 'shared/gantry_crane.jpg', title: 'Portable Gantry Crane / Goliath' }
   ],
   jib: [
+    { src: 'shared/jib_manual.png', title: 'Manual Slewing Pillar Jib Crane' },
+    { src: 'shared/jib_motorized.png', title: 'Motorized Slewing Pillar Jib Crane' },
     { src: 'shared/jib_crane.jpg', title: 'Pillar & Wall Mounted JIB Crane' }
   ],
   hoist: [
@@ -1599,7 +1601,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>5. Rotation Type</label>
-          <select id="${prefix}_jib_rot" class="auth-select">
+          <select id="${prefix}_jib_rot" class="auth-select" onchange="syncJibImageByRotation('${prefix}')">
             <option value="Manual">Manual Slewing</option>
             <option value="Motorized">Motorized Slewing</option>
           </select>
@@ -1929,7 +1931,12 @@ function switchRfqEquipType(prefix, type) {
     if (p) p.style.display = (t === type) ? 'block' : 'none';
     if (b) b.classList.toggle('active', t === type);
   });
-  renderRfqGallerySlide(prefix, type, 0);
+  let initialSlide = 0;
+  if (type === 'jib') {
+    const rotEl = document.getElementById(prefix + '_jib_rot');
+    if (rotEl && /motor/i.test(rotEl.value || '')) initialSlide = 1;
+  }
+  renderRfqGallerySlide(prefix, type, initialSlide);
 }
 
 function collectTailoredRfqData(prefix) {
@@ -2333,6 +2340,17 @@ function syncHoistTrolleyDefault(prefix) {
   }
 }
 window.syncHoistTrolleyDefault = syncHoistTrolleyDefault;
+
+function syncJibImageByRotation(prefix) {
+  const rotEl = document.getElementById(prefix + '_jib_rot');
+  if (!rotEl) return;
+  const cur = _rfqSliderState[prefix];
+  if (!cur || cur.type === 'jib') {
+    const idx = /motor/i.test(rotEl.value || '') ? 1 : 0;
+    renderRfqGallerySlide(prefix, 'jib', idx);
+  }
+}
+window.syncJibImageByRotation = syncJibImageByRotation;
 
 function closeRfqStatusPopup() {
   const ov = document.getElementById('mgRfqStatusPopup');
