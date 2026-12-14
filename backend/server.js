@@ -894,6 +894,187 @@ app.get('/api/admin/quotation-folders/list', (req, res) => {
   }
 });
 
+async function parseQuotationPdfBuffer(buf, fileName) {
+  let text = '';
+  try {
+    const { PDFParse } = require('pdf-parse');
+    const parser = new PDFParse({ data: buf });
+    const parsedPdf = await parser.getText();
+    text = (parsedPdf && parsedPdf.text) ? parsedPdf.text : '';
+  } catch {}
+  const base = String(fileName || '').replace(/\.pdf$/i, '').trim();
+  const parts = base.split('-');
+  const toNum = (s) => {
+    const n = Number(String(s || '').replace(/[^\d.]/g, ''));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
+  const grandMatch = text.match(/GRAND\s+TOTAL\s*(?:\([^)]*\))?[:\s₹Rs.]*([\d,]+(?:\.\d{1,2})?)/i) ||
+    text.match(/TOTAL\s*\(Incl\.?\s*GST\)[:\s₹Rs.]*([\d,]+(?:\.\d{1,2})?)/i);
+  const basicExplicitMatch = text.match(/(?:COMBINED\s+PROJECT\s+COST|PROJECT\s+COST\s*\(Basic\s+Ex-Works\)|Basic\s+(?:Ex-Works|Project\s+Cost)|Total\s+Basic\s+(?:Cost|Price|Amount)|Sub\s*-?\s*Total)[^\d\r\n]{0,35}(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  let projectCostSum = 0;
+  const projectCostMatches = [...text.matchAll(/(?<!COMBINED\s)(?<!BASIC\s)PROJECT\s+COST[^\d\r\n]{0,30}(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/gi)];
+  for (const m of projectCostMatches) {
+    const val = toNum(m[1]);
+    if (val >= 1000) projectCostSum += val;
+  }
+  const fallbackTotalMatch = text.match(/(?:TOTAL\s+(?:PRICE|AMOUNT|VALUE)|NET\s+PAYABLE)[^\d\r\n]{0,30}(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  const explicitBasic = toNum(basicExplicitMatch?.[1]);
+  const extractedBasic = explicitBasic || (projectCostSum > 0 ? Math.round(projectCostSum * 100) / 100 : 0) || toNum(fallbackTotalMatch?.[1]);
+  const grandTotal = toNum(grandMatch?.[1]) || (extractedBasic ? Math.round(extractedBasic * 1.18) : 0);
+  const basicTotal = extractedBasic || (grandTotal ? Math.round((grandTotal / 1.18) * 100) / 100 : 0);
+  const isSoftwareGenerated = /COMBINED\s+PROJECT\s+COST|TOTAL\s*\(Incl\.?\s*GST\)|Generated\s+via\s+Malgudi|ANNEXURE\s*[–-]\s*1\.\d+\s*:\s*TECHNICAL\s+SPECIFICATIONS|SCOPE\s*&\s*COMMERCIAL\s+PRICE\s+SCHEDULE/i.test(text);
+  const dMatch = base.match(/(\d{1,2})[-/]([A-Za-z]{3})[-/](\d{2,4})/);
+  const months = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+  const quoteDate = dMatch && months[dMatch[2].toLowerCase()]
+    ? `${dMatch[3].length === 2 ? '20' + dMatch[3] : dMatch[3]}-${months[dMatch[2].toLowerCase()]}-${dMatch[1].padStart(2, '0')}`
+    : new Date().toISOString().slice(0, 10);
+
+  const toBlockMatch = text.match(/\bTo,\s*\r?\n\s*([^\r\n]+)\r?\n\s*([^\r\n]+)/i);
+  const custAttrMatch = text.match(/Name of the Customer\.?\s*([^\r\n]+)/i);
+  let customerName = (toBlockMatch?.[1] || '').trim() || (parts[1] || 'CUSTOMER').trim();
+  let customerLocation = (toBlockMatch?.[2] || '').trim();
+  if (/^(Kind|Email|Enquiry|Sub|Dear|Plot|Village|Tal|MIDC)/i.test(customerLocation)) {
+    const cityLine = text.match(/\bTo,\s*\r?\n\s*[^\r\n]+\r?\n\s*[^\r\n]+\r?\n\s*([^\r\n]+)/i);
+    if (cityLine && !/^(Kind|Email|Enquiry|Sub|Dear|Contact)/i.test(cityLine[1].trim())) {
+      customerLocation = cityLine[1].trim();
+    } else if (/^(Kind|Email|Enquiry|Sub|Dear)/i.test(customerLocation)) {
+      customerLocation = '';
+    }
+  }
+  if (!customerLocation && custAttrMatch?.[1]) {
+    const idx = custAttrMatch[1].indexOf(',');
+    if (idx > 0) customerLocation = custAttrMatch[1].slice(idx + 1).trim();
+  }
+  const contactMatch = text.match(/Kind\s*(?:Attention|Attn)\s*[:\-\s]+([^\r\n]+)/i);
+  const contactPerson = (contactMatch?.[1] || '').replace(/^[:\-\s]+/, '').trim();
+  const emailMatches = [...text.matchAll(/([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi)]
+    .map(m => m[1].trim())
+    .filter(e => !/@malgudicranes\.com$/i.test(e));
+  const customerEmail = emailMatches[0] || '';
+  const rfqDateMatch = text.match(/(?:Enquiry\s*Date|Your\s*Enquiry\s*Dtd)\s*[:\-\s]+([^\r\n]+)/i);
+  const rfqDate = (rfqDateMatch?.[1] || '').replace(/^[:\-\s]+/, '').trim();
+  const subjectMatch = text.match(/Sub(?:ject)?\s*[:\-\s]+([^\r\n]+)/i);
+  const subject = (subjectMatch?.[1] || '').replace(/^[:\-\s]+/, '').trim();
+  const prepMatch = text.match(/PREPARED\s+BY\s*[:\-]?\s*([A-Z0-9 ._-]{2,25}?)(?=\s+TECHNICAL|\r?\n|$)/i) ||
+    text.match(/PREPARED\s+BY[^\r\n]*\r?\n\s*([A-Z0-9 ._-]{2,25})/i);
+  const preparedBy = (prepMatch?.[1] || '').split(/\s{2,}/)[0].trim();
+
+  // Parse commercial line items (both single-line Word rows and multi-line ERP SCOPE & COMMERCIAL rows)
+  const parsedItems = [];
+  const itemLineRe = /^\s*\d+\s+(.+?)\s+(\d+(?:\.\d+)?)\s+(NOS|NO|MTR|MTRS|SET|SETS|LOT|KG|MT|EA|UNIT)\s+[₹Rs.\s]*([\d,]+(?:\.\d{1,2})?)\s+[₹Rs.\s]*([\d,]+(?:\.\d{1,2})?)\s*$/gim;
+  let mItem;
+  while ((mItem = itemLineRe.exec(text)) !== null) {
+    const itemName = mItem[1].trim();
+    const quantity = Number(mItem[2]) || 1;
+    const unit = mItem[3].toUpperCase();
+    const unitPrice = toNum(mItem[4]);
+    if (itemName && unitPrice > 0) {
+      parsedItems.push({ itemName, description: '', quantity, unit, unitPrice });
+    }
+  }
+  if (parsedItems.length === 0) {
+    const schedStart = text.search(/SCOPE\s*&\s*COMMERCIAL\s+PRICE\s+SCHEDULE/i);
+    if (schedStart >= 0) {
+      const schedEnd = text.search(/PROJECT\s+COST\s*\(Basic|OUR\s+SCOPE|ANNEXURE\s+STC/i);
+      const schedBlock = text.slice(schedStart, schedEnd > schedStart ? schedEnd : schedStart + 5000);
+      const multiRe = /(?:^|\r?\n)\s*(\d+)\s*\r?\n([\s\S]*?)\r?\n\s*(\d+(?:\.\d+)?)\s+(NOS|NO|MTR|MTRS|SET|SETS|LOT|KG|MT|EA|UNIT)\s+[₹Rs.\s]*([\d,]+(?:\.\d{1,2})?)\s+[₹Rs.\s]*([\d,]+(?:\.\d{1,2})?)/gi;
+      let mm;
+      while ((mm = multiRe.exec(schedBlock)) !== null) {
+        const lines = mm[2].split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const itemName = lines[0] || 'Equipment';
+        const description = lines.slice(1).join(' | ');
+        const quantity = Number(mm[3]) || 1;
+        const unit = mm[4].toUpperCase();
+        const unitPrice = toNum(mm[5]);
+        if (unitPrice > 0) parsedItems.push({ itemName, description, quantity, unit, unitPrice });
+      }
+    }
+  }
+
+  // Parse Technical Sheet rows (supports BOTH Word "Technical Sheet" AND ERP "ANNEXURE - 1.x : TECHNICAL SPECIFICATIONS")
+  const parsedSpecs = [];
+  const wordTechStart = text.search(/Technical\s*Sheet/i);
+  const erpTechMatches = [...text.matchAll(/ANNEXURE\s*[–-]\s*1(?:\.\d+)?\s*:\s*TECHNICAL\s+SPECIFICATIONS\s*\(([^)]+)\)/gi)];
+  const sectionNames = ['Cranes Technical', 'Parameter', 'Hoisting Unit', 'Cross Travel Unit', 'Long travel Unit', 'Long Travel Unit', 'Safety Features', 'Hoist Technical', 'Jib Crane', 'LCS Crane Structure - Malgudi Scope'];
+  const paramNames = [
+    'Cranes Technical Type', 'Cross Travel & Long Travel Brake Type', 'Lifting Speed Fast / Slow (m/min)',
+    'Hoisting Motor Power – Contactor', 'Hoisting Control Supply – Contactor', 'Class of Duty (FEM / ISO)',
+    'Chain (BS EN818-7) DAT Type', 'Height of Clear Lift', 'Runway Support Beam', 'Cross Support Beam',
+    'Crane Capacity (SWL)', 'Load Capacity (SWL)', 'Overload Protection', 'Overload protection',
+    'Motors (Carl Stahl Make)', 'Motors (SEW/NORD MAKE)', 'Surface Treatment', 'Over Travel Limit',
+    'Vacuum Lifter 250KG', 'Class X Duty', 'Height of Lift', 'Lifting Height', 'Service Platforms',
+    'Painting (Std.)', 'Crane Weight', 'Hoist Motor Rating', 'LT hooter /Flasher', 'Emergency switch',
+    'Radio Remote', 'Anti-Collusion', 'Anti-Collision', 'Hook - MAIN', 'No. Of Falls', 'Rope Diameter',
+    'Limit switch', 'Limit Switch', 'Hoist Speed', 'Hoist Make', 'Hoist Type', 'Hoist Weight (Kg)',
+    'Hoist Brake Type', 'Motor Enclosure', 'Bay Length', 'C.T. Speed', 'C.T. Brake', 'CT Wheel',
+    'CT supply', 'LT speed', 'LT Wheel', 'Wheel Load', 'Hoist Nos.', 'Gear Box', 'HT Height',
+    'Type of Crane', 'Span / Width', 'Number of CT', 'Number of Hoists', 'Head Room (mm)',
+    'Ambient Temp.', 'Power Supply', 'Long Travel', 'Cross Travel', 'Connectors', 'Application',
+    'Operation', 'MPCB Box', 'Model No.', 'Hardware', 'Standard', 'Capacity', 'Location',
+    'Painting', 'Column', 'Speed', 'Busbar', 'Motors', 'Height', 'Paint', 'Make', 'Hook',
+    'Span', 'Type', 'VFD', 'Qty'
+  ];
+
+  const parseTechChunk = (chunkText, defaultSection) => {
+    let currentSection = defaultSection || 'Parameter';
+    for (const rawLine of chunkText.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || /^(Technical Sheet|Description Specification|Parameter Technical Specification|Friday,|MALGUDI|Plot No\.|mallesh@|\d+\s*\|\s*P a g e|-- \d+ of|REF:)/i.test(line)) continue;
+      const secHit = sectionNames.find(s => s.toLowerCase() === line.toLowerCase());
+      if (secHit) { currentSection = secHit; continue; }
+      const pHit = paramNames.find(p => line.toLowerCase().startsWith(p.toLowerCase() + ' '));
+      if (pHit) {
+        const val = line.slice(pHit.length).trim();
+        const cleanParam = pHit === 'Cranes Technical Type' ? 'Type' : pHit;
+        if (val) parsedSpecs.push({ section: currentSection, parameter: cleanParam, value: val });
+      }
+    }
+  };
+
+  if (erpTechMatches.length > 0) {
+    for (let i = 0; i < erpTechMatches.length; i++) {
+      const startIdx = erpTechMatches[i].index;
+      const nextAnnex = i + 1 < erpTechMatches.length ? erpTechMatches[i + 1].index : text.length;
+      const schedIdx = text.indexOf('SCOPE & COMMERCIAL PRICE SCHEDULE', startIdx);
+      const endIdx = schedIdx > startIdx && schedIdx < nextAnnex ? schedIdx : nextAnnex;
+      parseTechChunk(text.slice(startIdx, endIdx), erpTechMatches[i][1].trim());
+    }
+  } else if (wordTechStart >= 0) {
+    const techEnd = text.search(/ANNEXURE\s*[–-]\s*1|\bPRICE\s+QTY\s+UOM/i);
+    parseTechChunk(text.slice(wordTechStart, techEnd > wordTechStart ? techEnd : wordTechStart + 4000), 'Parameter');
+  }
+
+  const findSpecVal = (re) => (parsedSpecs.find(s => re.test(s.parameter))?.value || '');
+  const rfqInputs = {
+    cap: (findSpecVal(/^(Capacity|Crane Capacity \(SWL\)|Load Capacity \(SWL\))$/i).match(/[\d.]+/) || [''])[0],
+    span: (findSpecVal(/^(Span|Span \/ Width)$/i).match(/[\d.]+/) || [''])[0],
+    hol: (findSpecVal(/^(Height of Lift|Lifting Height|Height|Height of Clear Lift)$/i).match(/[\d.]+/) || [''])[0],
+    bayLength: (findSpecVal(/^Bay Length$/i).match(/[\d.]+/) || [''])[0],
+    hoistMake: findSpecVal(/^(Hoist Make|Make)$/i),
+    dutyClass: findSpecVal(/Duty/i)
+  };
+
+  return {
+    success: true,
+    quoteNumber: base,
+    customerName,
+    customerLocation,
+    contactPerson,
+    customerEmail,
+    rfqDate,
+    subject,
+    preparedBy,
+    productCode: (parts[2] || '').trim(),
+    quoteDate,
+    basicTotal,
+    grandTotal,
+    isSoftwareGenerated,
+    items: parsedItems,
+    specs: parsedSpecs,
+    rfqInputs
+  };
+}
+
 app.post('/api/admin/quotation-folders/parse-file', async (req, res) => {
   try {
     const { fileName, category } = req.body || {};
@@ -906,138 +1087,21 @@ app.post('/api/admin/quotation-folders/parse-file', async (req, res) => {
     const fullPath = candidates.find(p => fs.existsSync(p));
     if (!fullPath) return res.status(404).json({ success: false, error: 'PDF not found in configured folder.' });
     const buf = fs.readFileSync(fullPath);
-    let text = '';
-    try {
-      const { PDFParse } = require('pdf-parse');
-      const parser = new PDFParse({ data: buf });
-      const parsedPdf = await parser.getText();
-      text = (parsedPdf && parsedPdf.text) ? parsedPdf.text : '';
-    } catch {}
-    const base = fileName.replace(/\.pdf$/i, '').trim();
-    const parts = base.split('-');
-    const toNum = (s) => {
-      const n = Number(String(s || '').replace(/[^\d.]/g, ''));
-      return Number.isFinite(n) && n > 0 ? n : 0;
-    };
-    const grandMatch = text.match(/GRAND\s+TOTAL\s*(?:\([^)]*\))?[:\s₹Rs.]*([\d,]+(?:\.\d{1,2})?)/i) ||
-      text.match(/TOTAL\s*\(Incl\.?\s*GST\)[:\s₹Rs.]*([\d,]+(?:\.\d{1,2})?)/i);
-    const basicExplicitMatch = text.match(/(?:COMBINED\s+PROJECT\s+COST|Basic\s+(?:Ex-Works|Project\s+Cost)|Total\s+Basic\s+(?:Cost|Price|Amount)|Sub\s*-?\s*Total)[^\d\r\n]{0,35}(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i);
-    // Manual Word-to-PDF quotations often have one "PROJECT COST <amt>" row per crane/area without a combined total
-    let projectCostSum = 0;
-    const projectCostMatches = [...text.matchAll(/(?<!COMBINED\s)(?<!BASIC\s)PROJECT\s+COST[^\d\r\n]{0,30}(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/gi)];
-    for (const m of projectCostMatches) {
-      const val = toNum(m[1]);
-      if (val >= 1000) projectCostSum += val;
-    }
-    const fallbackTotalMatch = text.match(/(?:TOTAL\s+(?:PRICE|AMOUNT|VALUE)|NET\s+PAYABLE)[^\d\r\n]{0,30}(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i);
-    const explicitBasic = toNum(basicExplicitMatch?.[1]);
-    const extractedBasic = explicitBasic || (projectCostSum > 0 ? Math.round(projectCostSum * 100) / 100 : 0) || toNum(fallbackTotalMatch?.[1]);
-    const grandTotal = toNum(grandMatch?.[1]) || (extractedBasic ? Math.round(extractedBasic * 1.18) : 0);
-    const basicTotal = extractedBasic || (grandTotal ? Math.round((grandTotal / 1.18) * 100) / 100 : 0);
-    const isSoftwareGenerated = /COMBINED\s+PROJECT\s+COST|TOTAL\s*\(Incl\.?\s*GST\)|Generated\s+via\s+Malgudi/i.test(text);
-    const dMatch = base.match(/(\d{1,2})[-/]([A-Za-z]{3})[-/](\d{2,4})/);
-    const months = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
-    const quoteDate = dMatch && months[dMatch[2].toLowerCase()]
-      ? `${dMatch[3].length === 2 ? '20' + dMatch[3] : dMatch[3]}-${months[dMatch[2].toLowerCase()]}-${dMatch[1].padStart(2, '0')}`
-      : new Date().toISOString().slice(0, 10);
+    const parsed = await parseQuotationPdfBuffer(buf, fileName);
+    res.json(parsed);
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
-    // Extract rich customer, technical sheet, and commercial line-item data so synced quotes convert into native ERP format
-    const toBlockMatch = text.match(/\bTo,\s*\r?\n\s*([^\r\n]+)\r?\n\s*([^\r\n]+)/i);
-    const custAttrMatch = text.match(/Name of the Customer\.?\s*([^\r\n]+)/i);
-    let customerName = (toBlockMatch?.[1] || '').trim() || (parts[1] || 'CUSTOMER').trim();
-    let customerLocation = (toBlockMatch?.[2] || '').trim();
-    if (/^(Kind Attention|Email|Enquiry|Sub|Dear)/i.test(customerLocation)) customerLocation = '';
-    if (!customerLocation && custAttrMatch?.[1]) {
-      const idx = custAttrMatch[1].indexOf(',');
-      if (idx > 0) customerLocation = custAttrMatch[1].slice(idx + 1).trim();
-    }
-    const contactMatch = text.match(/Kind\s*Attention\s*[:\-\s]+([^\r\n]+)/i);
-    const contactPerson = (contactMatch?.[1] || '').replace(/^[:\-\s]+/, '').trim();
-    const emailMatches = [...text.matchAll(/([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi)]
-      .map(m => m[1].trim())
-      .filter(e => !/@malgudicranes\.com$/i.test(e));
-    const customerEmail = emailMatches[0] || '';
-    const rfqDateMatch = text.match(/(?:Enquiry\s*Date|Your\s*Enquiry\s*Dtd)\s*[:\-\s]+([^\r\n]+)/i);
-    const rfqDate = (rfqDateMatch?.[1] || '').replace(/^[:\-\s]+/, '').trim();
-    const subjectMatch = text.match(/Sub(?:ject)?\s*[:\-\s]+([^\r\n]+)/i);
-    const subject = (subjectMatch?.[1] || '').replace(/^[:\-\s]+/, '').trim();
-    const prepMatch = text.match(/PREPARED\s+BY[^\r\n]*\r?\n\s*([A-Z0-9 ._-]{2,25})/i);
-    const preparedBy = (prepMatch?.[1] || '').split(/\s{2,}/)[0].trim();
-
-    // Parse commercial line items: "<sr> <itemName> <qty> <UOM> <rate> <total>"
-    const parsedItems = [];
-    const itemLineRe = /^\s*\d+\s+(.+?)\s+(\d+(?:\.\d+)?)\s+(NOS|NO|MTR|MTRS|SET|SETS|LOT|KG|MT|EA|UNIT)\s+[₹Rs.\s]*([\d,]+(?:\.\d{1,2})?)\s+[₹Rs.\s]*([\d,]+(?:\.\d{1,2})?)\s*$/gim;
-    let mItem;
-    while ((mItem = itemLineRe.exec(text)) !== null) {
-      const itemName = mItem[1].trim();
-      const quantity = Number(mItem[2]) || 1;
-      const unit = mItem[3].toUpperCase();
-      const unitPrice = toNum(mItem[4]);
-      if (itemName && unitPrice > 0) {
-        parsedItems.push({ itemName, description: '', quantity, unit, unitPrice });
-      }
-    }
-
-    // Parse Technical Sheet rows into ERP specs[] array
-    const parsedSpecs = [];
-    const techStart = text.search(/Technical\s*Sheet/i);
-    const techEnd = text.search(/ANNEXURE\s*[–-]\s*1|\bPRICE\s+QTY\s+UOM/i);
-    if (techStart >= 0) {
-      const techBlock = text.slice(techStart, techEnd > techStart ? techEnd : techStart + 4000);
-      const sectionNames = ['Cranes Technical', 'Parameter', 'Hoisting Unit', 'Cross Travel Unit', 'Long travel Unit', 'Long Travel Unit', 'Safety Features', 'Hoist Technical', 'Jib Crane'];
-      const paramNames = [
-        'Cranes Technical Type', 'Class X Duty', 'Height of Lift', 'Lifting Height', 'Service Platforms',
-        'Painting (Std.)', 'Crane Weight', 'Hoist Motor Rating', 'Overload protection', 'Motors (Carl Stahl Make)',
-        'Motors (SEW/NORD MAKE)', 'LT hooter /Flasher', 'Emergency switch', 'Radio Remote', 'Anti-Collusion',
-        'Anti-Collision', 'Hook - MAIN', 'No. Of Falls', 'Rope Diameter', 'Limit switch', 'Limit Switch',
-        'Hoist Speed', 'Hoist Make', 'Bay Length', 'C.T. Speed', 'C.T. Brake', 'CT Wheel', 'CT supply',
-        'LT speed', 'LT Wheel', 'Wheel Load', 'Hoist Nos.', 'Gear Box', 'HT Height', 'Standard', 'Capacity',
-        'Location', 'Painting', 'Speed', 'Busbar', 'Motors', 'Span', 'Type', 'VFD'
-      ];
-      let currentSection = 'Parameter';
-      for (const rawLine of techBlock.split(/\r?\n/)) {
-        const line = rawLine.trim();
-        if (!line || /^(Technical Sheet|Description Specification|Friday,|MALGUDI|Plot No\.|mallesh@|\d+\s*\|\s*P a g e|-- \d+ of)/i.test(line)) continue;
-        const secHit = sectionNames.find(s => s.toLowerCase() === line.toLowerCase());
-        if (secHit) { currentSection = secHit; continue; }
-        const pHit = paramNames.find(p => line.toLowerCase().startsWith(p.toLowerCase() + ' '));
-        if (pHit) {
-          const val = line.slice(pHit.length).trim();
-          const cleanParam = pHit === 'Cranes Technical Type' ? 'Type' : pHit;
-          if (val) parsedSpecs.push({ section: currentSection, parameter: cleanParam, value: val });
-        }
-      }
-    }
-
-    const findSpecVal = (re) => (parsedSpecs.find(s => re.test(s.parameter))?.value || '');
-    const rfqInputs = {
-      cap: (findSpecVal(/^Capacity$/i).match(/[\d.]+/) || [''])[0],
-      span: (findSpecVal(/^Span$/i).match(/[\d.]+/) || [''])[0],
-      hol: (findSpecVal(/^(Height of Lift|Lifting Height)$/i).match(/[\d.]+/) || [''])[0],
-      bayLength: (findSpecVal(/^Bay Length$/i).match(/[\d.]+/) || [''])[0],
-      hoistMake: findSpecVal(/^Hoist Make$/i),
-      dutyClass: findSpecVal(/Duty/i)
-    };
-
-    res.json({
-      success: true,
-      quoteNumber: base,
-      customerName,
-      customerLocation,
-      contactPerson,
-      customerEmail,
-      rfqDate,
-      subject,
-      preparedBy,
-      productCode: (parts[2] || '').trim(),
-      quoteDate,
-      basicTotal,
-      grandTotal,
-      isSoftwareGenerated,
-      items: parsedItems,
-      specs: parsedSpecs,
-      rfqInputs
-    });
+app.post('/api/admin/quotation-folders/parse-upload', async (req, res) => {
+  try {
+    const { fileName, dataUrl } = req.body || {};
+    if (!dataUrl) return res.status(400).json({ success: false, error: 'dataUrl is required.' });
+    const base64 = String(dataUrl).includes(',') ? String(dataUrl).split(',')[1] : String(dataUrl);
+    const buf = Buffer.from(base64, 'base64');
+    const parsed = await parseQuotationPdfBuffer(buf, fileName || 'quotation.pdf');
+    res.json(parsed);
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

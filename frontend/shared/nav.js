@@ -2523,7 +2523,16 @@ function ensureStaffAddRfqModalInDOM() {
             ${buildTailoredRfqHtml('staff_rfq', 'eot', { staffMode: true, hideSubmit: true })}
           </div>
 
-          <div id="staffRfqAttachRow" style="background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px;margin-top:8px;">
+          <div id="staffRfqMultiWrap" style="background:rgba(59,130,246,0.06);border:1px dashed rgba(59,130,246,0.38);border-radius:10px;padding:10px 12px;margin-top:8px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+    <div style="font-size:0.76rem;color:var(--txt2);">
+      <b>Multiple Products in Same Inquiry?</b> Click <b>+ Add Another Product</b> to queue each product — saves as separate linked inquiries automatically.
+    </div>
+    <button type="button" class="btn-sm blue" onclick="addStaffRfqProductToQueue()">➕ Add Another Product</button>
+  </div>
+  <div id="staffRfqQueuedProducts" style="display:none;margin-top:8px;flex-direction:column;gap:5px;"></div>
+</div>
+<div id="staffRfqAttachRow" style="background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px;margin-top:8px;">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
               <div style="flex:1;min-width:240px;">
                 <label style="display:block;font-size:0.72rem;font-weight:700;color:var(--txt3);text-transform:uppercase;margin-bottom:5px;">🖼️ Attach Image / Site Photo / Drawing / GA</label>
@@ -2944,7 +2953,11 @@ function configureStaffRfqModalChrome(isEdit, lead) {
 
 function openStaffAddRfqModal(options = {}) {
   _staffRfqOpts = options || {};
+  window._staffRfqQueuedProducts = [];
   ensureStaffAddRfqModalInDOM();
+  renderStaffRfqProductQueue();
+  const multiWrap = document.getElementById('staffRfqMultiWrap');
+  if (multiWrap) multiWrap.style.display = (options && options.lead) ? 'none' : 'block';
   const isEdit = Boolean(_staffRfqOpts.lead);
   if (isEdit) {
     populateStaffRfqModalFromLead(_staffRfqOpts.lead);
@@ -3616,6 +3629,38 @@ async function loadStaffSampleRfqScreenshot() {
   await runStaffRfqOcr(sampleUrl);
 }
 
+function renderStaffRfqProductQueue() {
+  const box = document.getElementById('staffRfqQueuedProducts');
+  if (!box) return;
+  const q = Array.isArray(window._staffRfqQueuedProducts) ? window._staffRfqQueuedProducts : [];
+  if (!q.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'flex';
+  box.innerHTML = q.map((item, idx) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--s1);border:1px solid var(--bdr);border-radius:7px;padding:6px 10px;font-size:0.78rem;"><span><b>#${idx + 1} ${item.productType}</b> — ${item.specsSummary || 'Standard'}</span><button type="button" class="btn-sm" style="padding:2px 8px;color:#dc2626;" onclick="removeStaffRfqQueuedProduct(${idx})">✕</button></div>`).join('');
+}
+function removeStaffRfqQueuedProduct(idx) {
+  if (!Array.isArray(window._staffRfqQueuedProducts)) return;
+  window._staffRfqQueuedProducts.splice(idx, 1);
+  renderStaffRfqProductQueue();
+}
+function addStaffRfqProductToQueue() {
+  const d = collectTailoredRfqData('staff_rfq');
+  window._staffRfqQueuedProducts = window._staffRfqQueuedProducts || [];
+  window._staffRfqQueuedProducts.push({
+    productType: d.productType,
+    specsSummary: d.specsSummary,
+    rfqDetails: d.rfqDetails,
+    fullRemarks: d.fullRemarks,
+    hasTypedSpecs: d.hasTypedSpecs
+  });
+  renderStaffRfqProductQueue();
+  ['staff_rfq_eot_swl','staff_rfq_eot_span','staff_rfq_eot_hol','staff_rfq_jib_swl','staff_rfq_jib_span','staff_rfq_jib_hol','staff_rfq_hst_swl','staff_rfq_hst_hol','staff_rfq_mono_swl','staff_rfq_mono_hol','staff_rfq_kbk_swl','staff_rfq_kbk_span','staff_rfq_kbk_height'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+}
+window.addStaffRfqProductToQueue = addStaffRfqProductToQueue;
+window.removeStaffRfqQueuedProduct = removeStaffRfqQueuedProduct;
+
 async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
   const d = collectTailoredRfqData('staff_rfq');
   if (!d.company) {
@@ -3692,15 +3737,23 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
       result = await res.json();
       savedLead = result.lead || existingLead;
     } else {
-      res = await fetch(`${MALGUDI.API}/leads`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, 'Quotation Date': '', FY: fy })
-      });
-      result = await res.json();
-      savedLead = result.lead;
+      const queued = Array.isArray(window._staffRfqQueuedProducts) ? [...window._staffRfqQueuedProducts] : [];
+      const entries = queued.length ? [...queued, ...(d.hasTypedSpecs ? [{ productType: prodToSave, specsSummary: specsToSave, rfqDetails: d.rfqDetails, fullRemarks: d.fullRemarks }] : [])] : [{ productType: prodToSave, specsSummary: specsToSave, rfqDetails: d.rfqDetails, fullRemarks: d.fullRemarks }];
+      const savedList = [];
+      for (const ent of entries) {
+        res = await fetch(`${MALGUDI.API}/leads`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, 'Product Type': ent.productType, 'Capacity / Specs': ent.specsSummary, Remarks: ent.fullRemarks || payload.Remarks, rfqDetails: ent.rfqDetails || payload.rfqDetails, 'Quotation Date': '', FY: fy })
+        });
+        result = await res.json();
+        if (res.ok && result.success && result.lead) savedList.push(result.lead);
+      }
+      savedLead = savedList[0] || result.lead;
+      if (savedList.length > 1) {
+        savedLead._multiSavedSrs = savedList.map(x => x.Sr || x['Sr no']).filter(Boolean);
+      }
     }
-
     if (res.status === 409 || result.duplicate) {
       _lastSubmittedRfqKey = fp;
       showRfqStatusPopup({
@@ -3741,7 +3794,7 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
     closeStaffAddRfqModal();
     resetStaffAddRfqForm();
     if (!isEdit) {
-      const rfqId = savedLead ? (savedLead.Sr ? `Sr #${savedLead.Sr}` : (savedLead['Sr no'] ? `Sr #${savedLead['Sr no']}` : 'New Lead')) : 'New Lead';
+      const rfqId = savedLead && Array.isArray(savedLead._multiSavedSrs) && savedLead._multiSavedSrs.length > 1 ? savedLead._multiSavedSrs.map(n => 'Sr #' + n).join(', ') : (savedLead ? (savedLead.Sr ? `Sr #${savedLead.Sr}` : (savedLead['Sr no'] ? `Sr #${savedLead['Sr no']}` : 'New Lead')) : 'New Lead');
       if (result.copyRowText) navigator.clipboard.writeText(result.copyRowText).catch(() => {});
       showRfqStatusPopup({
         title: `RFQ Submitted & Saved [${rfqId}]!`,
