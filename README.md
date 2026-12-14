@@ -28,7 +28,7 @@ The Lead Tracker shows 14 metrics in two rows. Swipe sideways on narrow screens.
 
 > **Office access** — The Hub `start.bat` can open a public tunnel when `cloudflared` is installed. Use `npm start` for the Hub alone or the ERP startup launcher for the paired office services. Keep all real records, files and backups out of public releases.
 
-> **PC2 / Personal Laptop Full Software (Non-Demo)** — Double-click `Start_Full_Software.bat` to launch the full **BI Hub (`localhost:3000`) + ERP (`localhost:5173` / `8080`)** on PC2. Automatically installs `node_modules` on first run and uses a persistent local H2 database if MySQL is not installed (ERP default local login: `admin` / `admin123`; BI Hub: `admin` / `admin123`). Click **Demo Mode ↗** on the login page or top bar at any time to auto-start Demo Mode (`4310` / `4311`).
+> **PC2 / Personal Laptop Full Software Setup (MySQL)** — After cloning both repos (`BI-Hub` as `malgudi-hub` and `erp-system` side-by-side), run **`Setup_PC2.bat`** once to verify/install prerequisites, configure MySQL `erp_db` + `application.properties`, and install dependencies. Then double-click **`Start_Full_Software.bat`** to run **BI Hub (`localhost:3000`) + ERP (`localhost:5173` / `8080`)** (default logins: `admin` / `admin123`). Click **Demo Mode ↗** inside either live app anytime to auto-start Demo Mode (`4310` / `4311`).
 
 > **PC2 Standalone Demo Mode (Zero MySQL / Java required)** — Double-click `Start_Demo_Mode.bat` (or run `npm run demo`) after cloning on PC2 to launch **BI Hub Demo** on `http://127.0.0.1:4310/login.html` and **ERP Demo** on `http://127.0.0.1:4311/?companyCode=DEMO-CRANES` with isolated fictional data (`admin` / `demo123`, `sales` / `demo123`, `services` / `demo123`).
 

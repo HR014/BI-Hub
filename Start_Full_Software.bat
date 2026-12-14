@@ -3,7 +3,7 @@ setlocal
 title Malgudi BI Hub & ERP — Full Software Launcher (PC2 / Local)
 echo ============================================================
 echo   Malgudi BI Hub (3000) + ERP System (5173 / 8080)
-echo   Full Real Software (Non-Demo) · Auto H2/MySQL Support
+echo   Full Real Software (Non-Demo) · MySQL + BI Hub + ERP
 echo ============================================================
 echo.
 
