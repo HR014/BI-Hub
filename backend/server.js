@@ -1272,6 +1272,19 @@ app.post('/api/hub/logout', (req, res) => {
   res.json({success: true});
 });
 
+app.post('/api/hub/change-password', (req, res) => {
+  const activeUser = sessionUser(req);
+  const { username, currentPassword, newPassword } = req.body || {};
+  const targetUser = activeUser || String(username || '').trim();
+  if (!targetUser) return res.status(401).json({ success: false, message: 'Please sign in first.' });
+  if (activeUser && username && String(username).trim().toLowerCase() !== activeUser.toLowerCase()) {
+    return res.status(403).json({ success: false, message: 'You can only change your own password.' });
+  }
+  const result = hubUsersDb.changePassword(targetUser, currentPassword, newPassword);
+  if (result.error) return res.status(400).json({ success: false, message: result.error });
+  res.json({ success: true, message: `Password updated for '${result.username}'.` });
+});
+
 app.post('/api/hub/users', requireHubAdmin, (req, res) => {
   const result = hubUsersDb.createUser(req.body || {});
   if (result.error) return res.status(400).json({ success: false, message: result.error });

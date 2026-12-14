@@ -99,10 +99,25 @@ function deleteUser(username) {
   return { deleted: key };
 }
 
+function changePassword(username, currentPassword, newPassword) {
+  const users = readUsers();
+  const key = Object.keys(users).find(k => k.toLowerCase() === String(username || '').trim().toLowerCase());
+  if (!key) return { error: 'User not found.' };
+  if (users[key].pass !== String(currentPassword || '')) {
+    return { error: 'Current password is incorrect.' };
+  }
+  const next = String(newPassword || '');
+  if (next.length < 4) return { error: 'New password must be at least 4 characters.' };
+  users[key].pass = next;
+  writeUsers(users);
+  return { success: true, username: key };
+}
+
 module.exports = {
   getUsersMap,
   authenticate,
   createUser,
   updateUser,
-  deleteUser
+  deleteUser,
+  changePassword
 };

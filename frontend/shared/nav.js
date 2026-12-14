@@ -227,6 +227,7 @@ function buildNav(activePage) {
           ? mkLink(p.file, p.icon, p.label, p.color, activePage === p.id)
           : mkLink(p.file, p.icon, 'Projects', '#b4232b', activePage === p.id)
         ).join('')}
+        <a href="#change-password" onclick="openHubChangePasswordModal(event)" class="ls-link" style="--link-color:#10b981;" title="Change Your Password"><span class="dot"></span><span class="ls-ico">🔑</span><span class="ls-lbl">Change Password</span></a>
         ${user === 'admin' ? `<a href="#admin-users" onclick="openHubAdminUsersModal(event)" class="ls-link" style="--link-color:#ec4899;" title="Manage BI Hub Users & Passwords"><span class="dot"></span><span class="ls-ico">🛡️</span><span class="ls-lbl">Admin Users</span></a>` : ''}
       </nav>
     `;
@@ -4886,3 +4887,63 @@ window.openHubAdminUsersModal = async function (e) {
     setInterval(pollGlobalIncomingRfqs, 20000);
   });
 })();
+
+window.openHubChangePasswordModal = function (e) {
+  if (e) e.preventDefault();
+  const curUser = sessionStorage.getItem('mg_user');
+  if (!curUser || curUser.startsWith('cust_')) return;
+  let modal = document.getElementById('mgHubChangePassModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'mgHubChangePassModal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.76);display:flex;align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML = `
+      <div style="background:var(--s1,#0f172a);color:var(--txt,#f8fafc);border:1px solid var(--bdr,rgba(148,163,184,.25));border-radius:14px;max-width:420px;width:100%;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.5);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:1.05rem;">🔑 Change My Password</h3>
+          <button type="button" onclick="document.getElementById('mgHubChangePassModal').style.display='none'" style="background:none;border:none;color:inherit;font-size:1.2rem;cursor:pointer;">✕</button>
+        </div>
+        <div id="hcpUserLabel" style="font-size:.8rem;opacity:.8;margin-bottom:12px;"></div>
+        <div id="hcpMsg" style="display:none;padding:8px 10px;border-radius:8px;font-size:.8rem;margin-bottom:10px;"></div>
+        <form id="hcpForm" style="display:flex;flex-direction:column;gap:10px;">
+          <input id="hcpCur" type="password" required placeholder="Current Password" autocomplete="current-password" style="padding:8px 10px;border-radius:8px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:var(--s2,#1e293b);color:inherit;">
+          <input id="hcpNew" type="password" required minlength="4" placeholder="New Password (min 4 characters)" autocomplete="new-password" style="padding:8px 10px;border-radius:8px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:var(--s2,#1e293b);color:inherit;">
+          <input id="hcpConf" type="password" required minlength="4" placeholder="Confirm New Password" autocomplete="new-password" style="padding:8px 10px;border-radius:8px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:var(--s2,#1e293b);color:inherit;">
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+            <button type="button" onclick="document.getElementById('mgHubChangePassModal').style.display='none'" style="padding:8px 14px;border-radius:8px;border:1px solid var(--bdr,rgba(148,163,184,.3));background:transparent;color:inherit;cursor:pointer;">Cancel</button>
+            <button type="submit" style="padding:8px 16px;border:none;border-radius:8px;background:#10b981;color:#fff;font-weight:700;cursor:pointer;">Update Password</button>
+          </div>
+        </form>
+      </div>`;
+    document.body.appendChild(modal);
+    document.getElementById('hcpForm').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const msg = document.getElementById('hcpMsg');
+      const cur = document.getElementById('hcpCur').value;
+      const nw = document.getElementById('hcpNew').value;
+      const cf = document.getElementById('hcpConf').value;
+      msg.style.display = 'block';
+      if (nw !== cf) { msg.style.background='rgba(239,68,68,.18)'; msg.style.color='#f87171'; msg.textContent='New password and confirmation do not match.'; return; }
+      try {
+        const res = await fetch('/api/hub/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: sessionStorage.getItem('mg_user'), currentPassword: cur, newPassword: nw })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          msg.style.background='rgba(16,185,129,.18)'; msg.style.color='#34d399'; msg.textContent='✅ ' + (data.message || 'Password changed!');
+          document.getElementById('hcpForm').reset();
+        } else {
+          msg.style.background='rgba(239,68,68,.18)'; msg.style.color='#f87171'; msg.textContent='❌ ' + (data.message || 'Could not update password.');
+        }
+      } catch {
+        msg.style.background='rgba(239,68,68,.18)'; msg.style.color='#f87171'; msg.textContent='❌ Network error.';
+      }
+    };
+  }
+  document.getElementById('hcpUserLabel').textContent = 'Account: ' + curUser;
+  document.getElementById('hcpMsg').style.display = 'none';
+  document.getElementById('hcpForm').reset();
+  modal.style.display = 'flex';
+};
