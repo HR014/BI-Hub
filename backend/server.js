@@ -861,6 +861,85 @@ function countPdfFiles(dirPath) {
   } catch { return 0; }
 }
 
+app.get('/api/admin/quotation-folders/list', (req, res) => {
+  try {
+    const cfg = readQuotationFoldersConfig();
+    const isService = String(req.query.category || '').toUpperCase() === 'SERVICE';
+    const baseDir = isService ? cfg.serviceQuotationDir : cfg.salesQuotationDir;
+    const yrDir = resolveYearQuotationDir(baseDir);
+    const dirs = yrDir !== baseDir ? [yrDir, baseDir] : [baseDir];
+    const seen = new Set();
+    const files = [];
+    for (const d of dirs) {
+      if (!d || !fs.existsSync(d)) continue;
+      for (const name of fs.readdirSync(d)) {
+        if (!/\.pdf$/i.test(name) || seen.has(name.toLowerCase())) continue;
+        seen.add(name.toLowerCase());
+        const base = name.replace(/\.pdf$/i, '').trim();
+        const mSeq = base.match(/^(\d+)(?:-R(\d+))?/i);
+        const parts = base.split('-');
+        files.push({
+          fileName: name,
+          dir: d,
+          quoteNumber: base,
+          seq: mSeq ? Number(mSeq[1]) : null,
+          rev: mSeq && mSeq[2] ? Number(mSeq[2]) : 0,
+          customerName: (parts[1] || '').trim()
+        });
+      }
+    }
+    res.json({ success: true, dir: dirs[0], count: files.length, files });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/admin/quotation-folders/parse-file', async (req, res) => {
+  try {
+    const { fileName, category } = req.body || {};
+    if (!fileName) return res.status(400).json({ success: false, error: 'fileName is required.' });
+    const cfg = readQuotationFoldersConfig();
+    const isService = String(category || '').toUpperCase() === 'SERVICE';
+    const baseDir = isService ? cfg.serviceQuotationDir : cfg.salesQuotationDir;
+    const yrDir = resolveYearQuotationDir(baseDir);
+    const candidates = [path.join(yrDir, fileName), path.join(baseDir, fileName)];
+    const fullPath = candidates.find(p => fs.existsSync(p));
+    if (!fullPath) return res.status(404).json({ success: false, error: 'PDF not found in configured folder.' });
+    const buf = fs.readFileSync(fullPath);
+    let text = '';
+    try {
+      const { PDFParse } = require('pdf-parse');
+      const parser = new PDFParse({ data: buf });
+      const parsedPdf = await parser.getText();
+      text = (parsedPdf && parsedPdf.text) ? parsedPdf.text : '';
+    } catch {}
+    const base = fileName.replace(/\.pdf$/i, '').trim();
+    const parts = base.split('-');
+    const grandMatch = text.match(/GRAND\s+TOTAL\s*(?:\([^)]*\))?[:\s₹Rs.]*([\d,]+(?:\.\d{1,2})?)/i) ||
+      text.match(/TOTAL\s*\(Incl\.?\s*GST\)[:\s₹Rs.]*([\d,]+(?:\.\d{1,2})?)/i);
+    const basicMatch = text.match(/(?:COMBINED\s+PROJECT\s+COST|Basic\s+(?:Ex-Works|Project\s+Cost)|Sub\s*-?\s*Total)[^\d\n]{0,30}(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+    const toNum = (s) => { const n = Number(String(s || '').replace(/[^\d.]/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
+    const grandTotal = toNum(grandMatch?.[1]) || (toNum(basicMatch?.[1]) ? Math.round(toNum(basicMatch?.[1]) * 1.18) : 0);
+    const basicTotal = toNum(basicMatch?.[1]) || (grandTotal ? Math.round((grandTotal / 1.18) * 100) / 100 : 0);
+    const dMatch = base.match(/(\d{1,2})[-/]([A-Za-z]{3})[-/](\d{2,4})/);
+    const months = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+    const quoteDate = dMatch && months[dMatch[2].toLowerCase()]
+      ? `${dMatch[3].length === 2 ? '20' + dMatch[3] : dMatch[3]}-${months[dMatch[2].toLowerCase()]}-${dMatch[1].padStart(2, '0')}`
+      : new Date().toISOString().slice(0, 10);
+    res.json({
+      success: true,
+      quoteNumber: base,
+      customerName: (parts[1] || 'CUSTOMER').trim(),
+      productCode: (parts[2] || '').trim(),
+      quoteDate,
+      basicTotal,
+      grandTotal
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/admin/quotation-folders', (req, res) => {
   const cfg = readQuotationFoldersConfig();
   res.json({
