@@ -15,7 +15,7 @@ if not %errorlevel%==0 (
 )
 
 :: Register the sign-in launcher and start both applications now.
-if not defined MALGUDI_ERP_DIR set "MALGUDI_ERP_DIR=%USERPROFILE%\harsh\erp-system"
+if not defined MALGUDI_ERP_DIR set "MALGUDI_ERP_DIR=%~dp0..\erp-system"
 if not exist "%MALGUDI_ERP_DIR%\Start_Malgudi_AutoBoot.bat" (
     echo [ERROR] ERP startup launcher not found in "%MALGUDI_ERP_DIR%".
     exit /b 1
