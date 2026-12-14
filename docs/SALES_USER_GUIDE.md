@@ -13,6 +13,7 @@ Welcome to the **Malgudi BI Hub** and **Malgudi ERP Core Platform**. This guide 
 | **Malgudi BI Hub** (Leads, RFQs, Follow-Ups, Projects) | `http://<SERVER-IP>:3000` (e.g. `http://192.168.0.121:3000`) | Use your assigned Sales Username (`sales_1`, `sales_2`, etc.) & Password |
 | **Malgudi ERP** (Quotation Generator & Costing) | `http://<SERVER-IP>:5173` (e.g. `http://192.168.0.121:5173`) | Use your assigned ERP Login ID & Password (`ROLE_SALES`) |
 
+- **Change Your Own Password Anytime**: In BI Hub click **Password** in the header, and in ERP click **🔑 Password** in the header to update your personal password without needing Admin help.
 - If you forget your ERP password, use **Forgot Password** on the login screen; the **Admin** will approve the reset from **Admin Approvals**.
 - **Admin Panels, User Creation, Folder Paths, Rate Sheets, and Working Engine Master Rates** are restricted strictly to **Admin** accounts.
 
@@ -26,10 +27,11 @@ Welcome to the **Malgudi BI Hub** and **Malgudi ERP Core Platform**. This guide 
    - **Technical RFQ Sheet Tab**: Fill Customer Name, Contact Person, Phone, Email, City/State, Equipment Type, SWL, Span, HOL, Bay Length, Control Type, etc.
    - **Paste Email / WhatsApp Tab**: Paste raw inquiry text and click **⚡ Extract & Fill Technical RFQ Sheet** to auto-fill fields.
    - **Upload / Screenshot Tab**: Drop a PDF/screenshot or press **Ctrl+V** to extract details.
-3. **Multiple Products in the Same Inquiry (`➕ Add Another Product`)**:
+3. **Multiple Products in the Same Inquiry (`➕ Add Another Product`) & Instant Popup**:
    - Enter Customer/Contact details once and fill the first product's specs.
+   - In the **Electric Hoist** RFQ panel, selecting **Other** for **Hoist Type**, **Hoist Make**, or **Beam Type** automatically sets **Right/Left Movement (Trolley)** to **`N/A`**.
    - Click **`➕ Add Another Product`** — it queues Product #1 and clears the technical fields so you can enter Product #2 (works in both **Add RFQ** and **Edit RFQ** modes).
-   - Clicking **`💾 Save RFQ Lead`** automatically creates separate linked inquiry rows (`Sr #...`) for each product with the same customer details.
+   - Clicking **`💾 Save RFQ Lead`** (or submitting from the website RFQ modal) automatically creates separate linked inquiry rows (`Sr #...`) and immediately opens a confirmation popup with the registered `Sr #`.
 4. **Inquiry Statuses**:
    - Set **Inquiry Status** to **`QUOTATION REQ.`** to send it directly to the Sales Engineering / ERP **Pending Quotations** queue with an incoming RFQ notification.
    - Use **`CONTACTED`** after initial client contact (WhatsApp / Call).

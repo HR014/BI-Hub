@@ -382,7 +382,7 @@ Read the [Setup Guide](SETUP_GUIDE.md) for local startup and the [Developer Guid
 
 ---
 
-*Last updated: December 2026 · v2.1*
+*Last updated: 14 December 2026 · v2.2*
 
 ## Projects module — recent enhancements
 
@@ -422,6 +422,11 @@ In **Sales → Overview**, choose **FY 2025–26** to use the local JSON sales a
 - **Multi-Product Inquiries (`➕ Add Another Product`), PDF-to-ERP Parser & Handover Guides (`nav.js`, `server.js`, `docs/`)**:
   - Add or edit an inquiry with multiple products (`➕ Add Another Product`) to automatically create separate linked `Sr #` inquiries.
   - Full PDF-to-ERP converter (`/api/admin/quotation-folders/parse-file`, `parse-upload`, `view`) supporting both Word `Technical Sheet` (multi-area `PROJECT COST` sums) and ERP `ANNEXURE 1.x` PDFs plus inline original PDF streaming.
-  - Detailed team user guides:
-    - [Sales Team Handover & User Guide](docs/SALES_USER_GUIDE.md)
-    - [Service Team Handover & User Guide](docs/SERVICE_USER_GUIDE.md)
+  - Detailed team user guides & versioned PDFs:
+    - [Sales Team Handover & User Guide](docs/SALES_USER_GUIDE.md) ([PDF v2.2](docs/Malgudi_Sales_Team_User_Guide_v2.2.pdf))
+    - [Service Team Handover & User Guide](docs/SERVICE_USER_GUIDE.md) ([PDF v2.2](docs/Malgudi_Service_Team_User_Guide_v2.2.pdf))
+    - [Malgudi BI Hub Developer & Operations Guidebook (PDF v2.2)](docs/Malgudi_BI_Hub_Guide_v2.2.pdf)
+- **v2.2 Updates (14 Dec 2026 — Passwords, Instant RFQ Popup & Smart Hoist Forms)**:
+  - **Self-Service Change Password (`POST /api/hub/change-password`)**: Every BI Hub user can update their own password directly from the header `🔑 Password` dialog without sharing admin credentials.
+  - **Instant RFQ Confirmation Popup (`showRfqStatusPopup` / `server.js` / `service-rfqs.js`)**: `POST /api/rfq` caps synchronous email/WhatsApp wait at `2500ms` via `Promise.race` so the confirmation modal opens immediately, wraps toast alerts in `try/catch`, forces `display: flex` overlay visibility, validates required Customer/Phone fields cleanly, and displays confirmation popups for Service RFQs as well.
+  - **Smart Hoist "Other" → Trolley `N/A` (`syncHoistTrolleyDefault` in `shared/nav.js`)**: Selecting `Other` in **Hoist Type**, **Hoist Make** (`Other / Customer Specified`), or **Beam Type** (`No ISMB (Other Support Structure)`) automatically switches **Right/Left Movement (Trolley)** to `N/A` (and restores `Power Trolley` when switched back).

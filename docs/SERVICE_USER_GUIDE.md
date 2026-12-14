@@ -51,4 +51,6 @@ Welcome to the **Service Module** in **Malgudi BI Hub** and **Malgudi ERP Core P
 
 ### Step 4: Service Saved Quotations & Folder Sync
 - Under **Saved Quotations**, Service users only see `302+` Service offers.
+- Submitting a new Service RFQ on **`services.html`** immediately displays the **Service RFQ Saved [Sr #...]** confirmation popup and refreshes the register.
+- Every Service user can update their own password anytime using **Password** in the BI Hub header or **🔑 Password** in the ERP header.
 - Use **`📄 PDF`** to open the original PDF directly from the Service folder, **`🧹 Remove Duplicates`** if a synced file overlaps an existing sequence, and Search / Status / Date filters to track pending drafts.

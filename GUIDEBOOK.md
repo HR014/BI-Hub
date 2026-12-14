@@ -1306,7 +1306,7 @@ The Sales & Marketing platform runs **100% on your PC server's JSON datastore** 
 
 ---
 
-*Happy coding! — Malgudi Hub v2.1 · December 2026*
+*Happy coding! — Malgudi Hub v2.2 · 14 December 2026*
 
 ## 21. ERP integration and troubleshooting
 
@@ -1350,3 +1350,17 @@ The shared quotation summary combines **QUOTATION SHARED** and **PO EXPECTED**. 
    - International USD invoices capture `exchangeRate`, `sourceBasicValue`, and `sourceGrossValue` with a lockable standard INR rate (`mg_std_usd_rate`) so `salesDocs.js` stores accurate INR equivalents.
 4. **Demo Mode Auto-Start (`GET /api/demo/open`):**
    - Spawns `docs/demo/run-demo.js` on port `4310` with 100% fictional data and redirects to `http://127.0.0.1:4310/login.html` without touching `backend/data/`.
+
+---
+
+## 23. v2.2 Self-Service Passwords, RFQ Confirmation Popup & Hoist Form Automation (14 Dec 2026)
+
+1. **Self-Service Password Updates (`backend/server.js` `POST /api/hub/change-password` + `backend/hubUsersDb.js`):**
+   - Signed-in Hub users can update their password via the header **Password** modal (`openHubChangePasswordModal` in `frontend/shared/nav.js`), verified against `hub_users.json`.
+2. **Non-Blocking RFQ Confirmation Popup (`server.js`, `shared/nav.js`, `shared/service-rfqs.js`):**
+   - `POST /api/rfq` races `notifier.sendRfqNotifications(...)` against a `2500ms` timeout (`Promise.race`) so slow SMTP/WhatsApp responses never delay the browser confirmation popup.
+   - `showRfqStatusPopup` and `closeRfqStatusPopup` explicitly toggle `style.display = 'flex'` / `'none'` alongside `.open`, guard `showToast(...)` with `try/catch`, and scroll missing-field alerts into view in `submitEquipmentRfq`. Service RFQs (`services.html`) also trigger `window.showRfqStatusPopup(...)` after saving.
+   - Cache-busting query strings (`?v=20261214b`) across `index.html`, `rfq.html`, `lead-register.html`, `leads.html`, `sales.html`, and `services.html` ensure updated popup scripts load immediately.
+3. **Hoist "Other" Automatic Trolley `N/A` (`syncHoistTrolleyDefault` in `frontend/shared/nav.js`):**
+   - Added `Other` to **3. Hoist Type** and `N/A` to **4. Right/Left Movement (Trolley)** inside `_panel_hoist`.
+   - `onchange="syncHoistTrolleyDefault(prefix)"` monitors Hoist Type, Hoist Make, and Beam Type: selecting any `Other` option automatically sets Trolley to `N/A` and restores `Power Trolley` when returning to standard selections.
