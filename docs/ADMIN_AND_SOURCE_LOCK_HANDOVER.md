@@ -70,3 +70,21 @@ Your GitHub repositories (`HR014/BI-Hub.git` and `HR014/erp-system.git`) are con
 - **`git pull` (on the locked Office Server PC)**:
   - **Standard office users**: Cannot run `git pull`, `git reset`, or edit source/Working Engine files (`Permission denied`).
   - **Admin updates**: Because Windows UAC runs regular terminals without Admin tokens, either run `git pull` in **PowerShell (Run as Administrator)** OR run `.\Lock_Source_Folder.ps1 -Unlock` before pulling and `.\Lock_Source_Folder.ps1 -Lock` immediately afterward.
+
+---
+
+## 4. Disconnecting Your Personal Accounts Before Leaving (Offboarding Checklist)
+
+Before handing over the office PC and shifting development to your personal laptop:
+
+1. **Disconnect Antigravity & Personal Google Account**:
+   - Sign out of your personal Google/Antigravity account inside **Antigravity** on the office PC.
+   - Delete local Antigravity conversation/artifact history on the office PC (`%USERPROFILE%\.gemini\antigravity\brain\`).
+2. **Disconnect Personal GitHub Credentials from Office PC**:
+   - Open **Control Panel → Credential Manager → Windows Credentials**.
+   - Remove any saved entry for **`git:https://github.com`** (`HR014`) and any personal SSH keys in `%USERPROFILE%\.ssh\`, so the office PC cannot push to your personal GitHub account. *(For public/read-only `git pull`, use only read-only repo access.)*
+3. **Sign Out of Personal Browser & Cloud Sync Profiles**:
+   - Sign out of personal Chrome/Edge Google profiles, Gmail, and any personal **MEGA / OneDrive** accounts on the office PC (leave only company storage active).
+4. **Shift Code Development to Your Personal Laptop**:
+   - On your personal laptop, clone `HR014/BI-Hub.git` and `HR014/erp-system.git` into your clean **`sample-releases`** workspace (code + sample data only — **never** copy live company `backend/data/`, `.env`, `application.properties`, or `Y:\PC2` customer PDFs to your personal laptop).
+   - Keep `Lock_Source_Folder.ps1 -Lock` active on the office `Malgudi Hub and ERP` folder (locking both BI Hub and ERP).
