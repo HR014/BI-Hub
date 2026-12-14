@@ -92,6 +92,7 @@ app.use(express.static(path.join(__dirname, '../frontend'), {
 
 // ── PATHS ───────────────────────────────────────────────
 const DATA_DIR = path.join(__dirname, 'data');
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 // ── HELPERS ─────────────────────────────────────────────
 function readExcel(filename, sheetName) {
@@ -451,17 +452,29 @@ function readErpConfig() {
 }
 
 function writeErpConfig(cfg) {
+  fs.mkdirSync(path.dirname(ERP_CONFIG_PATH), { recursive: true });
   fs.writeFileSync(ERP_CONFIG_PATH, JSON.stringify(cfg, null, 2), 'utf8');
 }
 
 app.get('/api/demo/open', async (req, res) => {
-  const demoUrl = 'http://127.0.0.1:4310/login.html';
-  const isUp = () => new Promise((resolve) => {
-    const r = http.get('http://127.0.0.1:4310/api/leads', (resp) => { resp.resume(); resolve(resp.statusCode < 500); });
+  const hostName = String(req.get('host') || '127.0.0.1').split(':')[0] || '127.0.0.1';
+  const demoUrl = `http://${hostName}:4310/login.html`;
+  const isUp = (port, pathName) => new Promise((resolve) => {
+    const r = http.get(`http://127.0.0.1:${port}${pathName}`, (resp) => { resp.resume(); resolve(resp.statusCode < 500); });
     r.on('error', () => resolve(false));
     r.setTimeout(500, () => { r.destroy(); resolve(false); });
   });
-  if (!(await isUp())) {
+  const erpDemoScript = path.join(__dirname, '..', '..', 'erp-system', 'docs', 'demo', 'run-demo.js');
+  if (fs.existsSync(erpDemoScript) && !(await isUp(4311, '/api/hello'))) {
+    const erpChild = spawn(process.execPath, [erpDemoScript], {
+      cwd: path.join(__dirname, '..', '..', 'erp-system'),
+      env: { ...process.env, DEMO_PORT: '4311' },
+      detached: true,
+      stdio: 'ignore'
+    });
+    erpChild.unref();
+  }
+  if (!(await isUp(4310, '/api/health'))) {
     const demoScript = path.join(__dirname, '..', 'docs', 'demo', 'run-demo.js');
     if (fs.existsSync(demoScript)) {
       const child = spawn(process.execPath, [demoScript], {
@@ -471,9 +484,9 @@ app.get('/api/demo/open', async (req, res) => {
         stdio: 'ignore'
       });
       child.unref();
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 16; i++) {
         await new Promise((r) => setTimeout(r, 200));
-        if (await isUp()) break;
+        if (await isUp(4310, '/api/health')) break;
       }
     }
   }
