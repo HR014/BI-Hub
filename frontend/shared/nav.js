@@ -1222,6 +1222,8 @@ function renderScopeSelectCell(id, label, defaultScope = 'Vendor Scope') {
 
 const RFQ_PRODUCT_GALLERY = {
   eot: [
+    { src: 'shared/sgeot_cad.jpg', title: 'Single Girder EOT Crane (SGEOT)' },
+    { src: 'shared/dgeot_cad.png', title: 'Double Girder EOT Crane (DGEOT)' },
     { src: 'shared/rfq_dg_eot_1.jpg', title: 'Malgudi Twin Double Girder EOT Cranes' },
     { src: 'shared/rfq_dg_eot_2.png', title: 'Malgudi Double Girder EOT Load Handling' },
     { src: 'shared/rfq_dg_eot_3.png', title: 'Malgudi Dual-Bay Double Girder EOT System' },
@@ -1480,7 +1482,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
       <div class="rfq-form-grid" style="margin-top:0;gap:10px;">
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>Crane Type</label>
-          <select id="${prefix}_eot_subtype" class="auth-select">
+          <select id="${prefix}_eot_subtype" class="auth-select" onchange="syncEotImageBySubtype('${prefix}')">
             <option value="Single Girder EOT Crane">Single Girder EOT Crane</option>
             <option value="Double Girder EOT Crane">Double Girder EOT Crane</option>
             <option value="Portable Gantry Crane">Portable Gantry Crane</option>
@@ -1931,7 +1933,10 @@ function switchRfqEquipType(prefix, type) {
     if (b) b.classList.toggle('active', t === type);
   });
   let initialSlide = 0;
-  if (type === 'jib') {
+  if (type === 'eot') {
+    const subEl = document.getElementById(prefix + '_eot_subtype');
+    if (subEl && /double|dgeot/i.test(subEl.value || '')) initialSlide = 1;
+  } else if (type === 'jib') {
     const rotEl = document.getElementById(prefix + '_jib_rot');
     if (rotEl && /motor/i.test(rotEl.value || '')) initialSlide = 1;
   }
@@ -2350,6 +2355,18 @@ function syncJibImageByRotation(prefix) {
   }
 }
 window.syncJibImageByRotation = syncJibImageByRotation;
+
+function syncEotImageBySubtype(prefix) {
+  const subEl = document.getElementById(prefix + '_eot_subtype');
+  if (!subEl) return;
+  const cur = _rfqSliderState[prefix];
+  if (!cur || cur.type === 'eot') {
+    const v = subEl.value || '';
+    if (/double|dgeot/i.test(v)) renderRfqGallerySlide(prefix, 'eot', 1);
+    else if (/single|sgeot/i.test(v)) renderRfqGallerySlide(prefix, 'eot', 0);
+  }
+}
+window.syncEotImageBySubtype = syncEotImageBySubtype;
 
 function closeRfqStatusPopup() {
   const ov = document.getElementById('mgRfqStatusPopup');
