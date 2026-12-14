@@ -922,6 +922,49 @@ app.post('/api/admin/quotation-folders/sync', async (req, res) => {
   }
 });
 
+app.post('/api/quotations/save-pdf', async (req, res) => {
+  try {
+    const { fileName, pdfBase64, category, leadIds, quoteNo, quotationSharedValue, customerName } = req.body || {};
+    if (!fileName || !pdfBase64) {
+      return res.status(400).json({ success: false, error: 'fileName and pdfBase64 are required.' });
+    }
+    const cfg = readQuotationFoldersConfig();
+    const isService = String(category || '').toUpperCase() === 'SERVICE';
+    const targetDir = isService ? cfg.serviceQuotationDir : cfg.salesQuotationDir;
+    fs.mkdirSync(targetDir, { recursive: true });
+    const safeName = String(fileName).replace(/[\\/:*?"<>|]/g, '_').replace(/\.pdf$/i, '') + '.pdf';
+    const base64Body = String(pdfBase64).replace(/^data:[^,]+,/, '');
+    const buf = Buffer.from(base64Body, 'base64');
+    const savedPath = path.join(targetDir, safeName);
+    fs.writeFileSync(savedPath, buf);
+
+    let linkedCount = 0;
+    const refs = Array.isArray(leadIds) ? leadIds.filter(Boolean) : [];
+    const allLeads = leadDb.getLeads('all');
+    const targets = refs.length
+      ? allLeads.filter(l => refs.includes(String(l.Sr)) || refs.includes(l.id))
+      : allLeads.filter(l => {
+          const qn = String(l['Quotation No'] || '').trim().toUpperCase();
+          if (quoteNo && qn === String(quoteNo).trim().toUpperCase()) return true;
+          return customerName && String(l['Company Name'] || '').trim().toUpperCase() === String(customerName).trim().toUpperCase() && /QUOTATION/i.test(String(l['Inquiry Status'] || ''));
+        });
+
+    for (const lead of targets) {
+      await leadDb.attachQuotationToLead(lead.id || lead.Sr, {
+        fileName: safeName,
+        dataUrl: 'data:application/pdf;base64,' + buf.toString('base64'),
+        year: lead.FY,
+        quotationNo: quoteNo || undefined,
+        quotationSharedValue: quotationSharedValue || undefined
+      });
+      linkedCount++;
+    }
+    res.json({ success: true, savedPath, fileName: safeName, linkedCount, category: isService ? 'SERVICE' : 'SALES' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/hub/users', (req, res) => {
   res.json({ success: true, users: publicHubUsers() });
 });
