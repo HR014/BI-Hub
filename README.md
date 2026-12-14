@@ -419,3 +419,10 @@ In **Sales → Overview**, choose **FY 2025–26** to use the local JSON sales a
 - **Project Planning MOM-to-Commissioning & Charts (`shared/project-planning.js` + `backend/localWorkbooks.js`)**: Tracks `MOM / Kickoff` → `Design` → `Material` → `Fabrication` → `QC` → `Dispatch` → `Installation` → `Commissioning / Handover` with 6 KPI cards, 3 Chart.js charts (`Lifecycle Stage Completion`, `Production Status Mix`, `Monthly Dispatch Schedule`), and inline stage badges.
 - **USD Export Invoice Conversion & Rate Lock (`accounts.html` & `sales.html`)**: Standard INR conversion rate (`84.50` default) with lock/unlock toggle (`🔒`/`🔓`) and automatic INR conversion when saving International USD invoices to `/api/sales/docs`.
 - **Demo Mode Auto-Start & UX Polish (`server.js` `/api/demo/open`, `style.css`, `nav.js`, `lead-register.html`)**: One-click isolated Demo Mode auto-start on port `4310`, anti-autofill protection on all search bars, thicker high-contrast horizontal scrollbars, and Malgudi logo favicon on Lead Register.
+- **Multi-Product Inquiries (`➕ Add Another Product`), Admin Folder Lock & Handover Guides (`nav.js`, `server.js`, `docs/`, `scripts/`)**:
+  - Add or edit an inquiry with multiple products (`➕ Add Another Product`) to automatically create separate linked `Sr #` inquiries.
+  - Full PDF-to-ERP converter (`/api/admin/quotation-folders/parse-file`, `parse-upload`, `view`) supporting both Word `Technical Sheet` (multi-area `PROJECT COST` sums) and ERP `ANNEXURE 1.x` PDFs plus inline original PDF streaming.
+  - Detailed team guides & Windows Admin source-folder lock script:
+    - [Sales Team Handover & User Guide](docs/SALES_USER_GUIDE.md)
+    - [Service Team Handover & User Guide](docs/SERVICE_USER_GUIDE.md)
+    - [Admin Security, Source Lock & GitHub Handover](docs/ADMIN_AND_SOURCE_LOCK_HANDOVER.md) (`scripts/Lock_Source_Folder.ps1`)
