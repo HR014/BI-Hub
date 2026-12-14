@@ -1365,8 +1365,12 @@ app.post('/api/rfq', async (req, res) => {
       ...rfqData,
       sharedBy: rfqData.sharedBy || rfqData['Lead Owner'] || 'Website RFQ'
     });
-    // Notify Sales by email and run the optional WhatsApp alert.
-    const notifications = await notifier.sendRfqNotifications(result.rfq, rfqSheet);
+    // Send email & WhatsApp notifications asynchronously (wait at most 2.5s so RFQ confirmation popup appears immediately)
+    const notifyPromise = notifier.sendRfqNotifications(result.rfq, rfqSheet).catch(() => ({}));
+    const notifications = await Promise.race([
+      notifyPromise,
+      new Promise(resolve => setTimeout(() => resolve({ queued: true }), 2500))
+    ]);
     res.json({ ...result, inboxItem, notifications });
   } catch (err) {
     console.error('[API] Error saving RFQ:', err);

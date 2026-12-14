@@ -1676,14 +1676,15 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>3. Hoist Type</label>
-          <select id="${prefix}_hst_type" class="auth-select">
+          <select id="${prefix}_hst_type" class="auth-select" onchange="syncHoistTrolleyDefault('${prefix}')">
             <option value="Electric Wire Rope Hoist">Electric Wire Rope Hoist</option>
             <option value="Electric Chain Hoist">Electric Chain Hoist</option>
+            <option value="Other">Other</option>
           </select>
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>3b. Hoist Make</label>
-          <select id="${prefix}_hst_make" class="auth-select">
+          <select id="${prefix}_hst_make" class="auth-select" onchange="syncHoistTrolleyDefault('${prefix}')">
             ${HOIST_MAKE_OPTIONS_HTML}
           </select>
         </div>
@@ -1692,11 +1693,12 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
           <select id="${prefix}_hst_trolley" class="auth-select">
             <option value="Power Trolley">Power Trolley (Motorized)</option>
             <option value="Manual Push/Pull">Manual Push / Pull Trolley</option>
+            <option value="N/A">N/A</option>
           </select>
         </div>
         <div class="auth-form-group" style="margin-bottom:0;">
           <label>5. Beam Type</label>
-          <select id="${prefix}_hst_beam" class="auth-select">
+          <select id="${prefix}_hst_beam" class="auth-select" onchange="syncHoistTrolleyDefault('${prefix}')">
             <option value="ISMB Beam">ISMB Beam (Specify Flange Width)</option>
             <option value="No ISMB (Other Support Structure)">No ISMB (Other Support Structure)</option>
           </select>
@@ -2308,6 +2310,39 @@ function closeAllRfqWindows() {
   });
 }
 
+function syncHoistTrolleyDefault(prefix) {
+  const typeEl = document.getElementById(prefix + '_hst_type');
+  const makeEl = document.getElementById(prefix + '_hst_make');
+  const beamEl = document.getElementById(prefix + '_hst_beam');
+  const trolleyEl = document.getElementById(prefix + '_hst_trolley');
+  if (!trolleyEl) return;
+  const isOther =
+    (typeEl && /other/i.test(typeEl.value || '')) ||
+    (makeEl && /other/i.test(makeEl.value || '')) ||
+    (beamEl && /other/i.test(beamEl.value || ''));
+  if (isOther) {
+    if (!Array.from(trolleyEl.options).some(o => o.value === 'N/A')) {
+      const opt = document.createElement('option');
+      opt.value = 'N/A';
+      opt.textContent = 'N/A';
+      trolleyEl.appendChild(opt);
+    }
+    trolleyEl.value = 'N/A';
+  } else if (trolleyEl.value === 'N/A') {
+    trolleyEl.value = 'Power Trolley';
+  }
+}
+window.syncHoistTrolleyDefault = syncHoistTrolleyDefault;
+
+function closeRfqStatusPopup() {
+  const ov = document.getElementById('mgRfqStatusPopup');
+  if (ov) {
+    ov.classList.remove('open');
+    ov.style.display = 'none';
+  }
+}
+window.closeRfqStatusPopup = closeRfqStatusPopup;
+
 function showRfqStatusPopup({ title, subtitle, company, product, specs, owner, isDuplicate = false } = {}) {
   if (!isDuplicate) closeAllRfqWindows();
   const parts = [
@@ -2316,12 +2351,14 @@ function showRfqStatusPopup({ title, subtitle, company, product, specs, owner, i
     product ? `Equipment: ${product}` : '',
     owner ? `By: ${owner}` : ''
   ].filter(Boolean);
-  showToast({
-    type: isDuplicate ? 'warning' : 'success',
-    title: title || (isDuplicate ? 'RFQ Already Submitted' : 'RFQ Submitted Successfully!'),
-    message: parts.join(' • '),
-    duration: isDuplicate ? 5000 : 4200
-  });
+  try {
+    showToast({
+      type: isDuplicate ? 'warning' : 'success',
+      title: title || (isDuplicate ? 'RFQ Already Submitted' : 'RFQ Submitted Successfully!'),
+      message: parts.join(' • '),
+      duration: isDuplicate ? 5000 : 4200
+    });
+  } catch (e) { /* toast fallback */ }
   let ov = document.getElementById('mgRfqStatusPopup');
   if (!ov) {
     ov = document.createElement('div');
@@ -2334,10 +2371,10 @@ function showRfqStatusPopup({ title, subtitle, company, product, specs, owner, i
         <h3 id="mgRfqPopTitle" style="margin:0 0 6px;font-size:1.15rem;color:var(--txt);">RFQ Submitted</h3>
         <p id="mgRfqPopSub" style="margin:0 0 14px;font-size:0.84rem;color:var(--txt2);line-height:1.5;"></p>
         <div id="mgRfqPopDetails" style="text-align:left;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;font-size:0.8rem;color:var(--txt);line-height:1.65;margin-bottom:16px;"></div>
-        <button type="button" class="btn-rfq-action" style="padding:9px 26px;font-size:0.86rem;" onclick="document.getElementById('mgRfqStatusPopup').classList.remove('open');closeAllRfqWindows();">OK, Got It</button>
+        <button type="button" class="btn-rfq-action" style="padding:9px 26px;font-size:0.86rem;" onclick="closeRfqStatusPopup();closeAllRfqWindows();">OK, Got It</button>
       </div>
     `;
-    ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.remove('open'); });
+    ov.addEventListener('click', (e) => { if (e.target === ov) closeRfqStatusPopup(); });
     document.body.appendChild(ov);
   }
   const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -2356,6 +2393,7 @@ function showRfqStatusPopup({ title, subtitle, company, product, specs, owner, i
   } else {
     detEl.style.display = 'none';
   }
+  ov.style.display = 'flex';
   ov.classList.add('open');
 }
 window.showRfqStatusPopup = showRfqStatusPopup;
@@ -2368,7 +2406,9 @@ async function submitEquipmentRfq(prefix) {
     if (fb) {
       fb.innerHTML = '<div class="auth-err-msg" style="display:block;">⚠️ Please enter Company Name and Phone/WhatsApp number.</div>';
       fb.style.display = 'block';
+      try { fb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
     }
+    try { showToast({ type: 'warning', title: 'Missing Required Details', message: 'Please enter Company Name and Phone/WhatsApp number.' }); } catch (e) {}
     return;
   }
 
@@ -2752,8 +2792,9 @@ function populateStaffRfqModalFromLead(lead) {
       setV('hst_hol', d.hoist.hol);
       if (d.hoist.type) setStaffSelectVal('staff_rfq_hst_type', d.hoist.type);
       if (d.hoist.make) setStaffSelectVal('staff_rfq_hst_make', d.hoist.make);
-      if (d.hoist.trolley) setStaffSelectVal('staff_rfq_hst_trolley', d.hoist.trolley);
       if (d.hoist.beam) setStaffSelectVal('staff_rfq_hst_beam', d.hoist.beam);
+      if (d.hoist.trolley) setStaffSelectVal('staff_rfq_hst_trolley', d.hoist.trolley);
+      else syncHoistTrolleyDefault('staff_rfq');
       setV('hst_beam_mm', d.hoist.beamMm);
       if (d.hoist.scope) {
         Object.entries(d.hoist.scope).forEach(([k, v]) => { if (v) setStaffSelectVal('staff_rfq_hst_sc_' + k, v); });
@@ -3102,6 +3143,9 @@ function resetStaffAddRfqForm(keepDraft = false) {
     const el = document.getElementById(id);
     if (el) el.value = 'Malgudi Make';
   });
+  if (document.getElementById('staff_rfq_hst_type')) document.getElementById('staff_rfq_hst_type').value = 'Electric Wire Rope Hoist';
+  if (document.getElementById('staff_rfq_hst_beam')) document.getElementById('staff_rfq_hst_beam').value = 'ISMB Beam';
+  if (document.getElementById('staff_rfq_hst_trolley')) document.getElementById('staff_rfq_hst_trolley').value = 'Power Trolley';
   if (document.getElementById('staff_rfq_owner') && typeof getLoggedInLeadOwner === 'function') {
     document.getElementById('staff_rfq_owner').value = getLoggedInLeadOwner();
   }
@@ -3760,8 +3804,12 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
         result = await res.json();
         if (res.ok && result.success && result.lead) savedList.push(result.lead);
       }
-      savedLead = savedList[0] || result.lead;
-      if (savedList.length > 1) {
+      savedLead = savedList[0] || (result && result.lead) || null;
+      if (savedList.length > 0 && savedLead) {
+        res = { ok: true };
+        result = { success: true, lead: savedLead };
+      }
+      if (savedList.length > 1 && savedLead) {
         savedLead._multiSavedSrs = savedList.map(x => x.Sr || x['Sr no']).filter(Boolean);
       }
     }

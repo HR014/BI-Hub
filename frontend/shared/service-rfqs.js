@@ -349,6 +349,16 @@
       }
       if(attachment) await request('leads/'+encodeURIComponent(saved.id||saved.Sr)+'/attachment',{...attachment,year:saved.FY});
       form.hidden=true;byId('serviceReset').click();message('RFQ #'+saved.Sr+' saved. Select Prepare quotation to continue in ERP.');
+      if(typeof window.showRfqStatusPopup==='function'){
+        window.showRfqStatusPopup({
+          title:'Service RFQ Saved [Sr #'+saved.Sr+']!',
+          subtitle:'Saved into Service Lead Register & Service RFQ Sheet.',
+          company:saved['Company Name']||'',
+          product:'Service ('+(saved['Capacity / Specs']||'').split('—')[0].trim()+')',
+          specs:saved['Capacity / Specs']||'',
+          owner:saved['Lead Owner']||''
+        });
+      }
     }catch(error){
       if(saved){
         for(const el of form.elements) el.disabled=true;
