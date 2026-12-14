@@ -1033,7 +1033,7 @@ async function parseQuotationPdfBuffer(buf, fileName) {
       if (pHit) {
         const val = line.slice(pHit.length).trim();
         const cleanParam = pHit === 'Cranes Technical Type' ? 'Type' : pHit;
-        if (val) parsedSpecs.push({ section: currentSection, parameter: cleanParam, value: val });
+        if (val) parsedSpecs.push({ key: cleanParam, section: currentSection, parameter: cleanParam, value: val });
       }
     }
   };
