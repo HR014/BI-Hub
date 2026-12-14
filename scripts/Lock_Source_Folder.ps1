@@ -22,17 +22,19 @@ $hubDir = Join-Path $rootDir "malgudi-hub"
 $erpDir = Join-Path $rootDir "erp-system"
 $dataDir = Join-Path $hubDir "backend\data"
 $uploadsDir = Join-Path $hubDir "frontend\shared\uploads"
+$erpTargetDir = Join-Path $erpDir "backend\target"
 
 if ($Lock) {
     Write-Host "Locking main folder (both BI Hub & ERP) for Admin-only editing: $rootDir" -ForegroundColor Cyan
     icacls $rootDir /inheritance:r | Out-Null
     icacls $rootDir /grant:r "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "Users:(OI)(CI)RX" | Out-Null
-    foreach ($rwDir in @($dataDir, $uploadsDir)) {
+    if (-not (Test-Path -LiteralPath $erpTargetDir)) { New-Item -ItemType Directory -Path $erpTargetDir -Force | Out-Null }
+    foreach ($rwDir in @($dataDir, $uploadsDir, $erpTargetDir)) {
         if (Test-Path -LiteralPath $rwDir) {
-            icacls $rwDir /grant "Users:(OI)(CI)M" | Out-Null
+            icacls $rwDir /grant "Users:(OI)(CI)M" /T /C | Out-Null
         }
     }
-    Write-Host "Locked Malgudi Hub and ERP (both BI Hub and ERP). Standard Windows users have Read/Execute only; Administrators have Full Control." -ForegroundColor Green
+    Write-Host "Locked Malgudi Hub and ERP. Source files are Read/Execute only for standard users; data, uploads, and Maven target remain writable so BI Hub & ERP run normally." -ForegroundColor Green
 } else {
     Write-Host "Unlocking main folder (both BI Hub & ERP): $rootDir" -ForegroundColor Cyan
     icacls $rootDir /inheritance:e | Out-Null
