@@ -1114,6 +1114,25 @@ app.post('/api/admin/quotation-folders/parse-upload', async (req, res) => {
   }
 });
 
+app.get('/api/admin/quotation-folders/view', (req, res) => {
+  try {
+    const fileName = String(req.query.fileName || '').trim();
+    if (!fileName) return res.status(400).send('fileName is required');
+    const cfg = readQuotationFoldersConfig();
+    const isService = String(req.query.category || '').toUpperCase() === 'SERVICE';
+    const baseDir = isService ? cfg.serviceQuotationDir : cfg.salesQuotationDir;
+    const yrDir = resolveYearQuotationDir(baseDir);
+    const candidates = [path.join(yrDir, fileName), path.join(baseDir, fileName)];
+    const fullPath = candidates.find(p => fs.existsSync(p));
+    if (!fullPath) return res.status(404).send('PDF not found in configured folder');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${path.basename(fullPath)}"`);
+    fs.createReadStream(fullPath).pipe(res);
+  } catch (err) {
+    res.status(500).send(err.message);
+  }
+});
+
 app.get('/api/admin/quotation-folders', (req, res) => {
   const cfg = readQuotationFoldersConfig();
   res.json({
