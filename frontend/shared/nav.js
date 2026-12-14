@@ -2957,7 +2957,7 @@ function openStaffAddRfqModal(options = {}) {
   ensureStaffAddRfqModalInDOM();
   renderStaffRfqProductQueue();
   const multiWrap = document.getElementById('staffRfqMultiWrap');
-  if (multiWrap) multiWrap.style.display = (options && options.lead) ? 'none' : 'block';
+  if (multiWrap) multiWrap.style.display = 'block';
   const isEdit = Boolean(_staffRfqOpts.lead);
   if (isEdit) {
     populateStaffRfqModalFromLead(_staffRfqOpts.lead);
@@ -3736,6 +3736,16 @@ async function saveStaffAddRfqLead(openWhatsAppAfter = false) {
       });
       result = await res.json();
       savedLead = result.lead || existingLead;
+      const extraQueued = Array.isArray(window._staffRfqQueuedProducts) ? [...window._staffRfqQueuedProducts] : [];
+      for (const ent of extraQueued) {
+        try {
+          await fetch(`${MALGUDI.API}/leads`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...payload, 'Product Type': ent.productType, 'Capacity / Specs': ent.specsSummary, Remarks: ent.fullRemarks || payload.Remarks, rfqDetails: ent.rfqDetails || payload.rfqDetails, 'Quotation Date': '', FY: fy })
+          });
+        } catch {}
+      }
     } else {
       const queued = Array.isArray(window._staffRfqQueuedProducts) ? [...window._staffRfqQueuedProducts] : [];
       const entries = queued.length ? [...queued, ...(d.hasTypedSpecs ? [{ productType: prodToSave, specsSummary: specsToSave, rfqDetails: d.rfqDetails, fullRemarks: d.fullRemarks }] : [])] : [{ productType: prodToSave, specsSummary: specsToSave, rfqDetails: d.rfqDetails, fullRemarks: d.fullRemarks }];
