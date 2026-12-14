@@ -28,6 +28,8 @@ The Lead Tracker shows 14 metrics in two rows. Swipe sideways on narrow screens.
 
 > **Office access** — The Hub `start.bat` can open a public tunnel when `cloudflared` is installed. Use `npm start` for the Hub alone or the ERP startup launcher for the paired office services. Keep all real records, files and backups out of public releases.
 
+> **PC2 / Personal Laptop Demo Mode (No company data or MySQL required)** — Double-click `Start_Demo_Mode.bat` (or run `npm run demo`) after cloning on PC2 to launch **BI Hub Demo** on `http://127.0.0.1:4310/login.html` and **ERP Demo** on `http://127.0.0.1:4311/?companyCode=DEMO-CRANES` with isolated fictional data (`admin` / `demo123`, `sales` / `demo123`, `services` / `demo123`).
+
 ## 📋 Table of Contents
 
 1. [What This Project Does](#-what-this-project-does)

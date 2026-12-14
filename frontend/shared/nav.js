@@ -265,8 +265,14 @@ function buildNav(activePage) {
   if (document.getElementById('erpRegisterLink')) refreshErpRegistrationLink();
 
   const headerControls = document.querySelector('.hdr-right');
+  const isDemoPort = location.port === '4310';
   if (isStaff && headerControls && ['localhost','127.0.0.1'].includes(location.hostname)) {
-    headerControls.insertAdjacentHTML('afterbegin','<a class="btn-sm" href="/api/demo/open" target="_blank" rel="noopener noreferrer" style="font-size:.7rem;padding:3px 7px;opacity:.7;font-weight:500;">Demo ↗</a>');
+    headerControls.insertAdjacentHTML(
+      'afterbegin',
+      isDemoPort
+        ? '<span class="btn-sm" style="font-size:.7rem;padding:3px 8px;font-weight:700;background:rgba(245,158,11,0.14);color:var(--amber,#f59e0b);border:1px solid rgba(245,158,11,0.45);cursor:default;" title="Isolated Fictional Demo Mode (Port 4310)">🧪 DEMO MODE</span>'
+        : '<a class="btn-sm" href="/api/demo/open" target="_blank" rel="noopener noreferrer" style="font-size:.7rem;padding:3px 7px;opacity:.7;font-weight:500;">Demo ↗</a>'
+    );
   }
   const openActivity = new URLSearchParams(window.location.search).get('activity') === '1';
   if (isStaff && headerControls) {
@@ -4623,7 +4629,10 @@ window.openErpRegisterModal = function (e) {
           document.getElementById('erpRegAdminPass').value = '';
           const link = document.getElementById('erpRegisterLink');
           if (link) link.style.display = 'none';
-          if (data.active) window.location.assign('http://' + window.location.hostname + ':5173' + (data.launchParams || ''));
+          if (data.active) {
+        const erpPort = location.port === '4310' ? '4311' : '5173';
+        window.location.assign('http://' + window.location.hostname + ':' + erpPort + (data.launchParams || ''));
+      }
         } else {
           msg.dataset.state = 'error';
           msg.textContent = data.message || 'Registration failed.';

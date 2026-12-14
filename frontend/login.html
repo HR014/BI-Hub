@@ -135,7 +135,26 @@ body {overflow:auto;}
     </div>
     <h2>Welcome back 👋</h2>
     <p>Sign in to your Malgudi BI Hub</p>
-    <a id="localDemoLink" hidden href="/api/demo/open" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-bottom:10px;font-size:0.74rem;font-weight:500;color:var(--txt3);text-decoration:none;opacity:0.75;">Demo Mode ↗</a><script>document.getElementById('localDemoLink').hidden = !['localhost','127.0.0.1'].includes(location.hostname);</script>
+    <a id="localDemoLink" hidden href="/api/demo/open" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-bottom:10px;font-size:0.74rem;font-weight:500;color:var(--txt3);text-decoration:none;opacity:0.75;">Demo Mode ↗</a>
+    <div id="demoQuickBox" hidden style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);font-size:0.75rem;">
+      <div style="font-weight:800;color:#f59e0b;margin-bottom:6px;">🧪 DEMO MODE ACTIVE (Fictional Data · Port 4310)</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" onclick="fillDemoLogin('admin','demo123')" style="padding:4px 8px;border-radius:6px;border:1px solid rgba(245,158,11,0.4);background:rgba(245,158,11,0.15);color:inherit;cursor:pointer;font-weight:700;">Admin (demo123)</button>
+        <button type="button" onclick="fillDemoLogin('sales','demo123')" style="padding:4px 8px;border-radius:6px;border:1px solid rgba(59,130,246,0.4);background:rgba(59,130,246,0.15);color:inherit;cursor:pointer;font-weight:700;">Sales (demo123)</button>
+        <button type="button" onclick="fillDemoLogin('services','demo123')" style="padding:4px 8px;border-radius:6px;border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.15);color:inherit;cursor:pointer;font-weight:700;">Services (demo123)</button>
+      </div>
+    </div>
+    <script>
+      if (location.port === '4310') {
+        document.getElementById('demoQuickBox').hidden = false;
+      } else {
+        document.getElementById('localDemoLink').hidden = !['localhost','127.0.0.1'].includes(location.hostname);
+      }
+      function fillDemoLogin(u, p) {
+        document.getElementById('lu').value = u;
+        document.getElementById('lp').value = p;
+      }
+    </script>
     <div class="form-group">
       <label>Username or Email ID</label>
       <input type="text" id="lu" placeholder="Enter username or email (e.g. sales1@malgudicranes.com)" autocomplete="username">

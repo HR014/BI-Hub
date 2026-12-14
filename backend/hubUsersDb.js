@@ -19,6 +19,7 @@ const DEFAULT_USERS = {
 function readUsers() {
   try {
     if (!fs.existsSync(USERS_FILE)) {
+      fs.mkdirSync(path.dirname(USERS_FILE), { recursive: true });
       fs.writeFileSync(USERS_FILE, JSON.stringify(DEFAULT_USERS, null, 2), 'utf8');
       return { ...DEFAULT_USERS };
     }
@@ -30,6 +31,7 @@ function readUsers() {
 }
 
 function writeUsers(users) {
+  fs.mkdirSync(path.dirname(USERS_FILE), { recursive: true });
   fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
 }
 

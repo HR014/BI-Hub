@@ -5,6 +5,7 @@
   "description": "Malgudi BI Hub Root Workspace",
   "scripts": {
     "start": "npm --prefix backend start",
-    "dev": "npm --prefix backend run dev"
+    "dev": "npm --prefix backend run dev",
+    "demo": "node docs/demo/run-demo.js"
   }
 }
