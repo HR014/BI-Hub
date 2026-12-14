@@ -940,15 +940,103 @@ app.post('/api/admin/quotation-folders/parse-file', async (req, res) => {
     const quoteDate = dMatch && months[dMatch[2].toLowerCase()]
       ? `${dMatch[3].length === 2 ? '20' + dMatch[3] : dMatch[3]}-${months[dMatch[2].toLowerCase()]}-${dMatch[1].padStart(2, '0')}`
       : new Date().toISOString().slice(0, 10);
+
+    // Extract rich customer, technical sheet, and commercial line-item data so synced quotes convert into native ERP format
+    const toBlockMatch = text.match(/\bTo,\s*\r?\n\s*([^\r\n]+)\r?\n\s*([^\r\n]+)/i);
+    const custAttrMatch = text.match(/Name of the Customer\.?\s*([^\r\n]+)/i);
+    let customerName = (toBlockMatch?.[1] || '').trim() || (parts[1] || 'CUSTOMER').trim();
+    let customerLocation = (toBlockMatch?.[2] || '').trim();
+    if (/^(Kind Attention|Email|Enquiry|Sub|Dear)/i.test(customerLocation)) customerLocation = '';
+    if (!customerLocation && custAttrMatch?.[1]) {
+      const idx = custAttrMatch[1].indexOf(',');
+      if (idx > 0) customerLocation = custAttrMatch[1].slice(idx + 1).trim();
+    }
+    const contactMatch = text.match(/Kind\s*Attention\s*[:\-\s]+([^\r\n]+)/i);
+    const contactPerson = (contactMatch?.[1] || '').replace(/^[:\-\s]+/, '').trim();
+    const emailMatches = [...text.matchAll(/([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi)]
+      .map(m => m[1].trim())
+      .filter(e => !/@malgudicranes\.com$/i.test(e));
+    const customerEmail = emailMatches[0] || '';
+    const rfqDateMatch = text.match(/(?:Enquiry\s*Date|Your\s*Enquiry\s*Dtd)\s*[:\-\s]+([^\r\n]+)/i);
+    const rfqDate = (rfqDateMatch?.[1] || '').replace(/^[:\-\s]+/, '').trim();
+    const subjectMatch = text.match(/Sub(?:ject)?\s*[:\-\s]+([^\r\n]+)/i);
+    const subject = (subjectMatch?.[1] || '').replace(/^[:\-\s]+/, '').trim();
+    const prepMatch = text.match(/PREPARED\s+BY[^\r\n]*\r?\n\s*([A-Z0-9 ._-]{2,25})/i);
+    const preparedBy = (prepMatch?.[1] || '').split(/\s{2,}/)[0].trim();
+
+    // Parse commercial line items: "<sr> <itemName> <qty> <UOM> <rate> <total>"
+    const parsedItems = [];
+    const itemLineRe = /^\s*\d+\s+(.+?)\s+(\d+(?:\.\d+)?)\s+(NOS|NO|MTR|MTRS|SET|SETS|LOT|KG|MT|EA|UNIT)\s+[₹Rs.\s]*([\d,]+(?:\.\d{1,2})?)\s+[₹Rs.\s]*([\d,]+(?:\.\d{1,2})?)\s*$/gim;
+    let mItem;
+    while ((mItem = itemLineRe.exec(text)) !== null) {
+      const itemName = mItem[1].trim();
+      const quantity = Number(mItem[2]) || 1;
+      const unit = mItem[3].toUpperCase();
+      const unitPrice = toNum(mItem[4]);
+      if (itemName && unitPrice > 0) {
+        parsedItems.push({ itemName, description: '', quantity, unit, unitPrice });
+      }
+    }
+
+    // Parse Technical Sheet rows into ERP specs[] array
+    const parsedSpecs = [];
+    const techStart = text.search(/Technical\s*Sheet/i);
+    const techEnd = text.search(/ANNEXURE\s*[–-]\s*1|\bPRICE\s+QTY\s+UOM/i);
+    if (techStart >= 0) {
+      const techBlock = text.slice(techStart, techEnd > techStart ? techEnd : techStart + 4000);
+      const sectionNames = ['Cranes Technical', 'Parameter', 'Hoisting Unit', 'Cross Travel Unit', 'Long travel Unit', 'Long Travel Unit', 'Safety Features', 'Hoist Technical', 'Jib Crane'];
+      const paramNames = [
+        'Cranes Technical Type', 'Class X Duty', 'Height of Lift', 'Lifting Height', 'Service Platforms',
+        'Painting (Std.)', 'Crane Weight', 'Hoist Motor Rating', 'Overload protection', 'Motors (Carl Stahl Make)',
+        'Motors (SEW/NORD MAKE)', 'LT hooter /Flasher', 'Emergency switch', 'Radio Remote', 'Anti-Collusion',
+        'Anti-Collision', 'Hook - MAIN', 'No. Of Falls', 'Rope Diameter', 'Limit switch', 'Limit Switch',
+        'Hoist Speed', 'Hoist Make', 'Bay Length', 'C.T. Speed', 'C.T. Brake', 'CT Wheel', 'CT supply',
+        'LT speed', 'LT Wheel', 'Wheel Load', 'Hoist Nos.', 'Gear Box', 'HT Height', 'Standard', 'Capacity',
+        'Location', 'Painting', 'Speed', 'Busbar', 'Motors', 'Span', 'Type', 'VFD'
+      ];
+      let currentSection = 'Parameter';
+      for (const rawLine of techBlock.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || /^(Technical Sheet|Description Specification|Friday,|MALGUDI|Plot No\.|mallesh@|\d+\s*\|\s*P a g e|-- \d+ of)/i.test(line)) continue;
+        const secHit = sectionNames.find(s => s.toLowerCase() === line.toLowerCase());
+        if (secHit) { currentSection = secHit; continue; }
+        const pHit = paramNames.find(p => line.toLowerCase().startsWith(p.toLowerCase() + ' '));
+        if (pHit) {
+          const val = line.slice(pHit.length).trim();
+          const cleanParam = pHit === 'Cranes Technical Type' ? 'Type' : pHit;
+          if (val) parsedSpecs.push({ section: currentSection, parameter: cleanParam, value: val });
+        }
+      }
+    }
+
+    const findSpecVal = (re) => (parsedSpecs.find(s => re.test(s.parameter))?.value || '');
+    const rfqInputs = {
+      cap: (findSpecVal(/^Capacity$/i).match(/[\d.]+/) || [''])[0],
+      span: (findSpecVal(/^Span$/i).match(/[\d.]+/) || [''])[0],
+      hol: (findSpecVal(/^(Height of Lift|Lifting Height)$/i).match(/[\d.]+/) || [''])[0],
+      bayLength: (findSpecVal(/^Bay Length$/i).match(/[\d.]+/) || [''])[0],
+      hoistMake: findSpecVal(/^Hoist Make$/i),
+      dutyClass: findSpecVal(/Duty/i)
+    };
+
     res.json({
       success: true,
       quoteNumber: base,
-      customerName: (parts[1] || 'CUSTOMER').trim(),
+      customerName,
+      customerLocation,
+      contactPerson,
+      customerEmail,
+      rfqDate,
+      subject,
+      preparedBy,
       productCode: (parts[2] || '').trim(),
       quoteDate,
       basicTotal,
       grandTotal,
-      isSoftwareGenerated
+      isSoftwareGenerated,
+      items: parsedItems,
+      specs: parsedSpecs,
+      rfqInputs
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
