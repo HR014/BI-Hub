@@ -824,6 +824,19 @@ app.get('/api/projects/:id/attachment', (req, res) => {
 
 // ── API: HUB STAFF USERS & ADMIN MANAGEMENT ──────────────
 const QUOT_FOLDERS_CFG = path.join(__dirname, 'data', 'quotation_folders_config.json');
+function getCurrentFyLabel(dt = new Date()) {
+  const y = dt.getFullYear();
+  const m = dt.getMonth() + 1;
+  return m >= 4 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+}
+
+function resolveYearQuotationDir(baseDir) {
+  const clean = String(baseDir || '').trim();
+  if (!clean) return clean;
+  if (/20\d{2}\s*-\s*(?:20)?\d{2}/i.test(path.basename(clean))) return clean;
+  return path.join(clean, getCurrentFyLabel());
+}
+
 function readQuotationFoldersConfig() {
   const defaults = {
     salesQuotationDir: path.join(__dirname, 'data', 'quotations'),
@@ -914,8 +927,10 @@ app.post('/api/admin/quotation-folders/sync', async (req, res) => {
         }
       }
     };
-    await scanDir(cfg.salesQuotationDir, false);
-    await scanDir(cfg.serviceQuotationDir, true);
+    await scanDir(resolveYearQuotationDir(cfg.salesQuotationDir), false);
+    if (resolveYearQuotationDir(cfg.salesQuotationDir) !== cfg.salesQuotationDir) await scanDir(cfg.salesQuotationDir, false);
+    await scanDir(resolveYearQuotationDir(cfg.serviceQuotationDir), true);
+    if (resolveYearQuotationDir(cfg.serviceQuotationDir) !== cfg.serviceQuotationDir) await scanDir(cfg.serviceQuotationDir, true);
     res.json({ success: true, scanned, linked, ...cfg });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -930,7 +945,7 @@ app.post('/api/quotations/save-pdf', async (req, res) => {
     }
     const cfg = readQuotationFoldersConfig();
     const isService = String(category || '').toUpperCase() === 'SERVICE';
-    const targetDir = isService ? cfg.serviceQuotationDir : cfg.salesQuotationDir;
+    const targetDir = resolveYearQuotationDir(isService ? cfg.serviceQuotationDir : cfg.salesQuotationDir);
     fs.mkdirSync(targetDir, { recursive: true });
     const safeName = String(fileName).replace(/[\\/:*?"<>|]/g, '_').replace(/\.pdf$/i, '') + '.pdf';
     const base64Body = String(pdfBase64).replace(/^data:[^,]+,/, '');
