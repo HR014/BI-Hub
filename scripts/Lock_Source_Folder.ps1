@@ -24,26 +24,18 @@ $dataDir = Join-Path $hubDir "backend\data"
 $uploadsDir = Join-Path $hubDir "frontend\shared\uploads"
 
 if ($Lock) {
-    Write-Host "Locking software source folders for Admin-only editing: $rootDir" -ForegroundColor Cyan
-    foreach ($dir in @($hubDir, $erpDir)) {
-        if (Test-Path -LiteralPath $dir) {
-            icacls $dir /inheritance:r | Out-Null
-            icacls $dir /grant:r "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "Users:(OI)(CI)RX" | Out-Null
-        }
-    }
+    Write-Host "Locking main folder (both BI Hub & ERP) for Admin-only editing: $rootDir" -ForegroundColor Cyan
+    icacls $rootDir /inheritance:r | Out-Null
+    icacls $rootDir /grant:r "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "Users:(OI)(CI)RX" | Out-Null
     foreach ($rwDir in @($dataDir, $uploadsDir)) {
         if (Test-Path -LiteralPath $rwDir) {
             icacls $rwDir /grant "Users:(OI)(CI)M" | Out-Null
         }
     }
-    Write-Host "Source files locked. Standard Windows users have Read/Execute only; Administrators have Full Control." -ForegroundColor Green
+    Write-Host "Locked Malgudi Hub and ERP (both BI Hub and ERP). Standard Windows users have Read/Execute only; Administrators have Full Control." -ForegroundColor Green
 } else {
-    Write-Host "Unlocking software source folders: $rootDir" -ForegroundColor Cyan
-    foreach ($dir in @($hubDir, $erpDir)) {
-        if (Test-Path -LiteralPath $dir) {
-            icacls $dir /inheritance:e | Out-Null
-            icacls $dir /reset /T | Out-Null
-        }
-    }
-    Write-Host "Source files unlocked." -ForegroundColor Green
+    Write-Host "Unlocking main folder (both BI Hub & ERP): $rootDir" -ForegroundColor Cyan
+    icacls $rootDir /inheritance:e | Out-Null
+    icacls $rootDir /reset /T | Out-Null
+    Write-Host "Unlocked Malgudi Hub and ERP." -ForegroundColor Green
 }
