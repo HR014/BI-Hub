@@ -1,51 +1,45 @@
-# 📢 LinkedIn Demo Post & Screenshot Collection Guide
-
-> **Privacy Rule**: All screenshots and demo records in this folder are generated from `node docs/demo/run-demo.js` (port `3099`) using **100% fictional sample data** (`Apex Heavy Engineering`, `Zenith Logistics`, `Vanguard Steelworks`, etc.). No real company records, pricing, or client details are included.
+# LinkedIn Launch Kit — Malgudi BI Hub & Engineering ERP
 
 ---
 
-## 📝 Ready-to-Publish LinkedIn Post
+## 🎯 Post Header Options (Pick 1 Top Hook Line)
 
-**Headline / Hook:**
-Most manufacturing & engineering SMEs run their entire sales, costing, projects, and billing pipeline across disconnected Excel sheets, WhatsApp chats, and emails.
+**Option A (Recommended — Real Operations → Custom Software):**
+> **Most SMEs force their team to fit rigid off-the-shelf software. We did the opposite: we mapped how a crane manufacturing company actually works from first inquiry to dispatch — and built the exact software around it (100% offline-capable).**
 
-So I built a **Modular Business Intelligence (BI) Hub + Engineering ERP Platform** from scratch — turning inquiry-to-dispatch into a single, connected workflow.
+**Option B (Problem → Solution Punchy Hook):**
+> **From scattered Excel sheets, WhatsApp RFQs, and manual Word quotes to a unified, offline-first Business Intelligence Hub & Engineering ERP — built from the shop floor up.**
 
-**What the System Does (End-to-End Workflow):**
-1. **Marketing & Lead Capture (`BI Hub`)**: Website & team RFQs flow into a live Inquiry Inbox. Sales-1/Sales-2 inquiries marked *Quotation Required* automatically move to the Lead Register while alerting the Sales Team in real time.
-2. **Engineering Costing & Quotation Engine (`ERP — Spring Boot + React + MySQL`)**: Sales picks a Lead Reference directly from BI Hub, configures technical specs (EOT Cranes, Jib Cranes, Gantry, LCS, Electric Chain/Wire Rope Hoists), runs automated margin & structural costing, and exports multi-page A4 PDF quotations with `Page X of Y` footers and automatic revision tracking (`R1`, `R2`).
-3. **Sales & PO Reconciliation (`BI Hub`)**: Purchase Orders and Tax Invoices reconcile automatically (`OPEN` / `PARTIALLY CLOSED` / `CLOSED`) with live Target Turnover tracking.
-4. **Projects & Design Handover (`BI Hub`)**: Sales assigns a PO to Projects (keeping commercial amounts hidden from Design/Engineering), auto-generating a 10-stage execution checklist (`Design → Procurement → Fabrication → QC → Dispatch → Commissioning`) with GA drawing approvals.
-5. **Accounts & Export/Domestic Billing (`BI Hub`)**: Generates both **International Export Invoices** (USD/EUR, LUT, RODTEP/FEMA declarations, SWIFT/MICR) and **Indian GST Tax Invoices** (CGST/SGST/IGST) straight from pending POs.
-
-**Why Two Modular Apps (`BI Hub` + `ERP`)?**
-- **BI Hub** (`Node.js` + `Express` + `Chart.js` + `JSON DB`) stays fast and universal for any company.
-- **ERP** (`Java 17` + `Spring Boot` + `MySQL` + `React/Vite`) acts as an optional multi-tenant add-on that companies can register for when they need engineering costing & quotation automation.
-
-**Tech Stack:**
-`Java 17` · `Spring Boot 3` · `MySQL` · `React` · `Vite` · `Node.js` · `Express` · `Chart.js` · `html2pdf.js`
-
-#FullStackDevelopment #Java #SpringBoot #ReactJS #NodeJS #ERP #BusinessIntelligence #ManufacturingTech #SystemDesign #SoftwareEngineering
+**Option C (Architecture & Ownership Hook):**
+> **Zero cloud lock-in. Zero per-seat SaaS fees. Here is how we engineered an end-to-end Inquiry-to-Dispatch platform + interactive Website Mascot (*Mr. Crane*) for industrial crane manufacturing.**
 
 ---
 
-## 🖼️ Screenshot Collection Order (for LinkedIn Carousel / Post)
+## 📝 Full Ready-to-Publish LinkedIn Post Body
 
-Capture or use the sanitized screenshots in `docs/demo/screenshots/`:
+Most engineering & manufacturing SMEs run on fragmented tools: RFQs in emails and WhatsApp, lead trackers in Excel, quotations in Word templates, costing in separate spreadsheets, and project updates buried in chats.
 
-| Slide | File | Screen | Caption for LinkedIn Carousel |
-|-------|------|--------|-------------------------------|
-| **1** | `01_lead_tracker.png` | **Lead Tracker Analytics** | **1. Real-Time Lead Pipeline**: Live KPIs, monthly trends, funnel conversion, and follow-up tracking — zero manual Excel formulas. |
-| **2** | `02_projects_tracker.png` | **Projects Execution & Activities** | **2. Sales → Projects Handover**: POs convert into tracked execution projects with a 10-step checklist and Design isolation (no commercial amounts exposed). |
-| **3** | `03_accounts_invoice.png` | **Accounts & Invoice Generator** | **3. Dual-Format Billing**: Generate International Export Invoices (USD, LUT, RODTEP) or Indian GST Tax Invoices straight from pending POs. |
-| **4** | `04_erp_quotation_builder.png` | **ERP Quotation & Costing Wizard** | **4. Engineering ERP**: Multi-company quotation builder (Spring Boot + React + MySQL) with hoist/crane rate sheets, revision tracking, and A4 PDF export. |
+Instead of forcing teams into a generic SaaS tool, we shadowed every department inside a real crane manufacturing workflow and translated their exact daily process into two modular, **offline-first** software applications:
 
----
+### 🌐 1. Interactive Public Website + Mascot Assistant ("Mr. Crane")
+- Customers browse product portfolios (**Single/Double Girder EOT Cranes, Gantry Cranes, Jib Cranes, LCS Workstation Systems & Carl Stahl Electric Hoists**), submit structured technical RFQs, and interact with **Mr. Crane** — our custom animated brand mascot & quick-spec assistant.
 
-## 🔄 How to Re-Run the Safe Fictional Demo Anytime
+### ⚙️ 2. Offline-First & Local-LAN Architecture (Built for Real Factories)
+- **Runs Locally Without Internet Lock-In**: Host on an office PC and access across the factory/office Wi-Fi (`BI Hub` on Node.js/Express + JSON DB; `ERP` on Java 17 / Spring Boot + MySQL + React/Vite).
+- **Offline Quotation Folder Sync**: Directly scans local/shared quotation folders (`Sales` & `Service` separately), automatically parses uploaded/offline PDFs (line items, technical specs & commercial totals), and updates Lead Status & Values in one click.
+- **Offline Document Generation**: Generates standardized multi-page A4 PDF quotations (`Page X of Y`), executive Lead/Sales PDF & Word reports, and Outlook drafts locally without external APIs.
+- **Automated Local Backups & Clean PC2 Setup**: Built-in backup exporter (`erp.sql` + JSON snapshots), role-based module permissions, and one-click Demo Mode (`Port 4310 & 4311`) with isolated fictional data.
 
-```bash
-# Start isolated fictional demo on http://localhost:3099 (zero live office data)
-node docs/demo/run-demo.js
-```
-Open `http://127.0.0.1:3099/login.html` and sign in with `admin` / `demo123` (or `admin123`).
+### 🔄 3. End-to-End Business Workflow in One Connected System
+1. **Marketing & Lead Inbox (`BI Hub`)**: Website & team RFQs land in a live popup inbox. Sales inquiries move directly to the **Lead Register** with full FY analytics and 14 live KPIs in the **Lead Tracker**.
+2. **Engineering Costing & Working Engine (`ERP`)**: Automated **SGEOT / DGEOT / LCS Rail & Bay-wise** structural & hoist costing (`%` or fixed margin rules, `Total CT = Span + 1m`) — pushes straight into a quotation in one click.
+3. **Multi-Page Quotation Builder (`ERP`)**: Handles **Sales (`601+`)** and **Service (`302+` AMC/Installation/Audit/Spares)** separately, embeds technical CAD visuals, exports formatted A4 PDFs with automatic revision tracking (`R1`, `R2`), and syncs totals back to BI Hub.
+4. **Projects & Design Isolation (`BI Hub`)**: Converts won POs into a 10-stage engineering checklist (`Design → Procurement → Fabrication → QC → Dispatch → Commissioning`) while stripping confidential commercial pricing from the Design team view.
+5. **Sales PO Reconciliation & Dual Billing (`BI Hub Accounts`)**: Tracks `OPEN / PARTIAL / CLOSED` Purchase Orders and generates both **Indian GST Tax Invoices** and **International USD Export Invoices** (LUT / RODTEP / SWIFT).
+
+**Tech Stack:**  
+`Java 17` · `Spring Boot 3` · `MySQL` · `React 19` · `Vite 7` · `Node.js` · `Express` · `Chart.js` · `PDFKit` · `html2pdf.js`
+
+🎥 Watch the walkthrough below: starting on our public website with **Mr. Crane**, then switching into isolated **Demo Mode** across **BI Hub & ERP**!
+
+#SoftwareEngineering #FullStackDevelopment #ManufacturingTech #ERP #BusinessIntelligence #Java #SpringBoot #ReactJS #NodeJS #OfflineFirst #IndustrialAutomation #SystemDesign #MakeInIndia
