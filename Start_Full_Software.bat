@@ -27,5 +27,5 @@ start "" "http://localhost:5173"
 echo.
 echo [OK] Full software ready!
 echo      BI Hub : http://localhost:3000
-echo      ERP    : http://localhost:5173  (Default PC2 local login: admin / admin123)
+echo      ERP    : http://localhost:5173
 exit /b 0

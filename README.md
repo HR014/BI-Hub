@@ -16,6 +16,8 @@
 
 On the office host, open [BI Hub](http://localhost:3000) or [ERP](http://localhost:5173). On another office device, replace `localhost` with the host PC’s LAN address. Keep the host awake.
 
+**Start everything:** on the host PC, double-click `Start_Malgudi.bat` in this folder (or `Start Malgudi Hub and ERP.bat` in the folder above it). It starts BI Hub, the ERP screens and the ERP backend, waits until all three are ready (about a minute), opens both in the browser and shows the address other office PCs should use. Sign in with your own account; passwords are not listed in these guides.
+
 | Task | Where to go |
 | --- | --- |
 | Review an enquiry and assign an owner | Sales → RFQ Sheet → Lead Register |
@@ -28,9 +30,9 @@ The Lead Tracker shows 14 metrics in two rows. Swipe sideways on narrow screens.
 
 > **Office access** — The Hub `start.bat` can open a public tunnel when `cloudflared` is installed. Use `npm start` for the Hub alone or the ERP startup launcher for the paired office services. Keep all real records, files and backups out of public releases.
 
-> **PC2 / Personal Laptop Full Software Setup (MySQL)** — After cloning both repos (`BI-Hub` as `malgudi-hub` and `erp-system` side-by-side), run **`Setup_PC2.bat`** once to verify/install prerequisites, configure MySQL `erp_db` + `application.properties`, and install dependencies. Then double-click **`Start_Full_Software.bat`** to run **BI Hub (`localhost:3000`) + ERP (`localhost:5173` / `8080`)** (default logins: `admin` / `admin123`). Click **Demo Mode ↗** inside either live app anytime to auto-start Demo Mode (`4310` / `4311`).
+> **PC2 / Personal Laptop Full Software Setup (MySQL)** — After cloning both repos (`BI-Hub` as `malgudi-hub` and `erp-system` side-by-side), run **`Setup_PC2.bat`** once to verify/install prerequisites, configure MySQL `erp_db` + `application.properties`, and install dependencies. Then double-click **`Start_Full_Software.bat`** to run **BI Hub (`localhost:3000`) + ERP (`localhost:5173` / `8080`)** (sign in with your assigned account). Click **Demo Mode ↗** inside either live app anytime to auto-start Demo Mode (`4310` / `4311`).
 
-> **PC2 Standalone Demo Mode (Zero MySQL / Java required)** — Double-click `Start_Demo_Mode.bat` (or run `npm run demo`) after cloning on PC2 to launch **BI Hub Demo** on `http://127.0.0.1:4310/login.html` and **ERP Demo** on `http://127.0.0.1:4311/?companyCode=DEMO-CRANES` with isolated fictional data (`admin` / `demo123`, `sales` / `demo123`, `services` / `demo123`).
+> **PC2 Standalone Demo Mode (Zero MySQL / Java required)** — Double-click `Start_Demo_Mode.bat` (or run `npm run demo`) after cloning on PC2 to launch **BI Hub Demo** on `http://127.0.0.1:4310/login.html` and **ERP Demo** on `http://127.0.0.1:4311/?companyCode=DEMO-CRANES` with isolated fictional data (use the demo sign-in buttons on the login page).
 
 ## 📋 Table of Contents
 
@@ -103,7 +105,8 @@ malgudi-hub/
 ├── GUIDEBOOK.md                 ← Beginner → Advanced code guide
 ├── .gitignore
 ├── package.json
-├── start.bat                    ← Quick-start script (Windows)
+├── Start_Malgudi.bat            ← One-click start: Hub + ERP screens + ERP backend (Windows)
+├── start.bat                    ← Starts Hub + ERP and an optional public tunnel (Windows)
 │
 ├── backend/
 │   ├── server.js                ← 🧠 Main Express server + all API routes
@@ -204,7 +207,7 @@ http://localhost:3000
 ```
 
 ### Quick Start (Windows)
-Use the root `npm start` command for local startup. The Windows launcher `start.bat` starts Hub and ERP when you run it (it does not add a Windows sign-in auto-start) and opens a public Quick Tunnel if `cloudflared` is present.
+Double-click `Start_Malgudi.bat` to start BI Hub and both parts of ERP and open them. Use the root `npm start` command to start the Hub alone. The Windows launcher `start.bat` starts Hub and ERP when you run it (it does not add a Windows sign-in auto-start) and opens a public Quick Tunnel if `cloudflared` is present.
 
 ---
 ## 👥 Staff Accounts & Email OTP Login

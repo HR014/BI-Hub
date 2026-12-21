@@ -265,7 +265,7 @@ Use a sample enquiry to verify lead lookup, draft save and sharing. Back up the 
 
 ## Start Hub and ERP
 
-Hub and ERP do not start on their own at Windows sign-in. Double-click `start.bat` (or `Start_Full_Software.bat`) in the Hub checkout after installing both applications and configuring MySQL. It starts Hub on port 3000 and ERP on ports 5173 and 8080 in the background and opens both in the browser. If ERP is installed outside the sibling `erp-system` folder, set `MALGUDI_ERP_DIR` to its location first. Service logs are in `%LOCALAPPDATA%\Malgudi\Startup`.
+Hub and ERP do not start on their own at Windows sign-in. Double-click `Start_Malgudi.bat` in the Hub checkout (or `Start Malgudi Hub and ERP.bat` in the folder above it) after installing both applications and configuring MySQL. It starts Hub on port 3000 and ERP on ports 5173 and 8080 in the background and opens both in the browser. It also lists the address other office PCs should use. `start.bat` and `Start_Full_Software.bat` still work the same way. If ERP is installed outside the sibling `erp-system` folder, set `MALGUDI_ERP_DIR` to its location first. Service logs are in `%LOCALAPPDATA%\Malgudi\Startup`.
 
 To have them start at every Windows sign-in instead, run `Start_Malgudi_AutoBoot.bat --install "C:\path\to\malgudi-hub"` once from the ERP checkout. It adds a "Malgudi Hub and ERP" shortcut to the Startup folder (Win+R → `shell:startup`); delete that shortcut to turn auto-start off again.
 

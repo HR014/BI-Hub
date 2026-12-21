@@ -20,6 +20,8 @@
 
 [Hub overview](README.md) · [Installation](SETUP_GUIDE.md) · [Compare totals](#compare-like-for-like-totals)
 
+**Start everything:** on the host PC, double-click `Start_Malgudi.bat` in this folder (or `Start Malgudi Hub and ERP.bat` in the folder above it). It starts BI Hub, the ERP screens and the ERP backend, waits until all three are ready (about a minute), opens both in the browser and shows the address other office PCs should use. Sign in with your own account; passwords are not listed in these guides.
+
 ### Review an RFQ and prepare the quotation
 
 1. In **Sales → RFQ Sheet**, check the customer, date, product, equipment details and lead owner. Merge only enquiries that are missing from the Lead Register. Record the resulting serial number.
