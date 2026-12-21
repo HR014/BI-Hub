@@ -6,10 +6,10 @@
 .hero:hover .slide-bg{transform:scale(1.04);}
 
 /* Crane imagery via SVG patterns + gradient backgrounds */
-.slide-bg-1{background-image:url('shared/overhead_crane.jpg');background-size:cover;background-position:center;}
-.slide-bg-2{background-image:url('shared/gantry_crane.jpg');background-size:cover;background-position:center;}
-.slide-bg-3{background-image:url('shared/jib_crane.jpg');background-size:cover;background-position:center;}
-.slide-bg-4{background-image:url('shared/factory_crane.jpg');background-size:cover;background-position:center;}
+.slide-bg-1{background-image:url('overhead_crane.jpg');background-size:cover;background-position:center;}
+.slide-bg-2{background-image:url('gantry_crane.jpg');background-size:cover;background-position:center;}
+.slide-bg-3{background-image:url('jib_crane.jpg');background-size:cover;background-position:center;}
+.slide-bg-4{background-image:url('factory_crane.jpg');background-size:cover;background-position:center;}
 
 /* Realistic crane silhouette SVG backgrounds */
 .slide-crane-art{position:absolute;right:0;top:0;bottom:0;width:55%;opacity:.18;overflow:hidden;}

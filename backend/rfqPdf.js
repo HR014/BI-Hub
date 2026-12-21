@@ -40,10 +40,11 @@ function pickDefaultProductImage(productType, equipType, extra = '') {
     return /motor/i.test(combined) ? 'jib_motorized.png' : 'jib_manual.png';
   }
   if (/hoist/.test(combined) && !/eot|gantry|girder/.test(combined)) return 'hoists/carlstahl_es_chain_hoist.jpg';
-  if (/double\s*girder|\bdgeot\b/.test(combined)) return 'dgeot_cad.png';
+  // dgeot_cad.png shows a double girder Goliath crane; use the real DG EOT photo instead.
+  if (/double\s*girder|\bdgeot\b/.test(combined)) return 'rfq_dg_eot_1.jpg';
   if (/single\s*girder|\bsgeot\b/.test(combined)) return 'sgeot_cad.jpg';
   if (/gantry|goliath/.test(combined)) return 'gantry_crane.jpg';
-  return 'dgeot_cad.png';
+  return 'rfq_dg_eot_1.jpg';
 }
 
 /**

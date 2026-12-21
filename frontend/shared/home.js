@@ -85,27 +85,97 @@ async function fetchSalesSummary() {
   }
 }
 
-async function loadHome() {
-  const fy = getCurrentFY();
-  const fyStart = `${fy.split('-')[0]}-04-01`;
+// ── STAFF FILTER BAR (Period · State · Product · Owner · Source · Status) ──
+// The figures and charts below use only the leads that pass these filters, matched the
+// same way as on Lead Tracker. "Won (Month)" comes from the Sales sheet and is not filtered.
+let _homeLeads = [];
+let _homeLoaded = false;
 
+function homeYmd(d) {
+  const s = String(d || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  if (/^\d{5}(?:\.\d+)?$/.test(s)) {
+    const dt = new Date(Math.round((Number(s) - 25569) * 86400 * 1000));
+    return isNaN(dt) ? '' : dt.toISOString().slice(0, 10);
+  }
+  const dt = new Date(s);
+  if (!s || isNaN(dt)) return '';
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+const homeProduct = v => (typeof HubProducts !== 'undefined' ? HubProducts.family(v) : String(v || '').trim());
+const homeStage = l => (typeof LeadStages !== 'undefined' ? LeadStages.stage(l) : String(l['Inquiry Status'] || '').trim().toUpperCase());
+
+function populateHomeFilters(leads) {
+  const unique = fn => [...new Set(leads.map(fn).filter(Boolean))].sort();
+  [['fState', l => l['State']], ['fProd', l => homeProduct(l['Product Type'])],
+   ['fOwner', l => l['Lead Owner']], ['fSrc', l => l['Lead Source']]].forEach(([id, fn]) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.replaceChildren(new Option('All', ''), ...unique(fn).map(v => new Option(v, v)));
+    sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
+  });
+  const st = document.getElementById('fStatus');
+  if (st && typeof LeadStages !== 'undefined') LeadStages.fill(st, 'All');
+}
+
+function homeFilteredLeads() {
+  const val = id => (document.getElementById(id) || {}).value || '';
+  const from = val('fFrom'), to = val('fTo'), state = val('fState'), prod = val('fProd');
+  const owner = val('fOwner'), src = val('fSrc'), status = val('fStatus');
+  return _homeLeads.filter(l => {
+    const date = homeYmd(l.Date);
+    if (from && (!date || date < from)) return false;
+    if (to && (!date || date > to)) return false;
+    if (state && l['State'] !== state) return false;
+    if (prod && homeProduct(l['Product Type']) !== prod) return false;
+    if (owner && l['Lead Owner'] !== owner) return false;
+    if (src && l['Lead Source'] !== src) return false;
+    if (status && homeStage(l) !== status) return false;
+    return true;
+  });
+}
+
+// Read from the dates, not the Period dropdown, which updates a moment later on Reset.
+function homePeriodLabel() {
+  const from = (document.getElementById('fFrom') || {}).value || '';
+  const to = (document.getElementById('fTo') || {}).value || '';
+  if (!from && !to) return 'All Time';
+  const r = window.MalgudiPeriodFilter ? window.MalgudiPeriodFilter.ranges() : {};
+  const names = { THIS_MONTH: 'This Month', LAST_MONTH: 'Last Month', THIS_FY: 'This FY' };
+  for (const key of Object.keys(names)) {
+    if (r[key] && r[key].from === from && r[key].to === to) return names[key];
+  }
+  return `${from || '…'} to ${to || '…'}`;
+}
+
+// Called by every control in the filter bar (onchange="applyFilters()") and by Reset.
+function applyFilters() { if (_homeLoaded) renderHome(); }
+function renderCharts() { applyFilters(); }
+
+async function loadHome() {
   // 1. Fetch Data
   const [leadResp, sales] = await Promise.all([
     fetchData('leads', 'limit=2000'),
     fetchSalesSummary()
   ]);
 
-  const leads = (leadResp && leadResp.data) ? leadResp.data : [];
+  _homeLeads = (leadResp && leadResp.data) ? leadResp.data : [];
   const src = leadResp ? (leadResp.source || 'api') : 'sample';
   updateSyncStatus(src);
+  setV('h-rev-month', fmtINR(sales.monthRev)); // Actual Sales this month
+  setV('h-won-month', sales.count);           // Actual Invoice Count
 
-  // 2. Process Leads (Current FY only)
-  const fyLeads = leads.filter(l => {
-    const d = String(l.Date || '').trim();
-    return d && d >= fyStart;
-  });
-  
-  const won     = fyLeads.filter(l => /^(win|won|order won|po received|confirmed|accepted)$/i.test(l['Inquiry Status']||''));
+  populateHomeFilters(_homeLeads);
+  _homeLoaded = true;
+  renderHome();
+}
+
+function renderHome() {
+  // 2. Process Leads (those passing the filter bar)
+  const fyLeads = homeFilteredLeads();
+
+  const won     = fyLeads.filter(l => homeStage(l) === 'WIN' || /^(win|won|order won|po received|confirmed|accepted)$/i.test(l['Inquiry Status']||''));
   const wonAmt  = won.reduce((s,l) => s + parseVal(l['Expected Order Value']), 0);
   const pipeAmt = fyLeads.reduce((s,l) => s + parseVal(l['Expected Order Value']), 0);
   const convPct = fyLeads.length ? ((won.length / fyLeads.length)*100).toFixed(1) : 0;
@@ -113,12 +183,10 @@ async function loadHome() {
   // 3. Update KPIs
   setV('h-leads', fyLeads.length);
   setV('h-won', fmtINR(wonAmt));
-  setV('h-rev-month', fmtINR(sales.monthRev)); // Actual Sales this month
-  setV('h-won-month', sales.count);           // Actual Invoice Count
   setV('h-rev', fmtINR(pipeAmt));
   setV('h-conv', convPct + '%');
-  
-  document.getElementById('h-leads-d').textContent = `FY ${fy}`;
+
+  document.getElementById('h-leads-d').textContent = homePeriodLabel();
 
   // 4. Render Charts
   const O = getChartOpts();

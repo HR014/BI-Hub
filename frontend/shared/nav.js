@@ -1229,13 +1229,13 @@ function renderScopeSelectCell(id, label, defaultScope = 'Vendor Scope') {
 const RFQ_PRODUCT_GALLERY = {
   eot: [
     { src: 'shared/sgeot_cad.jpg', title: 'Single Girder EOT Crane (SGEOT)' },
-    { src: 'shared/dgeot_cad.png', title: 'Double Girder EOT Crane (DGEOT)' },
     { src: 'shared/rfq_dg_eot_1.jpg', title: 'Malgudi Twin Double Girder EOT Cranes' },
     { src: 'shared/rfq_dg_eot_2.png', title: 'Malgudi Double Girder EOT Load Handling' },
     { src: 'shared/rfq_dg_eot_3.png', title: 'Malgudi Dual-Bay Double Girder EOT System' },
     { src: 'shared/overhead_crane.jpg', title: 'Heavy Duty Double Girder EOT Crane' },
     { src: 'shared/single_girder_crane.jpg', title: 'Single Girder EOT Crane' },
-    { src: 'shared/gantry_crane.jpg', title: 'Portable Gantry Crane / Goliath' }
+    { src: 'shared/gantry_crane.jpg', title: 'Portable Gantry Crane / Goliath' },
+    { src: 'shared/dgeot_cad.png', title: 'Double Girder Goliath Crane' }
   ],
   jib: [
     { src: 'shared/jib_manual.png', title: 'Manual Slewing Pillar Jib Crane' },
