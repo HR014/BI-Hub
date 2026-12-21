@@ -263,8 +263,10 @@ Keep the Hub on port 3000. Follow the [ERP README](https://github.com/HR014/erp-
 
 Use a sample enquiry to verify lead lookup, draft save and sharing. Back up the operational JSON stores and uploaded files together in private storage.
 
-## Start Hub and ERP at Windows sign-in
+## Start Hub and ERP
 
-Run `start.bat` from the Hub checkout after installing both applications and configuring MySQL. It registers the ERP startup launcher with the path to this Hub checkout. If ERP is installed outside `%USERPROFILE%\harsh\erp-system`, set `MALGUDI_ERP_DIR` to its location first. The registered startup entry starts Hub on port 3000 and ERP on ports 5173 and 8080. Service logs are in `%LOCALAPPDATA%\Malgudi\Startup`. The sign-in launcher starts the local services in the background.
+Hub and ERP do not start on their own at Windows sign-in. Double-click `start.bat` (or `Start_Full_Software.bat`) in the Hub checkout after installing both applications and configuring MySQL. It starts Hub on port 3000 and ERP on ports 5173 and 8080 in the background and opens both in the browser. If ERP is installed outside the sibling `erp-system` folder, set `MALGUDI_ERP_DIR` to its location first. Service logs are in `%LOCALAPPDATA%\Malgudi\Startup`.
+
+To have them start at every Windows sign-in instead, run `Start_Malgudi_AutoBoot.bat --install "C:\path\to\malgudi-hub"` once from the ERP checkout. It adds a "Malgudi Hub and ERP" shortcut to the Startup folder (Win+R → `shell:startup`); delete that shortcut to turn auto-start off again.
 
 > **Note:** The Spring Boot ERP backend needs ~45–60 seconds to initialize (Maven compile + Tomcat startup). The launcher waits up to 120 seconds for ports 3000, 5173, and 8080 to become ready. Check `%LOCALAPPDATA%\Malgudi\Startup\startup.log` if a service doesn't appear.

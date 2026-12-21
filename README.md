@@ -204,7 +204,7 @@ http://localhost:3000
 ```
 
 ### Quick Start (Windows)
-Use the root `npm start` command for local startup. The Windows launcher can also register auto-start and open a public Quick Tunnel if `cloudflared` is present.
+Use the root `npm start` command for local startup. The Windows launcher `start.bat` starts Hub and ERP when you run it (it does not add a Windows sign-in auto-start) and opens a public Quick Tunnel if `cloudflared` is present.
 
 ---
 ## 👥 Staff Accounts & Email OTP Login

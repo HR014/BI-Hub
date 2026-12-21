@@ -1,7 +1,7 @@
 @echo off
 title Malgudi Cranes BI Hub + ERP System — Launcher
 echo =======================================================
-echo   Malgudi Cranes BI Hub & ERP — Auto-Start & Server
+echo   Malgudi Cranes BI Hub & ERP — Manual Start
 echo =======================================================
 
 :: 1. Ensure Windows Firewall allows ports 3000 (BI Hub) and 5173 (ERP)
@@ -14,13 +14,13 @@ if not %errorlevel%==0 (
     netsh advfirewall firewall add rule name="Malgudi ERP 5173" dir=in action=allow protocol=TCP localport=5173 >nul 2>&1
 )
 
-:: Register the sign-in launcher and start both applications now.
+:: Start both applications now. This does not add a Windows sign-in auto-start.
 if not defined MALGUDI_ERP_DIR set "MALGUDI_ERP_DIR=%~dp0..\erp-system"
 if not exist "%MALGUDI_ERP_DIR%\Start_Malgudi_AutoBoot.bat" (
     echo [ERROR] ERP startup launcher not found in "%MALGUDI_ERP_DIR%".
     exit /b 1
 )
-call "%MALGUDI_ERP_DIR%\Start_Malgudi_AutoBoot.bat" --install "%~dp0."
+call "%MALGUDI_ERP_DIR%\Start_Malgudi_AutoBoot.bat" "%~dp0."
 if errorlevel 1 (
     echo [ERROR] Check the logs in "%LOCALAPPDATA%\Malgudi\Startup".
     exit /b 1
