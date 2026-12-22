@@ -397,11 +397,11 @@ function ensureAuthModalsInDOM() {
             </p>
             <div class="auth-form-group">
               <label>Contact Person Name *</label>
-              <input type="text" id="suName" class="auth-input" placeholder="e.g. Kunal Satpute">
+              <input type="text" id="suName" class="auth-input" placeholder="e.g. Aarav Mehta">
             </div>
             <div class="auth-form-group">
               <label>Company / Plant Name *</label>
-              <input type="text" id="suCompany" class="auth-input" placeholder="e.g. John Finlay Mining Equipment Pvt Ltd">
+              <input type="text" id="suCompany" class="auth-input" placeholder="e.g. Apex Heavy Engineering Pvt Ltd">
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
               <div class="auth-form-group">
@@ -1509,7 +1509,7 @@ function buildTailoredRfqHtml(prefix, defaultType, opts = {}) {
     <div class="rfq-form-grid" style="margin-top:0;margin-bottom:14px;">
       <div class="auth-form-group" style="margin-bottom:0;position:relative;">
         <label>Company Name *</label>
-        <input type="text" id="${prefix}_company" class="auth-input" ${companyInputAttr} placeholder="e.g. John Finlay Mining / Tata AutoComp">
+        <input type="text" id="${prefix}_company" class="auth-input" ${companyInputAttr} placeholder="e.g. Apex Heavy Engineering / Zenith Logistics">
         ${staffMode ? `<div id="${prefix}_suggestBox" class="rfq-suggest-box"></div><div id="${prefix}_historyNote" style="display:none;font-size:0.7rem;color:#10b981;font-weight:600;margin-top:4px;"></div>` : ''}
       </div>
       <div class="auth-form-group" style="margin-bottom:0;">
@@ -3770,7 +3770,7 @@ async function loadStaffSampleRfqScreenshot() {
     img.src = sampleUrl;
     wrap.style.display = 'block';
     const info = document.getElementById('staffRfqPreviewInfo');
-    if (info) info.textContent = 'Sample RFQ (John Finlay Mining Equipment Email)';
+    if (info) info.textContent = 'Sample RFQ (Apex Heavy Engineering Demo Email)';
   }
   await runStaffRfqOcr(sampleUrl);
 }

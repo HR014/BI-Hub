@@ -363,7 +363,7 @@ async function parseQuotationDetails(buf, originalName) {
   }
   const meta = buf ? await extractQuotationMeta(buf, originalName) : { quotationNo: '', quotationSharedValue: 0 };
 
-  // Parse filename pattern e.g. "601-JOHN_FINLAY-10T_SGEOT--30-Nov-26.pdf" or "588-R1-PRESTO-3MT_PG-30-Nov-26.pdf"
+  // Parse filename pattern e.g. "601-APEX_HEAVY-10T_SGEOT--30-Nov-26.pdf" or "588-R1-ZENITH-3MT_PG-30-Nov-26.pdf"
   const baseName = String(originalName || '').replace(/\.[^.]+$/, '').replace(/^Quote_Sr\d+_\d+_/i, '');
   const cleanTokens = baseName.replace(/--+/g, '-').split('-').map(s => s.trim()).filter(Boolean);
   let fileQuoteNo = '';
