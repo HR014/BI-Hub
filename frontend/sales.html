@@ -5,9 +5,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
+  <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b4232b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Malgudi Hub"><link rel="apple-touch-icon" href="shared/app-icons/apple-touch-icon.png">
 <title>MCE Sales Dashboard — Malgudi Hub</title>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="shared/style.css?v=20261214b">
+  <link rel="stylesheet" href="shared/style.css?v=20261222a">
   <style>
     .hide-amt .kpi-amt,
     .hide-amt #kpi-revenue,
@@ -94,7 +95,7 @@
     <div class="hdr-right">
       <span id="syncStatus" style="font-size:.75rem;display:flex;align-items:center;gap:5px;"></span>
       <div class="refresh-bar"><span class="pulse"></span>Syncing in <span id="cdown">30</span>s</div>
-      <button class="btn-sm green" onclick="exportPDF()">Export PDF</button>
+      <button class="btn-sm green" onclick="exportPDF()">⬇ Export PDF</button>
       <button class="btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
       <div class="user-pill" onclick="doLogout()">
         <div class="user-av" id="userAv">A</div>
@@ -678,7 +679,7 @@
 
   <script src="shared/product-categories.js"></script>
   <script src="shared/lead-stages.js"></script>
-<script src="shared/nav.js?v=20261221a"></script><script src="shared/period-filter.js?v=20261219e"></script>
+<script src="shared/nav.js?v=20261222a"></script><script src="shared/period-filter.js?v=20261219e"></script>
   <script src="sales_mce_ma.js?v=20261204a"></script>
   <script>
     function switchSalesTab(tab) {

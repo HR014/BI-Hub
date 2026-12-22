@@ -188,15 +188,24 @@ Configure staff access for the office environment. The frontend contains develop
 
 ---
 
-## 📱 PART 7 — MOBILE ACCESS
+## 📱 PART 7 — PHONE APP (OFFICE WI-FI)
 
-Works automatically on any device on office WiFi:
-- Connect phone to office WiFi
-- Open browser → `http://192.168.1.XXX:3000`
-- Dashboard is fully responsive
+BI Hub and ERP install on a phone as apps, with their own Malgudi icon. They run from the office PC, so the phone must be on the office Wi-Fi and the PC must be running them (`Start_Malgudi.bat`).
 
-**Add to home screen (Android/iOS):**
-Chrome/Safari → Menu → "Add to Home Screen"
+1. Connect the phone to the office Wi-Fi.
+2. Open the address that `Start_Malgudi.bat` shows, for example `http://192.168.0.121:3000` for BI Hub or `http://192.168.0.121:5173` for ERP.
+3. Add it to the home screen:
+   - **iPhone (Safari):** Share button → **Add to Home Screen**. It opens full screen, like an app.
+   - **Android (Chrome):** ⋮ menu → **Add to Home screen** (or **Install app** when offered).
+4. Open the Malgudi icon and sign in with your own account.
+
+On phones the module menu is behind the **☰** button at the top left.
+
+**Keep the address fixed.** Give the office PC a reserved address in the Wi-Fi router (DHCP reservation), so the phone icons keep working after the PC restarts.
+
+**Android full-screen and offline page.** Android Chrome only opens the app full screen, and shows the "Can't reach the Malgudi server" page off the office Wi-Fi, when the address starts with `https://`. On a plain `http://` office address it still works, but opens with the browser's address bar. To get full screen, serve the Hub and ERP over `https://` with a certificate the phones trust.
+
+Phone apps never store leads, sales or quotations on the phone. Every screen loads fresh from the office PC.
 
 ---
 

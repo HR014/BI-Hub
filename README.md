@@ -16,6 +16,8 @@
 
 On the office host, open [BI Hub](http://localhost:3000) or [ERP](http://localhost:5173). On another office device, replace `localhost` with the host PC’s LAN address. Keep the host awake.
 
+**Phone app:** on the office Wi-Fi, open the Hub or ERP address on a phone and choose **Add to Home Screen**. See [Phone app](SETUP_GUIDE.md#-part-7--phone-app-office-wi-fi).
+
 **Start everything:** on the host PC, double-click `Start_Malgudi.bat` in this folder (or `Start Malgudi Hub and ERP.bat` in the folder above it). It starts BI Hub, the ERP screens and the ERP backend, waits until all three are ready (about a minute), opens both in the browser and shows the address other office PCs should use. Sign in with your own account; passwords are not listed in these guides.
 
 | Task | Where to go |

@@ -241,6 +241,14 @@ function redrawCharts() { loadHome(); }
 
 
 // ── ROLE-BASED VIEW CONTROLLER (DATA SECURITY) ──
+// Call/mail/brochure buttons and Mr. Crane are for public visitors only.
+function applyPublicWidgetsVisibility(isStaff) {
+  const fd = document.getElementById('publicFloatDock');
+  const mc = document.getElementById('mrCraneWidget');
+  if (fd) fd.style.display = isStaff ? 'none' : 'flex';
+  if (mc) mc.style.display = isStaff ? 'none' : 'flex';
+}
+
 function initHomePageView() {
   const isStaff = (typeof isStaffUser === 'function') ? isStaffUser() : false;
   const pubView = document.getElementById('customerPublicView');
@@ -249,10 +257,7 @@ function initHomePageView() {
   const welcomeStrip = document.getElementById('customerWelcomeStrip');
 
   document.querySelectorAll('.staff-hero-btn').forEach(el => { el.style.display = isStaff ? 'inline-flex' : 'none'; });
-  const fd = document.getElementById('publicFloatDock');
-  const mc = document.getElementById('mrCraneWidget');
-  if (fd) fd.style.display = isStaff ? 'none' : 'flex';
-  if (mc) mc.style.display = isStaff ? 'none' : 'flex';
+  applyPublicWidgetsVisibility(isStaff);
   if (isStaff) {
     if (pubView) pubView.style.display = 'none';
     if (welcomeStrip) welcomeStrip.style.display = 'none';
@@ -509,6 +514,10 @@ function sendMrCraneQuery() {
 }
 
 initHomePageView();
+// home.js loads before those widgets in index.html, so apply again once the page is parsed.
+document.addEventListener('DOMContentLoaded', () => {
+  applyPublicWidgetsVisibility((typeof isStaffUser === 'function') ? isStaffUser() : false);
+});
 
 // ── SITE MEDIA CMS: PUBLIC APPLY + ADMIN CONTROLS ──
 async function loadAndApplySiteMedia() {

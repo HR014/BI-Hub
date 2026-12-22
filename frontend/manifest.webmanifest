@@ -1,0 +1,74 @@
+{
+  "id": "/",
+  "name": "Malgudi BI Hub",
+  "short_name": "Malgudi Hub",
+  "description": "Malgudi Cranes BI Hub for leads, RFQs, sales and projects on the office network.",
+  "start_url": "/index.html?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#b4232b",
+  "icons": [
+    {
+      "src": "shared/app-icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "shared/app-icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "shared/app-icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Lead Register",
+      "url": "/lead-register.html",
+      "icons": [
+        {
+          "src": "shared/app-icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Lead Tracker",
+      "url": "/leads.html",
+      "icons": [
+        {
+          "src": "shared/app-icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "RFQ Sheet",
+      "url": "/rfq.html",
+      "icons": [
+        {
+          "src": "shared/app-icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Sales",
+      "url": "/sales.html",
+      "icons": [
+        {
+          "src": "shared/app-icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

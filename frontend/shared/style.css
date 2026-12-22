@@ -763,14 +763,35 @@ body.left-nav-collapsed .ls-link {
 }
 body.left-nav-collapsed .ls-link.active { box-shadow: inset 3px 0 var(--link-color, var(--blue)); }
 .left-sidebar .ls-ico { display: grid; place-items: center; width: 22px; height: 22px; line-height: 1; }
+/* Phone menu button and backdrop: hidden on desktop, used by the phone drawer below. */
+.mnav-btn { display: none; }
+.mnav-backdrop { display: none; }
 @media (max-width: 768px) {
-  body.has-left-nav { padding-left: 64px; }
-  body.has-left-nav .header { margin-left: -64px; width: calc(100% + 64px); }
-  .left-sidebar { width: 64px; padding: 12px 8px; }
-  .ls-title, .ls-lbl, .ls-link .dot { display: none; }
-  .ls-top { justify-content: center; }
-  .left-sidebar .ls-link { justify-content: center !important; padding: 0 !important; height: 40px; border-left: none; }
-  .left-sidebar .ls-link.active { box-shadow: inset 3px 0 var(--link-color, var(--blue)); }
+  /* On phones the left menu becomes a slide-out drawer so pages get the full width. */
+  body.has-left-nav, body.has-left-nav.left-nav-collapsed { padding-left: 0; }
+  body.has-left-nav .header, body.has-left-nav.left-nav-collapsed .header { margin-left: 0; width: 100%; }
+  body.has-left-nav .left-sidebar, body.has-left-nav.left-nav-collapsed .left-sidebar {
+    top: 0; width: min(270px, 84vw); padding: 14px 10px calc(14px + env(safe-area-inset-bottom));
+    z-index: 1300; transform: translateX(-105%); transition: transform .22s ease;
+    box-shadow: 0 0 40px rgba(0,0,0,.35);
+  }
+  body.mnav-open .left-sidebar { transform: none !important; }
+  body.has-left-nav.left-nav-collapsed .ls-title,
+  body.has-left-nav.left-nav-collapsed .ls-lbl,
+  body.has-left-nav.left-nav-collapsed .ls-link .dot { display: revert; }
+  body.has-left-nav.left-nav-collapsed .ls-top { justify-content: space-between; }
+  body.has-left-nav .left-sidebar .ls-link { justify-content: flex-start !important; padding: 11px 12px !important; height: auto; min-height: 44px; }
+  body.has-left-nav .left-sidebar .ls-link.ls-grp-btn { justify-content: space-between !important; }
+  body.has-left-nav .left-sidebar .ls-group .ls-link:not(.ls-grp-btn) { padding-left: 26px !important; }
+  body.has-left-nav .mnav-btn {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 40px; height: 40px; margin-right: 6px; border-radius: 10px; font-size: 1.25rem; line-height: 1;
+    background: var(--s2); border: 1px solid var(--bdr); color: var(--txt); cursor: pointer;
+  }
+  body.mnav-open .mnav-backdrop { display: block; position: fixed; inset: 0; z-index: 1250; background: rgba(0,0,0,.45); }
+  body.mnav-open { overflow: hidden; }
+  body.has-left-nav .ls-toggle { font-size: 0; width: 32px; height: 32px; }
+  body.has-left-nav .ls-toggle::after { content: '\2715'; font-size: .9rem; }
   .rfq-form-grid { grid-template-columns: 1fr; }
 }
 
@@ -1409,6 +1430,8 @@ body.charts-large .lead-stage-row { padding-block:7px; }
   body.has-left-nav .hdr-brand > :not(.hdr-logo), .header .refresh-bar { display:none !important; }
   body.has-left-nav .hdr-right { flex-wrap:nowrap !important; overflow-x:auto; scrollbar-width:thin; justify-content:safe flex-end; }
   body.has-left-nav .hdr-right > * { flex-shrink:0; }
+  .header .hdr-right .btn-txt { display:none; }
+  .header .hdr-right .btn-sm { min-width:36px; justify-content:center; }
   .main,.filter-bar { padding:10px; }
   .filter-bar { gap:7px; }
   .filter-bar .fg { flex-basis:calc(50% - 5px); }

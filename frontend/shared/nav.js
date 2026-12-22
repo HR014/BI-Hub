@@ -112,7 +112,47 @@ function checkAuth(redirectOnFail = true) {
   return u;
 }
 
+const isPhoneNav = () => window.matchMedia('(max-width: 768px)').matches;
+function setMobileNav(open) {
+  document.body.classList.toggle('mnav-open', !!open);
+  const btn = document.getElementById('mnavBtn');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+window.openMobileNav = () => setMobileNav(true);
+window.closeMobileNav = () => setMobileNav(false);
+function setupMobileNav(sidebar) {
+  const header = document.querySelector('header.header');
+  if (header && !document.getElementById('mnavBtn')) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'mnavBtn';
+    btn.className = 'mnav-btn';
+    btn.setAttribute('aria-label', 'Open menu');
+    btn.setAttribute('aria-controls', 'leftSidebarNav');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.textContent = '\u2630';
+    btn.addEventListener('click', () => setMobileNav(!document.body.classList.contains('mnav-open')));
+    header.insertBefore(btn, header.firstChild);
+  }
+  if (!document.querySelector('.mnav-backdrop')) {
+    const bd = document.createElement('div');
+    bd.className = 'mnav-backdrop';
+    bd.addEventListener('click', () => setMobileNav(false));
+    document.body.appendChild(bd);
+  }
+  if (!sidebar.dataset.mnav) {
+    sidebar.dataset.mnav = '1';
+    // Close the drawer once a page link is chosen; group headings only expand.
+    sidebar.addEventListener('click', e => {
+      if (e.target.closest('a.ls-link')) setMobileNav(false);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setMobileNav(false); });
+    window.matchMedia('(max-width: 768px)').addEventListener('change', e => { if (!e.matches) setMobileNav(false); });
+  }
+}
+
 function toggleLeftSidebar() {
+  if (isPhoneNav()) { setMobileNav(false); return; }
   document.body.classList.toggle('left-nav-collapsed');
   localStorage.setItem('mg_nav_collapsed', document.body.classList.contains('left-nav-collapsed') ? '1' : '0');
 }
@@ -174,6 +214,7 @@ function buildNav(activePage) {
       sidebar.className = 'left-sidebar';
       document.body.appendChild(sidebar);
     }
+    setupMobileNav(sidebar);
     const mkOpen = localStorage.getItem('mg_grp_mkt') !== '0';
     const slOpen = localStorage.getItem('mg_grp_sales') !== '0';
     const mkLink = (file, ico, lbl, color, active, isSub = false) => `
@@ -270,7 +311,7 @@ function buildNav(activePage) {
     headerControls.insertAdjacentHTML(
       'afterbegin',
       isDemoPort
-        ? '<span class="btn-sm" style="font-size:.7rem;padding:3px 8px;font-weight:700;background:rgba(245,158,11,0.14);color:var(--amber,#f59e0b);border:1px solid rgba(245,158,11,0.45);cursor:default;" title="Isolated Fictional Demo Mode (Port 4310)">🧪 DEMO MODE</span>'
+        ? '<span class="btn-sm" style="font-size:.7rem;padding:3px 8px;font-weight:700;background:rgba(245,158,11,0.14);color:var(--amber,#f59e0b);border:1px solid rgba(245,158,11,0.45);cursor:default;" title="Isolated Fictional Demo Mode (Port 4310)">🧪<span class="btn-txt"> DEMO MODE</span></span>'
         : '<a class="btn-sm" href="/api/demo/open" target="_blank" rel="noopener noreferrer" style="font-size:.7rem;padding:3px 7px;opacity:.7;font-weight:500;">Demo ↗</a>'
     );
   }
@@ -895,11 +936,31 @@ document.addEventListener('click', (e) => {
 // ══════════════════════════════════
 // THEME
 // ══════════════════════════════════
+// Header buttons like "⬇ Export": keep the icon on phones and hide the words (CSS .btn-txt).
+function compactHeaderButtons() {
+  document.querySelectorAll('.header .hdr-right button.btn-sm:not(#themeBtn)').forEach(btn => {
+    if (btn.dataset.compact || btn.children.length) return;
+    const m = btn.textContent.trim().match(/^([^\p{L}\p{N}\s]+)\s+(.+)$/u);
+    if (!m) return;
+    btn.dataset.compact = '1';
+    if (!btn.title) btn.title = m[2];
+    btn.setAttribute('aria-label', m[2]);
+    btn.textContent = m[1];
+    const t = document.createElement('span');
+    t.className = 'btn-txt';
+    t.textContent = ' ' + m[2];
+    btn.appendChild(t);
+  });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', compactHeaderButtons);
+else compactHeaderButtons();
+
 function initTheme() {
   const light = document.documentElement.dataset.theme === 'light';
   const button = document.getElementById('themeBtn');
   if (button) {
-    button.textContent = light ? '🌙 Dark' : '☀️ Light';
+    button.innerHTML = light ? '🌙<span class="btn-txt"> Dark</span>' : '☀️<span class="btn-txt"> Light</span>';
+    button.setAttribute('aria-label', light ? 'Dark mode' : 'Light mode');
     button.title = light ? 'Switch to dark mode' : 'Switch to light mode';
   }
   if (typeof Chart !== 'undefined') Chart.defaults.color = light ? '#475569' : '#cbd5e1';
@@ -5038,3 +5099,9 @@ window.openHubChangePasswordModal = function (e) {
   document.getElementById('hcpForm').reset();
   modal.style.display = 'flex';
 };
+
+// Phone app: the service worker only shows offline.html when the office server cannot be reached.
+// Browsers allow it on https:// and on localhost; on a plain http:// office address it is skipped.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+}

@@ -5,11 +5,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/jpeg" href="shared/malgudi_logo.jpg">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b4232b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Malgudi Hub"><link rel="apple-touch-icon" href="shared/app-icons/apple-touch-icon.png">
 <title>Lead Register (Full Screen) — Malgudi Cranes BI Hub</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/style.css?v=20261214b">
+<link rel="stylesheet" href="shared/style.css?v=20261222a">
 <style>
   .fs-main { padding: 14px 20px; }
+  @media (max-width: 640px) {
+    .fs-main { padding: 10px; }
+    .fs-toolbar { padding: 10px; }
+    .fs-filters { width: 100%; }
+    .fs-filters .fs-ctrl { flex: 1 1 140px; min-width: 0; }
+    .fs-filters #qSearch { min-width: 0 !important; flex-basis: 100%; }
+    .fs-actions { flex-wrap: wrap; width: 100%; }
+    .fs-actions #tblCount { flex-basis: 100%; }
+    .fs-actions > :is(button, a) { min-height: 36px; }
+  }
   .fs-toolbar {
     display: flex;
     align-items: center;
@@ -270,13 +281,19 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* Phones: freeze only the tick box and Company so the other columns can be swiped into view. */
+  @media (max-width: 640px) {
+    .fs-tbl-wrap td:nth-child(2), .fs-tbl-wrap td:nth-child(3) { position: static; }
+    .fs-tbl-wrap th:nth-child(2), .fs-tbl-wrap th:nth-child(3) { left: auto; }
+    .fs-tbl-wrap th:nth-child(4), .fs-tbl-wrap td:nth-child(4) { left: 34px; width: 140px; min-width: 140px; max-width: 140px; }
+  }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 <script src="shared/product-categories.js"></script>
 <script src="shared/lead-stages.js"></script>
-<script src="shared/nav.js?v=20261221a"></script><script src="shared/period-filter.js?v=20261219e"></script>
+<script src="shared/nav.js?v=20261222a"></script><script src="shared/period-filter.js?v=20261219e"></script>
 <script>initTheme();</script>
 
 <header class="header">
@@ -364,7 +381,7 @@
       <button class="btn-sm" onclick="resetFilters()" title="Reset Filters">↺ Reset</button>
       <button type="button" class="btn-sm" onclick="toggleBulkBar()" title="Show/Hide Bulk Status & Delete bar">⚡ Bulk</button>
     </div>
-    <div style="display:flex; align-items:center; gap:8px;">
+    <div class="fs-actions" style="display:flex; align-items:center; gap:8px;">
       <span id="tblCount" style="font-size:0.75rem; color:var(--txt2); font-weight:600;">—</span>
       <button type="button" class="btn-rfq-action" onclick="openRegisterAddRfq('sheet')" title="Add new RFQ using Technical RFQ Sheet (EOT / JIB / Hoist)">+ Add RFQ</button>
       <button type="button" class="btn-sm" onclick="openRegisterAddRfq('ocr')" style="border-color:rgba(16,185,129,0.45); color:var(--positive-ink); font-weight:700;" title="Upload a filled RFQ PDF, Screenshot, or Text to add or restore a lead">📄 Upload RFQ</button>

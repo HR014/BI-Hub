@@ -62,7 +62,9 @@ Record general arrangement drawing decisions under **Design & approvals**. Attac
 
 ### Display and access
 
-Light mode runs from 06:00 up to 18:00 on the device clock. Dark mode covers the remaining hours. The theme button selects a temporary override until the next change. After sleep, bring the tab into focus. If two PCs differ, check their clocks and time zones. Use the sidebar arrows to collapse modules and scroll wide tables inside their panels.
+Light mode runs from 06:00 up to 18:00 on the device clock. Dark mode covers the remaining hours. The theme button selects a temporary override until the next change. After sleep, bring the tab into focus. If two PCs differ, check their clocks and time zones. Use the sidebar arrows to collapse modules and scroll wide tables inside their panels. On a phone, tap **☰** at the top left to open the modules, and swipe tables sideways; the company name stays in view.
+
+To install BI Hub or ERP as a phone app on the office Wi-Fi, see [Phone app](SETUP_GUIDE.md#-part-7--phone-app-office-wi-fi).
 
 For office startup and backup, follow the ERP README. Keep a protected second backup away from the host. Use fictional records for training, screenshots and public demos.
 
