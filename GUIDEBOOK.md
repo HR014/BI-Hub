@@ -1368,3 +1368,24 @@ The shared quotation summary combines **QUOTATION SHARED** and **PO EXPECTED**. 
 3. **Hoist "Other" Automatic Trolley `N/A` (`syncHoistTrolleyDefault` in `frontend/shared/nav.js`):**
    - Added `Other` to **3. Hoist Type** and `N/A` to **4. Right/Left Movement (Trolley)** inside `_panel_hoist`.
    - `onchange="syncHoistTrolleyDefault(prefix)"` monitors Hoist Type, Hoist Make, and Beam Type: selecting any `Other` option automatically sets Trolley to `N/A` and restores `Power Trolley` when returning to standard selections.
+
+---
+
+## 24. Period Filter, Phone App (PWA), Clean Repo & Showcase Updates (21–23 Dec 2026)
+
+1. **ERP-Style Period Filter (`frontend/shared/period-filter.js`):**
+   - Provides **This Month**, **Last Month**, **This FY**, **All Time**, and **Custom Range** across dashboards, syncing cleanly with existing `#fFrom` / `#fTo` date inputs and honoring `?fFrom=&fTo=` query parameters in links.
+   - Executive **Home** dashboard filters (`home.js`) now filter Home KPIs and charts consistently with the rest of the Hub.
+2. **One-Click Office Startup (`Start_Malgudi.bat`):**
+   - Launches BI Hub (`:3000`), ERP frontend (`:5173`), and ERP API (`:8080`) together without registering automatic Windows sign-in startup (`start.bat` no longer creates an auto-start entry). Passwords are excluded from all docs and launchers.
+3. **Mobile Layout & Installable Phone App (PWA):**
+   - Every dashboard fits smaller phone screens with the **☰** slide-out module menu and horizontally swipeable tables (keeping the company column visible in **Lead Register**).
+   - Add BI Hub (and companion ERP) to the phone home screen over office Wi-Fi (`manifest.webmanifest`, `sw.js`, `offline.html`, icons) — no app store required and zero business data stored on the phone.
+4. **Data Privacy & Enriched Fictional Demo Mode (`3af59be`):**
+   - `/backend/data/` and `/GUIDEBOOK.pdf` are strictly gitignored so real leads, quotations, POs, and attachments are never committed to GitHub.
+   - Placeholder customer examples across `leadDb.js`, `lead-register.html`, `sales.html`, `nav.js`, and `sample_rfq.png` now use fictional demo companies (`Apex Heavy Engineering`, `Zenith Logistics`).
+   - `docs/demo/run-demo.js` ships enriched multi-month fictional fixtures (`FY 2025–26` & `FY 2026–27`: 41 leads, 10 POs, 10 invoices, 7 projects, 8 planning rows, and 8 Service RFQs).
+   - *Upgrade safety note:* on any office checkout that previously tracked files inside `backend/data/`, back up `backend/data/` before syncing `origin/main` (or use `git reset --mixed origin/main` + targeted checkout of non-data files) so live local data is never deleted from disk.
+5. **Companion ERP & Showcase Kit Updates (22–23 Dec 2026):**
+   - Companion ERP (`HR014/erp-system`) added the Technical Sheet Reference Engine (`SGEOT`, `DGEOT`, `LCS`; **Jib Crane** intentionally kept on the compact `buildJibCraneSpecs` template), merged 2nd RFQ technical sheets, `CLH 01/05/10` + LCS images, girder plate width updates (`350`/`450 mm`), LCS `No. of CT`/Hoists/Travel scaling, Export `USD ($)` quotations, A4 auto-fit + signatures/signoff, and phone PWA support.
+   - Updated `docs/demo/LINKEDIN_POST.md` (and `LinkedIn_Showcase_Kit/` videos) with the final HR Groups branding (`1 min 28 s` PC & Phone walkthrough and `1 min 52 s` full-screen walkthrough).

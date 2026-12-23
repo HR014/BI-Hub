@@ -65,7 +65,8 @@ function computeReportAnalytics(leads = [], opts = {}) {
     const rf = String(l['Quotation File'] || l['Quotation File Name'] || '').trim().replace(/^Quote_Sr\d+_\d+_/i, '').toLowerCase();
     if (rf) return `file:${rf}`;
     const rn = String(l['Quotation No'] || '').trim().toLowerCase();
-    if (rn) return `qno:${rn}`;
+    // Placeholders without a digit ("-", "AS PER OLD PO", "NA") are not real quotation numbers
+    if (/\d/.test(rn)) return `qno:${rn}`;
     return `id:${l.id || (String(l.FY || '') + '_' + String(l.Sr || idx))}`;
   };
 
@@ -322,8 +323,9 @@ function renderLeadReportPdfBuffer({ leads = [], fy = '2026-2027', filterSummary
     );
 
     // Helper: Horizontal Bar Chart Box
+    const barChartHeight = (rowCount) => 26 + Math.max(1, rowCount) * 15 + 6;
     const drawBarChart = (boxX, boxY, boxW, chartTitle, rows, barColor = '#2563eb') => {
-      const boxH = 26 + Math.max(1, rows.length) * 15 + 6;
+      const boxH = barChartHeight(rows.length);
       doc.roundedRect(boxX, boxY, boxW, boxH, 5).fillAndStroke('#ffffff', '#cbd5e1');
       doc.rect(boxX, boxY, boxW, 18).fill('#f1f5f9');
       doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(8).text(chartTitle, boxX + 8, boxY + 5, { width: boxW - 16, lineBreak: false });
@@ -344,12 +346,12 @@ function renderLeadReportPdfBuffer({ leads = [], fy = '2026-2027', filterSummary
 
     // 6. CHARTS ROW 1 & 2
     const halfW = (contentW - 10) / 2;
-    if (y + 160 > doc.page.height - 36) { doc.addPage(); y = 34; }
+    if (y + barChartHeight(Math.max(a.statusList.length, a.prodList.length)) > doc.page.height - 36) { doc.addPage(); y = 34; }
     const h1 = drawBarChart(left, y, halfW, 'INQUIRY STATUS BREAKDOWN', a.statusList.map(([k, v]) => ({ label: k, val: v })), '#2563eb');
     const h2 = drawBarChart(left + halfW + 10, y, halfW, 'TOP PRODUCTS / EQUIPMENT', a.prodList.map(([k, v]) => ({ label: k, val: v.count })), '#7c3aed');
     y += Math.max(h1, h2) + 10;
 
-    if (y + 160 > doc.page.height - 36) { doc.addPage(); y = 34; }
+    if (y + barChartHeight(Math.max(a.sourceList.length, a.stateList.length)) > doc.page.height - 36) { doc.addPage(); y = 34; }
     const h3 = drawBarChart(left, y, halfW, 'LEAD SOURCES', a.sourceList.map(([k, v]) => ({ label: k, val: v.count })), '#059669');
     const h4 = drawBarChart(left + halfW + 10, y, halfW, 'TOP STATES / REGIONS', a.stateList.map(([k, v]) => ({ label: k, val: v })), '#d97706');
     y += Math.max(h3, h4) + 10;
@@ -401,6 +403,7 @@ function renderLeadReportPdfBuffer({ leads = [], fy = '2026-2027', filterSummary
     const range = doc.bufferedPageRange();
     for (let i = range.start; i < range.start + range.count; i++) {
       doc.switchToPage(i);
+      doc.page.margins.bottom = 0; // footer sits in the margin; stops pdfkit adding blank pages
       doc.fillColor('#64748b').font('Helvetica').fontSize(7)
         .text(`Malgudi Cranes & Equipments Pvt. Ltd. — Period: ${a.effectiveFrom} to ${a.effectiveTo}  |  Page ${i + 1} of ${range.count}`,
           left, doc.page.height - 22, { width: contentW, align: 'center', lineBreak: false });

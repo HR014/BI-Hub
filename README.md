@@ -188,6 +188,16 @@ See [`SETUP_GUIDE.md`](SETUP_GUIDE.md) and [`GUIDEBOOK.md`](GUIDEBOOK.md) for de
 
 ---
 
+## ✨ Recent Updates (Dec 21–23, 2026)
+
+- **ERP-Style Period Filter & Home Filters (`8a8fd9d`)**: Added `This Month / Last Month / This FY / All Time / Custom Range` via `frontend/shared/period-filter.js` (honoring `?fFrom=&fTo=` URL links) and working filters across the Home executive dashboard.
+- **One-Click `Start_Malgudi.bat` (`ed961f6`, `e9194aa`)**: Starts BI Hub (`:3000`), ERP frontend (`:5173`), and ERP API (`:8080`) together without registering Windows sign-in auto-start; passwords removed from docs.
+- **Phone Layout & Installable PWA (`8eb3854`)**: Responsive mobile views (`☰` navigation drawer, horizontal swipeable tables with sticky company column in Lead Register) and `Add to Home Screen` app support over office Wi-Fi (zero business data stored on the phone).
+- **Zero Tracked Company Data & Enriched Demo Mode (`3af59be`)**: Untracked and gitignored `/backend/data/` completely while expanding fictional multi-month Demo Mode fixtures across Leads, Sales, Projects, Services, and Accounts.
+- **Updated LinkedIn Showcase Copy (`f8cf253`)**: Refreshed `docs/demo/LINKEDIN_POST.md` for the final HR Groups demo videos (`1 min 28 s` PC & Phone side-by-side and `1 min 52 s` full-screen walkthrough, with HR Groups intro/outro audio and top-right logo).
+
+---
+
 ## 🤝 Companion Repository
 
 - **[ERP System (`HR014/erp-system`)](https://github.com/HR014/erp-system)** — Engineering costing sheets, rate sheet management, and A4 techno-commercial quotation builder (React 19 + Vite + Spring Boot 3.5 + MySQL).
