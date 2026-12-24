@@ -201,3 +201,6 @@ See [`SETUP_GUIDE.md`](SETUP_GUIDE.md) and [`GUIDEBOOK.md`](GUIDEBOOK.md) for de
 ## 🤝 Companion Repository
 
 - **[ERP System (`HR014/erp-system`)](https://github.com/HR014/erp-system)** — Engineering costing sheets, rate sheet management, and A4 techno-commercial quotation builder (React 19 + Vite + Spring Boot 3.5 + MySQL).
+
+
+HR GROUPS
