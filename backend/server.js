@@ -836,6 +836,7 @@ app.get('/api/projects/:id/attachment', (req, res) => {
 });
 
 // ── API: HUB STAFF USERS & ADMIN MANAGEMENT ──────────────
+const { saveGeneratedQuotation } = require('./quotationFiles');
 const QUOT_FOLDERS_CFG = path.join(__dirname, 'data', 'quotation_folders_config.json');
 function getCurrentFyLabel(dt = new Date()) {
   const y = dt.getFullYear();
@@ -866,6 +867,11 @@ function readQuotationFoldersConfig() {
   } catch {}
   return defaults;
 }
+
+leadDb.setExtraQuotationDirs(() => {
+  const cfg = readQuotationFoldersConfig();
+  return [cfg.salesQuotationDir, cfg.serviceQuotationDir].flatMap(d => [resolveYearQuotationDir(d), d]);
+});
 
 function countPdfFiles(dirPath) {
   try {
@@ -1184,38 +1190,19 @@ app.post('/api/admin/quotation-folders', (req, res) => {
 app.post('/api/admin/quotation-folders/sync', async (req, res) => {
   try {
     const cfg = readQuotationFoldersConfig();
-    const allLeads = leadDb.getLeads('all');
-    let scanned = 0;
-    let linked = 0;
-    const scanDir = async (dirPath, isService) => {
+    const found = new Map();
+    const scanDir = (dirPath, isService) => {
       if (!dirPath || !fs.existsSync(dirPath)) return;
-      const files = fs.readdirSync(dirPath).filter(f => /\.pdf$/i.test(f));
-      for (const fileName of files) {
-        scanned++;
-        const base = fileName.replace(/\.pdf$/i, '').trim();
-        const parts = base.split('-');
-        const seq = parts[0] || '';
-        const cust = (parts[1] || '').trim().toUpperCase();
-        const match = allLeads.find(l => {
-          const isSvcLead = /^services?$/i.test(String(l['Product Type'] || ''));
-          if (isService !== isSvcLead) return false;
-          const qNo = String(l['Quotation No'] || '').trim().toUpperCase();
-          if (qNo && (qNo === base.toUpperCase() || qNo.startsWith(seq + '-'))) return true;
-          return cust && String(l['Company Name'] || '').trim().toUpperCase().includes(cust) && /QUOTATION/i.test(String(l['Inquiry Status'] || ''));
-        });
-        if (match) {
-          const fullPath = path.join(dirPath, fileName);
-          const buf = fs.readFileSync(fullPath);
-          const dataUrl = 'data:application/pdf;base64,' + buf.toString('base64');
-          await leadDb.attachQuotationToLead(match.id || match.Sr, { fileName, dataUrl, year: match.FY });
-          linked++;
-        }
+      for (const fileName of fs.readdirSync(dirPath)) {
+        if (/\.pdf$/i.test(fileName)) found.set(`${isService}|${fileName.toLowerCase()}`, { fileName, isService });
       }
     };
-    await scanDir(resolveYearQuotationDir(cfg.salesQuotationDir), false);
-    if (resolveYearQuotationDir(cfg.salesQuotationDir) !== cfg.salesQuotationDir) await scanDir(cfg.salesQuotationDir, false);
-    await scanDir(resolveYearQuotationDir(cfg.serviceQuotationDir), true);
-    if (resolveYearQuotationDir(cfg.serviceQuotationDir) !== cfg.serviceQuotationDir) await scanDir(cfg.serviceQuotationDir, true);
+    for (const [dir, isService] of [[cfg.salesQuotationDir, false], [cfg.serviceQuotationDir, true]]) {
+      scanDir(resolveYearQuotationDir(dir), isService);
+      scanDir(dir, isService);
+    }
+    const scanned = found.size;
+    const linked = leadDb.linkFolderQuotations([...found.values()]);
     res.json({ success: true, scanned, linked, ...cfg });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -1236,30 +1223,16 @@ app.post('/api/quotations/save-pdf', async (req, res) => {
     const base64Body = String(pdfBase64).replace(/^data:[^,]+,/, '');
     const buf = Buffer.from(base64Body, 'base64');
     const savedPath = path.join(targetDir, safeName);
-    fs.writeFileSync(savedPath, buf);
-
-    let linkedCount = 0;
-    const refs = Array.isArray(leadIds) ? leadIds.filter(Boolean) : [];
-    const allLeads = leadDb.getLeads('all');
-    const targets = refs.length
-      ? allLeads.filter(l => refs.includes(String(l.Sr)) || refs.includes(l.id))
-      : allLeads.filter(l => {
-          const qn = String(l['Quotation No'] || '').trim().toUpperCase();
-          if (quoteNo && qn === String(quoteNo).trim().toUpperCase()) return true;
-          return customerName && String(l['Company Name'] || '').trim().toUpperCase() === String(customerName).trim().toUpperCase() && /QUOTATION/i.test(String(l['Inquiry Status'] || ''));
-        });
-
-    for (const lead of targets) {
-      await leadDb.attachQuotationToLead(lead.id || lead.Sr, {
-        fileName: safeName,
-        dataUrl: 'data:application/pdf;base64,' + buf.toString('base64'),
-        year: lead.FY,
-        quotationNo: quoteNo || undefined,
-        quotationSharedValue: quotationSharedValue || undefined
-      });
-      linkedCount++;
-    }
-    res.json({ success: true, savedPath, fileName: safeName, linkedCount, category: isService ? 'SERVICE' : 'SALES' });
+    const saveResult = saveGeneratedQuotation(savedPath, buf);
+    // 'kept-original': the folder already holds an original with this name, left exactly as it is
+    const linkedCount = leadDb.linkSavedQuotation({
+      fileName: safeName,
+      quoteNo,
+      refs: Array.isArray(leadIds) ? leadIds.filter(Boolean) : [],
+      customerName,
+      quotationSharedValue
+    });
+    res.json({ success: true, keptOriginal: saveResult === 'kept-original', savedPath, fileName: safeName, linkedCount, category: isService ? 'SERVICE' : 'SALES' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

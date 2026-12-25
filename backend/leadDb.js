@@ -12,6 +12,8 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const XLSX = require('xlsx');
+const { saveUploadedQuotation } = require('./quotationFiles');
+const { leadsForSavedQuotation, leadForFolderPdf } = require('./quotationLinks');
 const { PDFParse } = require('pdf-parse');
 
 const DATA_DIR = path.join(__dirname, 'data');
@@ -36,7 +38,67 @@ function resolveQuotFilePath(fileName) {
     if (fs.existsSync(sharedPath)) return sharedPath;
   } catch {}
   const localPath = path.join(QUOT_DIR, fileName);
-  return fs.existsSync(localPath) ? localPath : null;
+  if (fs.existsSync(localPath)) return localPath;
+  // Folders set in Admin (Sales and Service, including their year sub-folder)
+  for (const dir of extraQuotDirs()) {
+    const p = path.join(dir, fileName);
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+let extraQuotDirs = () => [];
+function setExtraQuotationDirs(fn) { extraQuotDirs = fn; }
+
+// Point a lead at a PDF that is already in a quotation folder. Never writes the PDF itself.
+function linkQuotationToLead(lead, fileName) {
+  if (lead['Quotation File'] === fileName) return false;
+  if (lead['Quotation File']) {
+    lead['Quotation History'] = lead['Quotation History'] || [];
+    lead['Quotation History'].push({
+      quotationNo: lead['Quotation No'] || '',
+      quotationDate: lead['Quotation Date'] || '',
+      quotationSharedValue: lead['Quotation Shared Value'] || 0,
+      file: lead['Quotation File'],
+      fileName: lead['Quotation File Name'] || '',
+      revision: lead['Quotation Revision'] || 'R0',
+      archivedAt: new Date().toISOString()
+    });
+  }
+  lead['Quotation File'] = fileName;
+  lead['Quotation File Name'] = fileName;
+  if (!lead['Quotation Date']) lead['Quotation Date'] = extractDateFromName(fileName) || '';
+  lead.updatedAt = new Date().toISOString();
+  return true;
+}
+
+/** Link a PDF the ERP has just saved. Returns how many leads now point at it. */
+function linkSavedQuotation({ fileName, quoteNo, refs, customerName, quotationSharedValue }) {
+  const db = loadDb();
+  const targets = leadsForSavedQuotation(db.leads, { quoteNo, refs, customerName, currentFy: getCurrentFY() });
+  let changed = 0;
+  for (const lead of targets) {
+    if (!linkQuotationToLead(lead, fileName)) continue;
+    if (!lead['Quotation No'] && quoteNo) lead['Quotation No'] = quoteNo;
+    if (!Number(lead['Quotation Shared Value']) && Number(quotationSharedValue) > 0) lead['Quotation Shared Value'] = Number(quotationSharedValue);
+    changed++;
+  }
+  if (changed) saveDb(db);
+  return targets.length;
+}
+
+/** Link PDFs found in the folders to leads that have no quotation file yet. */
+function linkFolderQuotations(files) {
+  const db = loadDb();
+  const used = new Set(db.leads.map(l => String(l['Quotation File'] || '').toLowerCase()).filter(Boolean));
+  let linked = 0;
+  for (const { fileName, isService } of files) {
+    if (used.has(fileName.toLowerCase())) continue;
+    const lead = leadForFolderPdf(db.leads, fileName, isService);
+    if (lead && linkQuotationToLead(lead, fileName)) { used.add(fileName.toLowerCase()); linked++; }
+  }
+  if (linked) saveDb(db);
+  return linked;
 }
 const ATTACH_DIR = path.join(DATA_DIR, 'attachments');
 const INBOX_FILE = path.join(DATA_DIR, 'incoming_rfqs.json');
@@ -510,22 +572,8 @@ function listUnlinkedSharedQuotations() {
 
 function saveQuotationBufferNoDup(saveDir, originalName, buf) {
   const safeOrig = String(originalName || 'quotation.pdf').replace(/[^a-zA-Z0-9._\-\s]/g, '_').trim();
-  const targetPath = path.join(saveDir, safeOrig);
-  if (fs.existsSync(targetPath)) {
-    try {
-      const existingBuf = fs.readFileSync(targetPath);
-      if (Buffer.compare(existingBuf, buf) === 0) {
-        return safeOrig; // Exact same file already exists — link directly without creating a duplicate
-      }
-    } catch {}
-    if (saveDir === SHARED_QUOT_DIR) {
-      // In shared quotation folder, update/link directly under safeOrig instead of creating Quote_Sr... duplicates
-      fs.writeFileSync(targetPath, buf);
-      return safeOrig;
-    }
-  }
-  fs.writeFileSync(targetPath, buf);
-  return safeOrig;
+  // An existing original (e.g. on the Y: drive) is never overwritten
+  return saveUploadedQuotation(saveDir, QUOT_DIR, safeOrig, buf);
 }
 
 async function attachQuotationFile(idOrSr, dataUrl, originalName, fy, isRevision = false) {
@@ -1239,6 +1287,9 @@ module.exports = {
   addLead,
   updateLead,
   attachQuotationFile,
+  setExtraQuotationDirs,
+  linkSavedQuotation,
+  linkFolderQuotations,
   bulkAttachQuotation,
   parseQuotationDetails,
   createLeadFromQuotation,
