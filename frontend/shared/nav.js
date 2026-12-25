@@ -49,6 +49,33 @@ const MALGUDI = {
   ]
 };
 
+// When the Hub login has ended (12 hours, or the Hub was restarted), go back to the sign-in page
+(function watchForEndedLogin() {
+  const send = window.fetch.bind(window);
+  window.fetch = async (input, options) => {
+    const response = await send(input, options);
+    if (response.status === 401) {
+      const url = new URL(input?.url || input, location.href);
+      const user = sessionStorage.getItem('mg_user');
+      const staff = user && !sessionStorage.getItem('mg_customer');
+      if (staff && url.origin === location.origin && url.pathname.startsWith('/api/') && url.pathname !== '/api/hub/login') {
+        sessionStorage.removeItem('mg_user');
+        location.href = 'login.html?expired=1';
+      }
+    }
+    return response;
+  };
+})();
+
+function rememberStaffLogin(data) {
+  if (data.user) {
+    const {pass, ...profile} = data.user;
+    MALGUDI.USERS[data.username] = profile;
+    try { localStorage.setItem('mg_hub_users_cache', JSON.stringify(MALGUDI.USERS)); } catch {}
+  }
+  return data.username;
+}
+
 (function syncHubUsersFromServer() {
   const safeUsers = users => Object.fromEntries(Object.entries(users).map(([name, {pass, ...user}]) => [name, user]));
   try {
@@ -637,31 +664,16 @@ async function signInHubStaff(username, password) {
   });
   const data = await response.json();
   if (!response.ok || !data.username) throw new Error(data.message || 'Sign-in failed.');
-  if (data.user) {
-    const {pass, ...profile} = data.user;
-    MALGUDI.USERS[data.username] = profile;
-    try { localStorage.setItem('mg_hub_users_cache', JSON.stringify(MALGUDI.USERS)); } catch {}
-  }
-  return data.username;
+  return rememberStaffLogin(data);
 }
 
-let _modalOtpUserKey = null;
 let _modalOtpEmail = null;
 
 async function sendModalOtp() {
   const rawU = (document.getElementById('modalUsername').value || '').trim();
   const err = document.getElementById('modalLoginErr');
-  const matchedKey = findStaffUserKey(rawU);
-  if (!matchedKey || !MALGUDI.USERS[matchedKey].email) {
-    if (err) {
-      err.textContent = '❌ Enter a valid staff username or email (e.g. sales1@malgudicranes.com)';
-      err.style.display = 'block';
-    }
-    return;
-  }
   if (err) err.style.display = 'none';
-  _modalOtpUserKey = matchedKey;
-  _modalOtpEmail = MALGUDI.USERS[matchedKey].email;
+  _modalOtpEmail = MALGUDI.USERS[findStaffUserKey(rawU)]?.email || rawU;
   try {
     const res = await fetch(`${MALGUDI.API}/auth/send-otp`, {
       method: 'POST',
@@ -677,7 +689,7 @@ async function sendModalOtp() {
     if (sec) sec.style.display = 'block';
     const inp = document.getElementById('modalOtpInput');
     if (inp) inp.focus();
-    alert('📧 6-digit OTP sent to ' + _modalOtpEmail);
+    alert('📧 6-digit OTP sent to ' + (data.email || _modalOtpEmail));
   } catch (e) {
     if (err) { err.textContent = '❌ ' + e.message; err.style.display = 'block'; }
   }
@@ -694,7 +706,7 @@ async function verifyModalOtp() {
   });
   const data = await res.json();
   if (res.ok && data.verified) {
-    sessionStorage.setItem('mg_user', _modalOtpUserKey);
+    sessionStorage.setItem('mg_user', rememberStaffLogin(data) || findStaffUserKey(_modalOtpEmail));
     sessionStorage.removeItem('mg_customer');
     closeAuthModal();
     window.location.reload();

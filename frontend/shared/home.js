@@ -277,9 +277,15 @@ function initHomePageView() {
     const vault = document.getElementById('adminComplianceVault');
     if (vault) vault.style.display = (sessionStorage.getItem('mg_user') === 'admin') ? 'block' : 'none';
 
-    // Confidential BI data is loaded ONLY for verified staff
-    loadHome();
-    startCountdown(30, c => setV('cdown', c), loadHome);
+    // Lead and sales figures are only for departments that work with leads (the server checks this too)
+    if (['leads', 'lead-register', 'rfq', 'sales', 'services'].some(page => allowedPages.includes(page))) {
+      loadHome();
+      startCountdown(30, c => setV('cdown', c), loadHome);
+    } else {
+      if (staffFilter) staffFilter.style.display = 'none';
+      document.querySelectorAll('#staffBiDashboardView .datasrc-bar, #staffBiDashboardView .kpi-strip, #staffBiDashboardView .home-grid-3, #staffBiDashboardView .home-grid > .card')
+        .forEach(el => { el.style.display = 'none'; });
+    }
   } else {
     if (pubView) pubView.style.display = 'block';
     if (welcomeStrip) welcomeStrip.style.display = 'flex';

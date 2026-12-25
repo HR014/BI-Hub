@@ -181,7 +181,7 @@ body {overflow:auto;}
   </div>
 </div>
 
-<script src="shared/nav.js?v=20261222a"></script>
+<script src="shared/nav.js?v=20261225a"></script>
 <script>
 // Uses centralized MALGUDI.USERS from shared/nav.js
 async function submitLogin() {
@@ -201,23 +201,13 @@ async function submitLogin() {
 document.getElementById('lp').addEventListener('keydown', e => { if (e.key === 'Enter') submitLogin(); });
 document.getElementById('lu').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('lp').focus(); });
 
-let _otpTargetUserKey = null;
 let _otpTargetEmail = null;
 
 async function sendLoginOtp() {
   const rawU = document.getElementById('lu').value.trim().toLowerCase();
-  const matchedKey = Object.keys(MALGUDI.USERS).find(k =>
-    k.toLowerCase() === rawU || (MALGUDI.USERS[k].email && MALGUDI.USERS[k].email.toLowerCase() === rawU)
-  );
   const errEl = document.getElementById('lerr');
-  if (!matchedKey || !MALGUDI.USERS[matchedKey].email) {
-    errEl.textContent = '❌ Enter a valid staff username or email (e.g. sales1@malgudicranes.com)';
-    errEl.style.display = 'block';
-    return;
-  }
   errEl.style.display = 'none';
-  _otpTargetUserKey = matchedKey;
-  _otpTargetEmail = MALGUDI.USERS[matchedKey].email;
+  _otpTargetEmail = MALGUDI.USERS[findStaffUserKey(rawU)]?.email || rawU;
   try {
     const res = await fetch(`${MALGUDI.API}/auth/send-otp`, {
       method: 'POST',
@@ -232,7 +222,7 @@ async function sendLoginOtp() {
     }
     document.getElementById('otpSection').style.display = 'block';
     document.getElementById('lotp').focus();
-    alert('📧 6-digit OTP sent to ' + _otpTargetEmail);
+    alert('📧 6-digit OTP sent to ' + (data.email || _otpTargetEmail));
   } catch (e) {
     errEl.textContent = '❌ ' + e.message;
     errEl.style.display = 'block';
@@ -250,12 +240,19 @@ async function verifyLoginOtp() {
   });
   const data = await res.json();
   if (res.ok && data.verified) {
-    sessionStorage.setItem('mg_user', _otpTargetUserKey);
+    sessionStorage.setItem('mg_user', rememberStaffLogin(data) || findStaffUserKey(_otpTargetEmail));
+    sessionStorage.removeItem('mg_customer');
     window.location.href = 'index.html';
   } else {
     errEl.textContent = '❌ ' + (data.error || 'Invalid OTP');
     errEl.style.display = 'block';
   }
+}
+
+if (new URLSearchParams(location.search).has('expired')) {
+  const e = document.getElementById('lerr');
+  e.textContent = 'Please sign in to continue.';
+  e.style.display = 'block';
 }
 
 // Redirect if already logged in

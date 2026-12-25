@@ -27,6 +27,7 @@ const salesDocs = require('./salesDocs');
 const projectsDb = require('./projectsDb');
 const hubUsersDb = require('./hubUsersDb');
 const localWorkbooks = require('./localWorkbooks');
+const hubAuth = require('./hubAuth');
 require('dotenv').config();
 
 const app  = express();
@@ -45,7 +46,8 @@ function startHubSession(req, res, username) {
   hubSessions.delete(sessionId(req));
   const token = randomUUID();
   hubSessions.set(token, {username, expires: now + sessionDuration});
-  res.cookie('mg_staff_session', token, {httpOnly: true, sameSite: 'strict', secure: req.secure, maxAge: sessionDuration});
+  // 'lax' keeps staff signed in when they open a Hub link from email or WhatsApp
+  res.cookie('mg_staff_session', token, {httpOnly: true, sameSite: 'lax', secure: req.secure, maxAge: sessionDuration});
 }
 
 function sessionUser(req) {
@@ -67,7 +69,20 @@ function requireHubAdmin(req, res, next) {
 }
 
 // ── MIDDLEWARE ──────────────────────────────────────────
-app.use(cors());
+app.use(cors(hubAuth.corsOptions));
+const loginLimiter = hubAuth.createLoginLimiter();
+// Checked before the request body is read, so nobody can send large files without signing in
+app.use('/api', hubAuth.createApiGate({
+  getHubUser: req => {
+    const name = sessionUser(req);
+    const users = name ? hubUsersDb.getUsersMap() : {};
+    return name && Object.hasOwn(users, name) ? { name, pages: users[name].pages || [] } : null;
+  },
+  verifyErpToken: hubAuth.createErpVerifier({
+    apiBase: process.env.ERP_API_URL || 'http://localhost:8080/api',
+    companyCode: process.env.HUB_ERP_COMPANY || 'MCE-CRANES'
+  })
+}));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use('/api', (req, res, next) => {
@@ -281,10 +296,21 @@ app.get('/api/sheet-csv', async (req, res) => {
 });
 
 // ── API: EMAIL OTP VERIFICATION (FREE VIA HOSTINGER SMTP) ─
+function findStaffLogin(typed) {
+  const wanted = String(typed || '').trim().toLowerCase();
+  const users = Object.entries(hubUsersDb.getUsersMap()).filter(([, user]) => user.email);
+  const byName = users.filter(([name]) => name.toLowerCase() === wanted);
+  const found = byName.length ? byName : users.filter(([, user]) => user.email.toLowerCase() === wanted);
+  return wanted && found.length === 1 ? { username: found[0][0], user: found[0][1] } : null;
+}
+
 app.post('/api/auth/send-otp', async (req, res) => {
   try {
-    const result = await notifier.sendOtpEmail(req.body.email);
-    res.json({ success: true, ...result });
+    // Accepts a staff username or email; codes are only sent to staff
+    const match = findStaffLogin(req.body.email);
+    if (!match) return res.status(400).json({ error: 'Enter a valid staff username or email.' });
+    await notifier.sendOtpEmail(match.user.email);
+    res.json({ success: true, sent: true, email: match.user.email.replace(/^(.{2}).*(@.*)$/, '$1***$2') });
   } catch (err) {
     console.error('[API] Send OTP error:', err);
     res.status(400).json({ error: err.message });
@@ -292,12 +318,11 @@ app.post('/api/auth/send-otp', async (req, res) => {
 });
 
 app.post('/api/auth/verify-otp', (req, res) => {
-  const result = notifier.verifyOtp(req.body.email, req.body.otp);
+  const match = findStaffLogin(req.body.email);
+  const result = match ? notifier.verifyOtp(match.user.email, req.body.otp) : { verified: false, error: 'Invalid OTP code' };
   if (!result.verified) return res.status(400).json({ success: false, ...result });
-  const email = String(req.body.email || '').trim().toLowerCase();
-  const users = Object.entries(hubUsersDb.getUsersMap()).filter(([, user]) => email && String(user.email || '').toLowerCase() === email);
-  if (users.length === 1) startHubSession(req, res, users[0][0]);
-  res.json({ success: true, verified: true });
+  startHubSession(req, res, match.username);
+  res.json({ success: true, verified: true, username: match.username, user: userProfile(match.user) });
 });
 
 // ── API: PAST COMPANY LOOKUP (AUTOCOMPLETE FOR RFQ FORM) ─
@@ -1254,17 +1279,22 @@ app.get('/api/hub/users', (req, res) => {
 
 app.post('/api/hub/login', (req, res) => {
   const { username, password } = req.body || {};
+  if (loginLimiter.blocked(req, username)) {
+    return res.status(429).json({ success: false, message: 'Too many wrong tries. Wait 15 minutes, then try again.' });
+  }
   const match = hubUsersDb.authenticate(username, password);
   if (!match) {
+    loginLimiter.failed(req, username);
     return res.status(401).json({ success: false, message: 'Invalid username or password' });
   }
+  loginLimiter.succeeded(req, username);
   startHubSession(req, res, match.username);
   res.json({ success: true, username: match.username, user: userProfile(match.user) });
 });
 
 app.post('/api/hub/logout', (req, res) => {
   hubSessions.delete(sessionId(req));
-  res.clearCookie('mg_staff_session', {httpOnly: true, sameSite: 'strict', secure: req.secure});
+  res.clearCookie('mg_staff_session', {httpOnly: true, sameSite: 'lax', secure: req.secure});
   res.json({success: true});
 });
 
@@ -1290,6 +1320,10 @@ app.post('/api/hub/users', requireHubAdmin, (req, res) => {
 app.put('/api/hub/users/:username', requireHubAdmin, (req, res) => {
   const result = hubUsersDb.updateUser(req.params.username, req.body || {});
   if (result.error) return res.status(400).json({ success: false, message: result.error });
+  if (req.body?.pass && result.username !== sessionUser(req)) {
+    // A new password signs that user out everywhere
+    for (const [token, session] of hubSessions) if (session.username === result.username) hubSessions.delete(token);
+  }
   res.json({ success: true, users: publicHubUsers() });
 });
 
@@ -2367,8 +2401,7 @@ app.get('/api/accounts', (req, res) => {
 
 // ── HEALTH CHECK ─────────────────────────────────────────
 app.get('/api/health', (req, res) => {
-  const files = fs.existsSync(DATA_DIR) ? fs.readdirSync(DATA_DIR) : [];
-  res.json({ status: 'ok', version: '2.0', dataFiles: files, timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', version: '2.0', timestamp: new Date().toISOString() });
 });
 
 // ── CATCHALL → serve index.html ──────────────────────────

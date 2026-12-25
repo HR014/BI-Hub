@@ -153,6 +153,7 @@ malgudi-hub/
 |---|---|---|
 | **Health** | `GET /api/health` | Server status & mode (`live` / `demo`) |
 | **Auth** | `POST /api/hub/login` · `POST /api/hub/logout` · `POST /api/hub/change-password` | Session login, logout & self-service password change |
+| **Login check** | every `/api` route (`backend/hubAuth.js`) | Needs a Hub sign-in with the right page, or an ERP login of our company. Public: sign-in, website RFQ form, brochure, site photos. New routes must be added to `RULES` |
 | **Leads** | `GET /api/leads?year=2026-2027` · `POST` · `PATCH /:id` · `DELETE /:id` | Lead Tracker & Register CRUD (FY-scoped) |
 | **ERP Feed** | `GET /api/erp/leads?year=2026-2027` | Structured lead list consumed by the ERP Quotation Builder |
 | **RFQs** | `GET /api/rfq` · `POST /api/rfq` · `GET /api/rfqs/pending` · `POST /api/rfq/pdf` | Website RFQ intake & PDFKit RFQ sheet generation |

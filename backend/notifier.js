@@ -184,7 +184,7 @@ async function sendOtpEmail(email) {
   if (!transporter) {
     throw new Error('SMTP not configured in .env');
   }
-  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const code = String(require('node:crypto').randomInt(100000, 1000000));
   otpStore.set(cleanEmail, { code, expiresAt: Date.now() + 10 * 60 * 1000, attempts: 0 });
   const fromAddr = process.env.SMTP_FROM || `"Malgudi Cranes Hub" <${process.env.SMTP_USER}>`;
   await transporter.sendMail({
