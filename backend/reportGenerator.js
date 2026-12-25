@@ -23,6 +23,12 @@ function fmtInrPlain(val) {
   return `Rs. ${n.toLocaleString('en-IN')}`;
 }
 
+// Amounts may be stored as text, e.g. "₹43,00,000.00"
+function parseAmount(val) {
+  const n = Number(typeof val === 'string' ? val.replace(/[₹,\s]/g, '') : val);
+  return Number.isFinite(n) ? n : 0;
+}
+
 function fmtPrettyDate(raw) {
   const s = String(raw || '').trim().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s || '-';
@@ -73,11 +79,15 @@ function computeReportAnalytics(leads = [], opts = {}) {
   for (let idx = 0; idx < leads.length; idx++) {
     const l = leads[idx];
     const st = LeadStages.stage(l) || 'Unspecified';
-    const rawQv = Number(l['Quotation Shared Value']) || 0;
-    const rawOv = Number(l['Order Value']) || 0;
+    const rawQv = parseAmount(l['Quotation Shared Value']);
+    const rawOv = parseAmount(l['Order Value']);
     const qKey = getQuoteKey(l, idx);
     const qv = (rawQv > 0 && seenQuoteKeys.has(qKey)) ? 0 : (rawQv > 0 ? (seenQuoteKeys.add(qKey), rawQv) : 0);
-    const ov = (rawOv > 0 && seenOrderKeys.has(qKey)) ? 0 : (rawOv > 0 ? (seenOrderKeys.add(qKey), rawOv) : 0);
+    // The same order can be on two leads with different quote files, so also match on quotation number
+    const qNo = String(l['Quotation No'] || '').trim().toLowerCase();
+    const orderKeys = /\d/.test(qNo) ? [qKey, `qno:${qNo}`] : [qKey];
+    const ov = (rawOv > 0 && !orderKeys.some(k => seenOrderKeys.has(k))) ? rawOv : 0;
+    if (rawOv > 0) orderKeys.forEach(k => seenOrderKeys.add(k));
     const prod = String(l['Product Type'] || 'Other').trim() || 'Other';
     const src = String(l['Lead Source'] || 'Direct').trim() || 'Direct';
     const owner = String(l['Lead Owner'] || 'SALES').trim() || 'SALES';
