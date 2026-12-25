@@ -837,6 +837,7 @@ app.get('/api/projects/:id/attachment', (req, res) => {
 
 // ── API: HUB STAFF USERS & ADMIN MANAGEMENT ──────────────
 const { saveGeneratedQuotation } = require('./quotationFiles');
+const { estimateJibCost } = require('./jibCostEstimate');
 const QUOT_FOLDERS_CFG = path.join(__dirname, 'data', 'quotation_folders_config.json');
 function getCurrentFyLabel(dt = new Date()) {
   const y = dt.getFullYear();
@@ -1206,6 +1207,15 @@ app.post('/api/admin/quotation-folders/sync', async (req, res) => {
     res.json({ success: true, scanned, linked, ...cfg });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Approximate jib crane price from past quotations (Jib Crane Cost List on the Y: drive)
+app.get('/api/jib-cost-estimate', (req, res) => {
+  try {
+    res.json({ success: true, ...estimateJibCost(req.query) });
+  } catch (err) {
+    res.status(err.status || 500).json({ success: false, error: err.message });
   }
 });
 
