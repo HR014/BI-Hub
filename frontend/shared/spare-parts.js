@@ -36,6 +36,15 @@
   const squash = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
   let items = [], leads = [], basket = [], priceDate = '';
 
+  // Hoist photos for each mounting. Without this file, the website photo is shown.
+  let hoistPhotos = {};
+  const photoOf = (item, picks) => {
+    const [main, byMounting = {}] = hoistPhotos[item.id] || [];
+    const at = item.options.findIndex(([name]) => name === 'Type of Mounting');
+    const file = (at >= 0 && byMounting[item.options[at][1][picks[at]][0]]) || main;
+    return file ? `/shared/hoists/${file}` : item.photo;
+  };
+
   const conflict = (item, picks) => {
     const chosen = Object.fromEntries(item.options.map(([name, values], i) => [name, values[picks[i]][0]]));
     return (item.blocked || []).find(([a, av, b, bv]) => chosen[a] === av && chosen[b] === bv);
@@ -68,7 +77,10 @@
     const price = el('strong'), warn = el('small', { className: 'warn' });
     const qty = el('input', { type: 'number', min: 1, step: 1, value: 1, style: 'width:56px', ariaLabel: 'Quantity' });
     const add = el('button', { className: 'btn-sm', type: 'button', textContent: 'Add' });
+    const photo = item.photo || hoistPhotos[item.id] ? el('img', { loading: 'lazy', alt: '' }) : '—';
     const update = () => {
+      const src = photoOf(item, picks);
+      if (src && photo.getAttribute('src') !== src) photo.src = src;
       const clash = conflict(item, picks);
       price.textContent = item.price ? money(priceOf(item, picks)) : 'On request';
       warn.textContent = clash ? `Not available together: ${clash[1]} and ${clash[3]}` : item.note;
@@ -89,7 +101,7 @@
     };
     update();
     return el('tr', {},
-      el('td', {}, item.photo ? el('img', { src: item.photo, loading: 'lazy', alt: '' }) : '—'),
+      el('td', {}, photo),
       el('td', {}, el('strong', { textContent: item.name }), el('small', { textContent: [item.code, item.hsn && 'HSN ' + item.hsn].filter(Boolean).join(' · ') }), el('small', { textContent: 'For ' + item.models.join(', ') }), el('small', { textContent: [item.info, item.stock, item.days && 'Delivery ' + item.days + ' days'].filter(Boolean).join(' · ') }), warn),
       el('td', {}, ...(selects.length ? selects : ['—'])), el('td', {}, price), el('td', {}, qty, ' ', add));
   }
@@ -120,7 +132,9 @@
     if (!res.ok || json.success === false) throw Error(json.error || 'Request failed');
     return json;
   };
-  get('price-catalog').then(json => {
+  const photosReady = fetch('/shared/hoists/photos.json').then(res => res.ok ? res.json() : {}).then(map => { hoistPhotos = map; }).catch(() => {});
+  get('price-catalog').then(async json => {
+    await photosReady;
     priceDate = json.priceDate;
     items = json.items.map(item => ({ ...item, search: squash([item.id, item.code, item.name, item.models.join(' '), item.info].join(' ')) }));
     fillModels(); render();
