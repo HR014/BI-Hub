@@ -9,6 +9,7 @@ const http = require('node:http');
 const { randomUUID } = require('node:crypto');
 const express = require(path.join(__dirname, '..', '..', 'backend', 'node_modules', 'express'));
 const rfqPdf = require(path.join(__dirname, '..', '..', 'backend', 'rfqPdf'));
+const { sendPdfAsWord } = require(path.join(__dirname, '..', '..', 'backend', 'pdfToWord'));
 const reportGen = require(path.join(__dirname, '..', '..', 'backend', 'reportGenerator'));
 
 const app = express();
@@ -581,17 +582,18 @@ app.post('/api/leads/:idOrSr/quotation-file', (req, res) => {
   if (dataUrl) demoPdfBuffers.set(fileName, Buffer.from(String(dataUrl).replace(/^data:[^,]+,/, ''), 'base64'));
   res.json({ success: true, lead: DEMO_LEADS[idx] });
 });
-app.get('/api/leads/:idOrSr/quotation-file', async (req, res) => {
-  const idx = findLeadIndex(req.params.idOrSr);
-  const lead = idx >= 0 ? DEMO_LEADS[idx] : null;
+async function demoQuotationPdf(lead) {
   const fname = lead?.['Quotation File'] || lead?.['Quotation File Name'] || '';
-  if (fname && demoPdfBuffers.has(fname)) {
-    res.setHeader('Content-Type', 'application/pdf');
-    return res.send(demoPdfBuffers.get(fname));
-  }
-  const pdf = await rfqPdf.renderRfqSheetPdfBuffer({ company: lead?.['Company Name'] || 'DEMO', product: lead?.['Product Type'] || 'Crane', date: lead?.Date });
+  return demoPdfBuffers.get(fname) ||
+    rfqPdf.renderRfqSheetPdfBuffer({ company: lead?.['Company Name'] || 'DEMO', product: lead?.['Product Type'] || 'Crane', date: lead?.Date });
+}
+app.get('/api/leads/:idOrSr/quotation-file', async (req, res) => {
   res.setHeader('Content-Type', 'application/pdf');
-  res.send(pdf);
+  res.send(await demoQuotationPdf(DEMO_LEADS[findLeadIndex(req.params.idOrSr)]));
+});
+app.get('/api/leads/:idOrSr/quotation-word', async (req, res) => {
+  const lead = DEMO_LEADS[findLeadIndex(req.params.idOrSr)];
+  await sendPdfAsWord(res, await demoQuotationPdf(lead), lead?.['Quotation File Name'] || 'demo_quote.pdf');
 });
 app.post('/api/leads/parse-quotation', (req, res) => {
   const fn = String(req.body?.fileName || 'DEMO-QUOTE.pdf').replace(/\.pdf$/i, '');

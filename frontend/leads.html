@@ -320,7 +320,7 @@
 <body>
 <script src="shared/product-categories.js"></script>
 <script src="shared/lead-stages.js"></script>
-<script src="shared/nav.js?v=20261225a"></script><script src="shared/period-filter.js?v=20261219e"></script>
+<script src="shared/nav.js?v=20261225a"></script><script src="shared/word-download.js?v=20261226a"></script><script src="shared/period-filter.js?v=20261219e"></script>
 <script>initTheme();</script>
 <header class="header">
   <div class="hdr-brand"><div class="hdr-logo">📋</div><div><div class="hdr-name">Lead Tracker</div><div class="hdr-sub">Malgudi Cranes BI Hub</div></div></div>
@@ -977,6 +977,7 @@ function renderTable() {
         ${hasFile
           ? `<div style="display:flex;align-items:center;gap:4px;">
               <a href="/api/leads/${lid}/quotation-file" target="_blank" class="file-chip has-file" title="${l['Quotation File Name']||'View Quotation'}">📄 View PDF</a>
+              <button type="button" class="file-chip" data-word-lead="${lid}" title="Download this quotation as an editable Word file">📝 Word</button>
               <button class="file-chip" onclick="triggerQuoteUpload('${lid}', true)" title="Upload Revised Quotation (R1/R2...)">🔄 Revise</button>
             </div>`
           : `<div style="display:flex;align-items:center;gap:4px;"><button class="file-chip" onclick="triggerQuoteUpload('${lid}')" title="Attach Quotation PDF">📎 PDF</button></div>`}

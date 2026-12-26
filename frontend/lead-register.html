@@ -293,7 +293,7 @@
 <body>
 <script src="shared/product-categories.js"></script>
 <script src="shared/lead-stages.js"></script>
-<script src="shared/nav.js?v=20261225a"></script><script src="shared/period-filter.js?v=20261219e"></script>
+<script src="shared/nav.js?v=20261225a"></script><script src="shared/word-download.js?v=20261226a"></script><script src="shared/period-filter.js?v=20261219e"></script>
 <script>initTheme();</script>
 
 <header class="header">
@@ -821,7 +821,7 @@ function renderTable() {
         <td>
           <div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap;">
             ${hasFile
-              ? `<a href="/api/leads/${lid}/quotation-file" target="_blank" class="file-chip has-file" style="padding:2px 7px;font-size:0.69rem;">📄 PDF</a><button class="file-chip" onclick="uploadQuote('${lid}', true)" style="padding:2px 6px;font-size:0.69rem;" title="Upload Revised Quotation (R1/R2...)">🔄</button>`
+              ? `<a href="/api/leads/${lid}/quotation-file" target="_blank" class="file-chip has-file" style="padding:2px 7px;font-size:0.69rem;">📄 PDF</a><button type="button" class="file-chip" data-word-lead="${lid}" style="padding:2px 6px;font-size:0.69rem;" title="Download this quotation as an editable Word file">📝 Word</button><button class="file-chip" onclick="uploadQuote('${lid}', true)" style="padding:2px 6px;font-size:0.69rem;" title="Upload Revised Quotation (R1/R2...)">🔄</button>`
               : `<button class="file-chip" onclick="uploadQuote('${lid}')" style="padding:2px 7px;font-size:0.69rem;">📎 PDF</button>`}
           </div>
         </td>

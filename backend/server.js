@@ -22,6 +22,7 @@ const leadSync = require('./leadSync');
 const leadDb   = require('./leadDb');
 const notifier = require('./notifier');
 const rfqPdf   = require('./rfqPdf');
+const { sendPdfAsWord } = require('./pdfToWord');
 const reportGen = require('./reportGenerator');
 const salesDocs = require('./salesDocs');
 const projectsDb = require('./projectsDb');
@@ -1807,6 +1808,18 @@ app.post('/api/leads/:idOrSr/quotation-word', (req, res) => {
   }
 });
 
+app.get('/api/leads/:idOrSr/quotation-word', async (req, res) => {
+  try {
+    const found = leadDb.getLeads('all').find(l => l.id === req.params.idOrSr);
+    const fp = found?.['Quotation File'] && leadDb.resolveQuotFilePath(found['Quotation File']);
+    if (!fp) return res.status(404).json({ success: false, error: 'No quotation file found for this lead.' });
+    if (/\.docx?$/i.test(fp)) return res.download(fp);
+    await sendPdfAsWord(res, await fs.promises.readFile(fp), path.basename(fp));
+  } catch (err) {
+    console.error('[API] Word download failed:', err.message);
+    res.status(500).json({ success: false, error: 'Could not read the quotation file.' });
+  }
+});
 app.get('/api/leads/:idOrSr/quotation-file', (req, res) => {
   try {
     const all = leadDb.getLeads('all');

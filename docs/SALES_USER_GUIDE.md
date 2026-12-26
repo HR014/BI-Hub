@@ -37,6 +37,7 @@ Welcome to the **Malgudi BI Hub** and **Malgudi ERP Core Platform**. This guide 
    - Use **`CONTACTED`** after initial client contact (WhatsApp / Call).
 
 ### B. Lead Follow-Ups & Loss Tracking
+- Click **`📝 Word`** beside a quotation PDF (Lead Tracker or Lead Register) to download an editable Word copy. The PDF is not changed. Page breaks can move, so check the layout before sending. A PDF made of page pictures or scans downloads with a notice, because its text cannot be edited. This needs Microsoft Word on the PC that runs the Hub.
 - Open **`QUOTATION SHARED`** or **`PO EXPECTED`** leads and click **`📝 F/U`** to log follow-up notes and set the **Next Follow Up** date.
 - Check the **Follow-Up** tab to track overdue and today's scheduled follow-ups.
 - Marking any lead **`LOST`** requires selecting/entering a **Lost Reason** so Sales Insights stay accurate.
