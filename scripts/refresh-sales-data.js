@@ -175,7 +175,7 @@ function updateMail(file, cur, a, trackerCount) {
   }));
 
   // Lead Tracker: read only, to compare with the hub
-  let trackerCount = 0; const tf = path.join(HUB, 'data', 'Lead Tracker.xlsx');
+  let trackerCount = 0; const tf = require(path.join(HUB, 'leadTrackerFile.js')).leadTrackerFile();
   try {
     const s = XLSX.read(fs.readFileSync(tf), { sheets: CUR }).Sheets[CUR], R = XLSX.utils.sheet_to_json(s, { header: 1, raw: true }).slice(1).filter(r => r[1] != null && r[1] !== '');
     trackerCount = R.length;

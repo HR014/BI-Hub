@@ -14,7 +14,7 @@ malgudi-hub/
 │   ├── package.json
 │   └── data/
 │       ├── leads.json          ← Sample fallback data (built-in)
-│       ├── Lead Tracker.xlsx   ← DROP YOUR EXCEL HERE ← ← ←
+│       ├── Lead Tracker.xlsx   ← or in a `LEAD TRACKER` folder above malgudi-hub
 │       ├── Sales.xlsx
 │       ├── Projects.xlsx
 │       ├── Services.xlsx
@@ -72,7 +72,7 @@ Use your assigned staff account. Configure SMTP in `backend/.env` for email OTP 
 ## 📊 PART 2 — CONNECT YOUR EXCEL DATA
 
 ### Fastest method — just drop your file:
-1. Copy your `Lead Tracker.xlsx` to `backend/data/`
+1. Keep `Lead Tracker.xlsx` in a folder named `LEAD TRACKER` in any folder above `malgudi-hub`, or copy it to `backend/data/`. It is read only when the Hub database is first created
 2. Make sure the first sheet is named **Lead Tracker** (or it reads any first sheet)
 3. Restart server: Ctrl+C then `node server.js`
 4. Dashboard auto-reads the file — no config needed!
@@ -230,7 +230,7 @@ Office WiFi Router
 - [ ] `npm ci` done in backend/
 - [ ] `node server.js` running — see green output
 - [ ] Open http://localhost:3000 → login works
-- [ ] Drop `Lead Tracker.xlsx` in backend/data/
+- [ ] `Lead Tracker.xlsx` is in the `LEAD TRACKER` folder (or backend/data/)
 - [ ] Note your IP from `ipconfig`
 - [ ] Firewall rule added for port 3000
 - [ ] Colleagues can access via `http://YOUR_IP:3000`

@@ -13,7 +13,7 @@ const path = require('path');
 const XLSX = require('xlsx');
 
 const DATA_DIR = path.join(__dirname, 'data');
-const EXCEL_FILE = path.join(DATA_DIR, 'Lead Tracker.xlsx');
+const EXCEL_FILE = require('./leadTrackerFile').leadTrackerFile();
 const RFQ_FILE = path.join(DATA_DIR, 'RFQ.xlsx');
 const RFQ_STANDARDIZED_FILE = path.join(DATA_DIR, 'RFQ_Standardized.xlsx');
 const STAGED_FILE = path.join(DATA_DIR, 'staged_leads.json');

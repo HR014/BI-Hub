@@ -18,7 +18,7 @@ const { PDFParse } = require('pdf-parse');
 
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'lead_tracker_db.json');
-const EXCEL_FILE = path.join(DATA_DIR, 'Lead Tracker.xlsx');
+const EXCEL_FILE = require('./leadTrackerFile').leadTrackerFile();
 const RFQ_FILE = path.join(DATA_DIR, 'RFQ_Standardized.xlsx');
 const QUOT_DIR = path.join(DATA_DIR, 'quotations');
 const SHARED_QUOT_DIR = 'Y:\\PC2\\2026-27 Malgudi Pvt Ltd';

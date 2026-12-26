@@ -157,78 +157,6 @@ function getPreviousFY(fy) {
   return (isNaN(s) || isNaN(e)) ? null : `${s - 1}-${e - 1}`;
 }
 
-function cleanHeader(value) {
-  return String(value || '').replace(/\s+/g, ' ').trim();
-}
-
-function normalizeDate(value) {
-  if (value instanceof Date && !isNaN(value)) return value.toISOString().slice(0, 10);
-
-  const raw = String(value || '').trim();
-  if (!raw) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
-
-  if (/^\d+(\.\d+)?$/.test(raw)) {
-    const parsed = XLSX.SSF.parse_date_code(Number(raw));
-    if (parsed && parsed.y && parsed.m && parsed.d) {
-      return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
-    }
-  }
-
-  const m = raw.match(/^(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ](\d{2,4})$/);
-  if (m) {
-    const months = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
-    const month = months[m[2].slice(0, 3).toLowerCase()];
-    const year = Number(m[3].length === 2 ? `20${m[3]}` : m[3]);
-    if (month !== undefined) {
-      const dt = new Date(Date.UTC(year, month, Number(m[1])));
-      return dt.toISOString().slice(0, 10);
-    }
-  }
-
-  const dt = new Date(raw);
-  return isNaN(dt) ? raw : dt.toISOString().slice(0, 10);
-}
-
-function normalizeLeadRow(row) {
-  const compact = {};
-  Object.entries(row).forEach(([key, value]) => {
-    if (!key.startsWith('__EMPTY')) compact[cleanHeader(key).toLowerCase()] = value;
-  });
-
-  const pick = (...keys) => {
-    for (const key of keys) {
-      const value = compact[cleanHeader(key).toLowerCase()];
-      if (value !== undefined && value !== null && String(value).trim() !== '') return value;
-    }
-    return '';
-  };
-
-  return {
-    Sr: pick('Sr', 'Sr no', 'Sr No', 'SR NO', 'S.No', 'S No', 'Serial No'),
-    Date: normalizeDate(pick('Date', 'Lead Date', 'Inquiry Date')),
-    'Company Name': pick('Company Name', 'Company', 'Customer Name', 'Client Name'),
-    Location: pick('Location', 'City', 'Place'),
-    State: pick('State', 'States', 'Others', 'STATE'),
-    'Product Type': pick('Product Type', 'Product', 'Product/Service'),
-    'Capacity / Specs': pick('Capacity / Specs', 'Capacity', 'Specs', 'Requirement'),
-    Phone: pick('Phone', 'Mobile', 'Contact No', 'Contact Number'),
-    Email: pick('Email', 'Mail'),
-    'Inquiry Status': pick('Inquiry Status', 'Status', 'Lead Status'),
-    'Contact Person': pick('Contact Person', 'Contact', 'Person'),
-    'Lead Source': pick('Lead Source', 'Source', 'Channel'),
-    'Lead Owner': pick('Lead Owner', 'Owner', 'Sales Person', 'Salesperson'),
-    'Quotation No': pick('Quotation No', 'Quote No', 'Quotation Number'),
-    'Quotation Date': normalizeDate(pick('Quotation Date', 'Quote Date')),
-    'PO Date': normalizeDate(pick('PO Date', 'PO DATE', 'PO DAT', 'Purchase Order Date', 'Order Date')),
-    'Order Value': pick('Order Value', 'Expected Order Value', 'Value', 'Amount'),
-    'Expected Order Value': pick('Expected Order Value', 'Order Value', 'Value', 'Amount'),
-    'Quotation Status': pick('Quotation Status', 'Quote Status'),
-    'Order Loss Analysis': pick('Order Loss Analysis', 'Order loss Analysis', 'Loss Analysis', 'Order Loss', 'Order Analysis'),
-    Remarks: pick('Remarks', 'Remark', 'Notes')
-  };
-}
-
 function filterLeads(data, query) {
   const { state, product, owner, source: qSource, status, from, to } = query;
   let filtered = [...data];
@@ -240,43 +168,6 @@ function filterLeads(data, query) {
   if (from)     filtered = filtered.filter(r => r['Date'] >= from);
   if (to)       filtered = filtered.filter(r => r['Date'] <= to);
   return filtered;
-}
-
-function readLeadTracker(sheetName) {
-  const fp = path.join(DATA_DIR, 'Lead Tracker.xlsx');
-  if (!fs.existsSync(fp)) {
-    const fallback = readExcel('leads.xlsx', null);
-    return (fallback || []).map(normalizeLeadRow).filter(row => row.Sr || row.Date || row['Company Name']);
-  }
-
-  const wb = XLSX.readFile(fp);
-  
-  if (sheetName === 'all') {
-    let combined = [];
-    wb.SheetNames.forEach(name => {
-      // Match sheet names like 2024-2025, 25-26, or "Lead Tracker"
-      const isFY = /^\d{2,4}-\d{2,4}$/.test(name.trim());
-      const isMain = name.trim().toLowerCase() === 'lead tracker';
-      if (isFY || isMain) {
-        const ws = wb.Sheets[name];
-        const data = XLSX.utils.sheet_to_json(ws, { defval: '' })
-          .map(normalizeLeadRow)
-          .filter(row => row.Sr || row.Date || row['Company Name']);
-        combined = combined.concat(data);
-      }
-    });
-    return combined;
-  }
-
-  // Single sheet logic
-  const data = readExcel('Lead Tracker.xlsx', sheetName) || 
-               readExcel('Lead Tracker.xlsx', 'Lead Tracker') || 
-               readExcel('Lead Tracker.xlsx', null) || 
-               readExcel('leads.xlsx', null);
-
-  return (data || [])
-    .map(normalizeLeadRow)
-    .filter(row => row.Sr || row.Date || row['Company Name']);
 }
 
 app.get('/api/sheet-csv', async (req, res) => {
