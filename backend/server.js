@@ -1382,7 +1382,9 @@ app.patch('/api/rfqs/bulk-update', (req, res) => {
     const status = String((req.body && req.body.status) || '').trim();
     if (!ids.length || !status) return res.status(400).json({ error: 'ids and status required' });
     let updated = 0;
-    ids.forEach(id => { if (leadDb.updateIncomingRfq(id, { status })) updated++; });
+    // "Moved to tracker" must really put the RFQ in the tracker, not only change its label
+    const apply = id => status === 'MOVED_TO_TRACKER' ? leadDb.acceptIncomingRfq(id) : leadDb.updateIncomingRfq(id, { status });
+    ids.forEach(id => { if (apply(id)) updated++; });
     res.json({ success: true, updated });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1474,9 +1476,9 @@ app.post('/api/rfqs/pending', (req, res) => {
 
 app.post('/api/rfqs/pending/:id/accept', (req, res) => {
   try {
-    const created = leadDb.acceptIncomingRfq(req.params.id, req.body || {});
-    if (!created) return res.status(404).json({ error: 'Incoming RFQ not found' });
-    res.json({ success: true, lead: created });
+    const result = leadDb.acceptIncomingRfq(req.params.id, req.body || {});
+    if (!result) return res.status(404).json({ error: 'Incoming RFQ not found' });
+    res.json({ success: true, ...result });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

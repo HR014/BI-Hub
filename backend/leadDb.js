@@ -344,6 +344,7 @@ function updateLead(idOrSr, updates, fy) {
 
   db.leads[idx] = merged;
   saveDb(db);
+  syncLeadsToRfqs([merged], updates);
   return merged;
 }
 
@@ -1017,15 +1018,21 @@ function bulkUpdateLeads(ids, updates) {
   const idSet = new Set(ids.map(String));
   const db = loadDb();
   let updated = 0;
+  const changed = [];
   const now = new Date().toISOString();
   db.leads = db.leads.map(l => {
     if (idSet.has(String(l.id)) || idSet.has(`${l.FY}_${l.Sr}`)) {
       updated++;
-      return { ...l, ...updates, updatedAt: now };
+      const next = { ...l, ...updates, updatedAt: now };
+      changed.push(next);
+      return next;
     }
     return l;
   });
-  if (updated > 0) saveDb(db);
+  if (updated > 0) {
+    saveDb(db);
+    syncLeadsToRfqs(changed, updates);
+  }
   return { updated };
 }
 
@@ -1177,6 +1184,34 @@ function findDuplicateLead(payload = {}) {
   return (db.leads || []).find(l => normalizeRfqFingerprint(l) === fp) || null;
 }
 
+// Details that an RFQ and its lead share. The lead's status is not one of them: once the
+// lead exists, its status is managed only on Lead Tracker / Lead Register.
+const RFQ_LEAD_FIELDS = ['Company Name', 'Contact Person', 'Phone', 'Email', 'Location', 'State', 'Product Type',
+  'Capacity / Specs', 'Lead Source', 'Lead Owner', 'Date', 'Remarks', 'rfqDetails'];
+
+// The lead that already belongs to this RFQ: the linked one, or one with the same details.
+function findLeadForRfq(item) {
+  const linked = item.movedLeadId && loadDb().leads.find(l => l.id === item.movedLeadId);
+  return linked || findDuplicateLead(item);
+}
+
+// A lead was edited: show the same details on its RFQ.
+function syncLeadsToRfqs(leads, updates) {
+  const fields = RFQ_LEAD_FIELDS.filter(f => updates[f] !== undefined);
+  if (!fields.length) return;
+  const byId = new Map(leads.map(l => [l.id, l]));
+  const items = loadInbox();
+  let changed = false;
+  items.forEach(item => {
+    const lead = item.movedLeadId && byId.get(item.movedLeadId);
+    if (!lead) return;
+    fields.forEach(f => { item[f] = lead[f]; });
+    item.updatedAt = lead.updatedAt;
+    changed = true;
+  });
+  if (changed) saveInbox(items);
+}
+
 function getAllIncomingRfqs() {
   return loadInbox();
 }
@@ -1219,23 +1254,36 @@ function acceptIncomingRfq(id, overrides = {}) {
   const preservedStatus = String(
     overrides['Inquiry Status'] || item['Inquiry Status'] || item.inquiryStatus || 'QUOTATION REQ.'
   ).trim() || 'QUOTATION REQ.';
-  const created = addLead({
-    ...item,
-    ...overrides,
-    'Inquiry Status': preservedStatus
-  });
+  // An RFQ gives one lead only. RFQs from SALES_1 / SALES_2 are added to the tracker when they
+  // are submitted, so confirming one links it to that lead instead of adding it again.
+  const existing = findLeadForRfq(item);
+  let lead;
+  if (existing) {
+    const blanks = {};
+    RFQ_LEAD_FIELDS.forEach(f => { if (!existing[f] && item[f]) blanks[f] = item[f]; });
+    lead = Object.keys(blanks).length ? updateLead(existing.id, blanks, existing.FY) : existing;
+  } else {
+    lead = addLead({
+      ...item,
+      ...overrides,
+      updatedAt: undefined,
+      'Inquiry Status': preservedStatus
+    });
+  }
   items[idx].status = 'MOVED_TO_TRACKER';
-  items[idx].movedLeadId = created.id;
+  items[idx].movedLeadId = lead.id;
   items[idx].movedAt = new Date().toISOString();
   saveInbox(items);
-  return created;
+  return { lead, merged: Boolean(existing) };
 }
 
 function dismissIncomingRfq(id) {
   const items = loadInbox();
   const idx = items.findIndex(i => i.id === id);
   if (idx === -1) return false;
-  items[idx].status = 'DISMISSED';
+  // Clearing the notice of an RFQ that is already in the tracker does not reject the RFQ.
+  const inTracker = items[idx].autoMovedToLead && loadDb().leads.some(l => l.id === items[idx].movedLeadId);
+  items[idx].status = inTracker ? 'MOVED_TO_TRACKER' : 'DISMISSED';
   saveInbox(items);
   return true;
 }
@@ -1246,12 +1294,24 @@ function updateIncomingRfq(id, updates = {}) {
   if (idx === -1) return null;
   const clean = { ...updates };
   delete clean.id;
+  const before = items[idx];
   items[idx] = {
-    ...items[idx],
+    ...before,
     ...clean,
     updatedAt: new Date().toISOString()
   };
+  // Looked up from the details before this edit, so an RFQ whose linked lead was deleted as a
+  // duplicate finds the lead that was kept.
+  const lead = before.movedLeadId && findLeadForRfq(before);
+  if (lead) items[idx].movedLeadId = lead.id;
   saveInbox(items);
+
+  // Details changed on the RFQ are changed on its lead too, so every page shows the same.
+  const forLead = {};
+  RFQ_LEAD_FIELDS.forEach(f => {
+    if (clean[f] !== undefined && JSON.stringify(clean[f]) !== JSON.stringify(before[f])) forLead[f] = clean[f];
+  });
+  if (lead && Object.keys(forLead).length) updateLead(lead.id, forLead);
   return items[idx];
 }
 

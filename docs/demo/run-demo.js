@@ -637,11 +637,14 @@ app.post('/api/rfqs/pending', (req, res) => {
 app.post('/api/rfqs/pending/:id/accept', (req, res) => {
   const item = DEMO_INCOMING_RFQS.find(i => i.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'Incoming RFQ not found' });
-  item.status = 'ACCEPTED';
+  item.status = 'MOVED_TO_TRACKER';
+  const existing = DEMO_LEADS.find(l => l.id === item.movedLeadId);
+  if (existing) return res.json({ success: true, lead: existing, merged: true });
   const sr = nextLeadSr();
   const lead = { id: `D_${sr}`, Sr: sr, FY: '2026-2027', ...item, 'Inquiry Status': 'QUOTATION REQ.' };
   DEMO_LEADS.unshift(lead);
-  res.json({ success: true, lead });
+  item.movedLeadId = lead.id;
+  res.json({ success: true, lead, merged: false });
 });
 app.post('/api/rfqs/pending/:id/dismiss', (req, res) => {
   const item = DEMO_INCOMING_RFQS.find(i => i.id === req.params.id);

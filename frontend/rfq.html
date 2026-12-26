@@ -261,7 +261,9 @@ function applyFilters() {
     } else if (r.status === 'DISMISSED') {
       badge = '<span class="badge b-high">✖ DISMISSED</span>';
     } else {
-      badge = '<span class="badge b-prog">🔔 PENDING</span>';
+      badge = r.autoMovedToLead
+        ? '<span class="badge b-prog" title="Already in the Lead Sheet. Confirm it to clear the notice.">🔔 IN LEAD SHEET, TO CONFIRM</span>'
+        : '<span class="badge b-prog">🔔 PENDING</span>';
     }
 
     const rowKey = String(r.id || r['Sr no'] || '');
@@ -278,7 +280,7 @@ function applyFilters() {
         <div style="display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
           <button type="button" class="btn-sm" style="border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.12);" onclick="editRfqItem(${idx})" title="Edit RFQ" aria-label="Edit RFQ">✏️</button>
           <button type="button" class="btn-sm" style="border-color:rgba(99,102,241,0.55);background:rgba(99,102,241,0.12);" onclick="printRfqItem(${idx})" title="View / Print RFQ PDF" aria-label="View / Print RFQ PDF">🖨️</button>
-          ${(r.status !== 'MOVED_TO_TRACKER' && canMergeLead) ? `<button type="button" class="btn-sm" style="border-color:rgba(16,185,129,0.45);color:var(--positive-ink);font-weight:700;" onclick="moveRfqToTracker('${esc(r.id)}')" title="Merge / Move to Lead Sheet as NEW">➡️ Merge to Lead</button>` : ''}
+          ${(r.status !== 'MOVED_TO_TRACKER' && canMergeLead) ? `<button type="button" class="btn-sm" style="border-color:rgba(16,185,129,0.45);color:var(--positive-ink);font-weight:700;" onclick="moveRfqToTracker('${esc(r.id)}')" title="${r.autoMovedToLead ? 'Confirm this RFQ. Its lead is already in the Lead Sheet.' : 'Merge into the Lead Sheet'}">${r.autoMovedToLead ? '✅ Confirm' : '➡️ Merge to Lead'}</button>` : ''}
           ${(r.status === 'PENDING' && canManage) ? `<button type="button" class="btn-sm" style="border-color:rgba(245,158,11,0.45);color:var(--amber);" onclick="dismissRfqItem('${esc(r.id)}')" title="Dismiss">✖ Dismiss</button>` : ''}
           ${canManage ? `<button type="button" class="btn-sm" style="border-color:rgba(239,68,68,0.45);color:var(--negative-ink);" onclick="deleteRfqItem('${esc(r.id)}')" title="Delete RFQ">🗑️</button>` : ''}
         </div>
@@ -326,8 +328,10 @@ async function moveRfqToTracker(id) {
     if (typeof showRfqStatusPopup === 'function') {
       const st = (data.lead && data.lead['Inquiry Status']) || 'NEW';
       showRfqStatusPopup({
-        title: 'Merged to Lead Sheet!',
-        subtitle: `Lead Sr #${data.lead && data.lead.Sr ? data.lead.Sr : ''} created under ${st} status in Lead Tracker & Lead Register.`,
+        title: data.merged ? 'RFQ Confirmed!' : 'Merged to Lead Sheet!',
+        subtitle: data.merged
+          ? `Linked to its existing Lead Sr #${data.lead.Sr} (${st}). No second lead was added.`
+          : `Lead Sr #${data.lead && data.lead.Sr ? data.lead.Sr : ''} created under ${st} status in Lead Tracker & Lead Register.`,
         company: data.lead && data.lead['Company Name'],
         product: data.lead && data.lead['Product Type'],
         specs: data.lead && data.lead['Capacity / Specs']
@@ -455,6 +459,17 @@ setTimeout(() => {
 }, 150);
 
 loadRfqs();
+
+// Show changes made on other pages or PCs without a manual refresh. Waits while rows are
+// ticked or the page was used in the last 10 seconds, so nobody loses what they are doing.
+let lastUsedAt = 0;
+['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { lastUsedAt = Date.now(); }, true));
+function autoRefresh() {
+  const busy = Date.now() - lastUsedAt < 10000 || document.querySelector('.rfq-row-chk:checked');
+  if (!document.hidden && !busy) loadRfqs();
+}
+setInterval(autoRefresh, 30000);
+document.addEventListener('visibilitychange', autoRefresh);
 </script>
 </body>
 </html>

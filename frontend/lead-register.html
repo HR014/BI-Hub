@@ -1248,6 +1248,17 @@ for (const id of ['fFrom', 'fTo']) {
   if (activityParams.has(id)) document.getElementById(id).value = activityParams.get(id);
 }
 loadData();
+
+// Show changes made on other pages or PCs without a manual refresh. Waits while rows are
+// ticked or the page was used in the last 10 seconds, so nobody loses what they are doing.
+let lastUsedAt = 0;
+['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { lastUsedAt = Date.now(); }, true));
+function autoRefresh() {
+  const busy = Date.now() - lastUsedAt < 10000 || document.querySelector('.row-chk:checked');
+  if (!document.hidden && !busy) loadData();
+}
+setInterval(autoRefresh, 30000);
+document.addEventListener('visibilitychange', autoRefresh);
 </script>
 
 <!-- UPLOAD EXCEL LEADS MODAL -->
