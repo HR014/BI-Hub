@@ -71,6 +71,7 @@ Welcome to the **Malgudi BI Hub** and **Malgudi ERP Core Platform**. This guide 
 2. Click **Email / Share**:
    - Click **`Save PDF`** (saves with standard filename e.g. `630-CUSTOMER-SGEOT-14-Dec-26.pdf`).
    - Click **`Auto-Attach PDF & Open Outlook Draft`** — opens Outlook on **your own PC** with To/CC/BCC, Subject, and Body pre-filled.
+   - Click **`📝 Download Word`** for an editable Word copy. Each page keeps its border, letterhead and footer.
    - Click **`Mark as Shared`** — marks the quotation `SENT` in ERP and automatically updates the matching lead(s) in BI Hub to **`QUOTATION SHARED`** with date and value.
 
 ---

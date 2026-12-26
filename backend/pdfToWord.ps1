@@ -11,6 +11,10 @@ try {
   $word.DisplayAlerts = 0
   $word.AutomationSecurity = 3
   $doc = $word.Documents.Open($In, $false, $true, $false)
+  # Word sometimes places table text left of its cell, which hides the first letter.
+  foreach ($table in $doc.Tables) {
+    foreach ($p in $table.Range.Paragraphs) { if ($p.LeftIndent -lt 0 -and $p.FirstLineIndent -ge 0) { $p.LeftIndent = 0; $p.RightIndent = 0 } }
+  }
   $doc.SaveAs2($Out, 16)
   $doc.Close([ref]0)
 } finally {
