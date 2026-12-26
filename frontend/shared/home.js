@@ -53,41 +53,11 @@ function getCurrentFY() {
   return month >= 4 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 }
 
-async function fetchSalesSummary() {
-  const fy = getCurrentFY();
-  const id = MALGUDI.SALES_SHEET_ID;
-  // Tab mapping for current FY
-  const tabs = { '2024-2025': { mce: 'MCE-24-25', ma: 'MA-24-25' }, '2025-2026': { mce: 'MCE-25-26', ma: 'MA-25-26' } };
-  const t = tabs[fy] || tabs['2025-2026'];
-  
-  try {
-    const [mce, ma] = await Promise.all([
-      fetch(`https://opensheet.elk.sh/${id}/${encodeURIComponent(t.mce)}`).then(r => r.json()),
-      fetch(`https://opensheet.elk.sh/${id}/${encodeURIComponent(t.ma)}`).then(r => r.json())
-    ]);
-    
-    const clean = (val) => parseFloat(String(val||'0').replace(/[^\d.-]/g, '')) || 0;
-    const now = new Date().toISOString().slice(0, 7); // YYYY-MM
-
-    let monthRev = 0, fyRev = 0, count = 0;
-    [...mce, ...ma].forEach(r => {
-      const rev = clean(r.Revenue);
-      fyRev += rev;
-      count++;
-      // Simplistic date check from Tally export format if available, or skip
-      if (r.Date && r.Date.includes(new Date().toLocaleString('en-IN', {month:'short'}))) monthRev += rev;
-    });
-
-    return { fyRev, monthRev, count };
-  } catch(e) {
-    console.warn('Sales fetch failed:', e);
-    return { fyRev: 0, monthRev: 0, count: 0 };
-  }
-}
-
 // ── STAFF FILTER BAR (Period · State · Product · Owner · Source · Status) ──
 // The figures and charts below use only the leads that pass these filters, matched the
-// same way as on Lead Tracker. "Won (Month)" comes from the Sales sheet and is not filtered.
+// same way as on Lead Tracker, and are added up by the same rules, so both pages agree.
+const homeOrderValue = l => parseVal(l['Order Value'] || l['Expected Order Value']);  // won orders
+const homeQuoteValue = l => parseVal(l['Expected Order Value'] || l['Order Value']);  // pipeline
 let _homeLeads = [];
 let _homeLoaded = false;
 
@@ -153,18 +123,27 @@ function homePeriodLabel() {
 function applyFilters() { if (_homeLoaded) renderHome(); }
 function renderCharts() { applyFilters(); }
 
+// Projects not yet completed, counted as on the Projects page. Not affected by the filter bar.
+async function loadHomeProjects() {
+  if (!['projects', 'sales', 'design'].some(page => getAllowedPages().includes(page))) return;
+  try {
+    const res = await fetch(`${MALGUDI.API}/projects`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const { items = [] } = await res.json();
+    const completed = p => p.workflowPhase === 'Closed'
+      || ['COMPLETED', 'DELIVERED', 'DISPATCHED'].includes(String(p.status || '').trim().toUpperCase());
+    setV('h-proj', items.filter(p => !completed(p)).length);
+  } catch (e) { console.warn('Projects count not loaded:', e.message); }
+}
+
 async function loadHome() {
+  loadHomeProjects();
   // 1. Fetch Data
-  const [leadResp, sales] = await Promise.all([
-    fetchData('leads', 'limit=2000'),
-    fetchSalesSummary()
-  ]);
+  const leadResp = await fetchData('leads', `year=${encodeURIComponent(getCurrentFY())}&limit=10000`);
 
   _homeLeads = (leadResp && leadResp.data) ? leadResp.data : [];
   const src = leadResp ? (leadResp.source || 'api') : 'sample';
   updateSyncStatus(src);
-  setV('h-rev-month', fmtINR(sales.monthRev)); // Actual Sales this month
-  setV('h-won-month', sales.count);           // Actual Invoice Count
 
   populateHomeFilters(_homeLeads);
   _homeLoaded = true;
@@ -175,16 +154,20 @@ function renderHome() {
   // 2. Process Leads (those passing the filter bar)
   const fyLeads = homeFilteredLeads();
 
-  const won     = fyLeads.filter(l => homeStage(l) === 'WIN' || /^(win|won|order won|po received|confirmed|accepted)$/i.test(l['Inquiry Status']||''));
-  const wonAmt  = won.reduce((s,l) => s + parseVal(l['Expected Order Value']), 0);
-  const pipeAmt = fyLeads.reduce((s,l) => s + parseVal(l['Expected Order Value']), 0);
+  const won     = fyLeads.filter(l => homeStage(l) === 'WIN');
+  const wonAmt  = sumUniqueOrderValue(won, homeOrderValue);
+  const pipeAmt = sumUniqueQuoteValue(fyLeads, homeQuoteValue);
+  const thisMonth = homeYmd(new Date()).slice(0, 7);
+  const wonMonth = won.filter(l => homeYmd(l['PO Date']).startsWith(thisMonth));
   const convPct = fyLeads.length ? ((won.length / fyLeads.length)*100).toFixed(1) : 0;
 
   // 3. Update KPIs
   setV('h-leads', fyLeads.length);
   setV('h-won', fmtINR(wonAmt));
   setV('h-rev', fmtINR(pipeAmt));
-  setV('h-conv', convPct + '%');
+  setV('h-conv', convPct + '% conv.');
+  setV('h-rev-month', fmtINR(sumUniqueOrderValue(wonMonth, homeOrderValue)));
+  setV('h-won-month', wonMonth.length);
 
   document.getElementById('h-leads-d').textContent = homePeriodLabel();
 
@@ -193,7 +176,7 @@ function renderHome() {
 
   // Revenue trend (Pipeline)
   const monthly = {};
-  fyLeads.forEach(l => { const k = monthKey(l['Date']); if(k) monthly[k] = (monthly[k]||0)+parseVal(l['Expected Order Value']); });
+  fyLeads.forEach(l => { const k = monthKey(l['Date']); if(k) monthly[k] = (monthly[k]||0)+homeQuoteValue(l); });
   const sm = sortMonths(monthly);
   mkChart('c-home-rev', {
     type:'line',
@@ -203,8 +186,8 @@ function renderHome() {
   });
 
   // Funnel bar
-  const quots = fyLeads.filter(l => l['Quotation No'] && String(l['Quotation No']).trim()).length;
-  const lost  = fyLeads.filter(l => /lost|rejected/i.test(l['Inquiry Status']||'')).length;
+  const quots = fyLeads.filter(l => !isDirectQuoteReference(l) && LeadStages.shared(l)).length;
+  const lost  = fyLeads.filter(l => homeStage(l) === 'LOST').length;
   mkChart('c-home-funnel', {
     type:'bar',
     data:{labels:['Inquiry','Quotation','Won','Lost'],
