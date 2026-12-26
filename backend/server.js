@@ -28,6 +28,7 @@ const projectsDb = require('./projectsDb');
 const hubUsersDb = require('./hubUsersDb');
 const localWorkbooks = require('./localWorkbooks');
 const hubAuth = require('./hubAuth');
+const { getPriceCatalog } = require('./priceCatalog');
 require('dotenv').config();
 
 const app  = express();
@@ -1239,6 +1240,15 @@ app.post('/api/admin/quotation-folders/sync', async (req, res) => {
 app.get('/api/jib-cost-estimate', (req, res) => {
   try {
     res.json({ success: true, ...estimateJibCost(req.query) });
+  } catch (err) {
+    res.status(err.status || 500).json({ success: false, error: err.message });
+  }
+});
+
+// Carl Stahl spare part and hoist prices for service quotations (private, sign-in needed)
+app.get('/api/price-catalog', (req, res) => {
+  try {
+    res.json({ success: true, ...getPriceCatalog() });
   } catch (err) {
     res.status(err.status || 500).json({ success: false, error: err.message });
   }

@@ -3,7 +3,8 @@
  * Run it with "Refresh Sales Data.bat". It only READS the hub data and Lead Tracker.xlsx.
  * It rebuilds: main report, FY and monthly reports, Month_Wise_Summary.xlsx and the figures in the mail.
  * The files it replaces are first copied to "Old versions\<date time>". Nothing is mailed.
- * Usage: node refresh-sales-data.js [output folder]
+ * Usage: node refresh-sales-data.js [output folder] [--as-on=YYYY-MM-DD]
+ * Without a folder it uses Downloads\SALES DATA, or Downloads\SD if only that one exists.
  */
 const fs = require('fs'), path = require('path'), os = require('os');
 const HUB = path.join(__dirname, '..', 'backend');
@@ -14,10 +15,12 @@ const gen = require(path.join(HUB, 'reportGenerator.js'));
 
 const CUR = '2026-2027', OLD = '2025-2026';          // financial years as named in the hub
 const MAX_VALUE = 1e9;                                // one quotation above Rs 100 Cr is a typing error: left out, and reported
-const OUT = path.resolve(process.argv[2] || path.join(os.homedir(), 'Downloads', 'SALES DATA'));
+const args = process.argv.slice(2), AS_ON = (args.find(a => /^--as-on=\d{4}-\d\d-\d\d$/.test(a)) || '').slice(8);
+const DL = path.join(os.homedir(), 'Downloads'), DEFAULT = ['SALES DATA', 'SD'].map(n => path.join(DL, n)).find(p => fs.existsSync(p)) || path.join(DL, 'SALES DATA');
+const OUT = path.resolve(args.find(a => !a.startsWith('--')) || DEFAULT);
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const now = new Date(), p2 = n => String(n).padStart(2, '0');
-const TODAY = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;
+const TODAY = AS_ON || `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;
 const parts = d => d.split('-').map(Number);
 const dLong = d => { const [y, m, n] = parts(d); return `${n} ${MON[m - 1]} ${y}`; };
 const dShort = d => { const [y, m, n] = parts(d); return `${n} ${MON[m - 1].slice(0, 3)} ${y}`; };

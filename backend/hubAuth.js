@@ -35,7 +35,7 @@ const RULES = [
   rule('POST', '/leads/(bulk-delete|sync|import-excel|import-excel/undo)', LEADS),
   rule('POST', `/leads/${ID}/assign-project`, [...LEADS, 'projects']),
   rule('GET POST PATCH', '/leads(/.+)?', LEADS_AND_SERVICE),
-  rule('GET', '/(erp/leads|quotations/unlinked|reminders/.+|sheet-csv|jib-cost-estimate)', LEADS_AND_SERVICE),
+  rule('GET', '/(erp/leads|quotations/unlinked|reminders/.+|sheet-csv|jib-cost-estimate|price-catalog)', LEADS_AND_SERVICE),
   rule('POST', '/(quotations/save-pdf|reports/leads)', LEADS_AND_SERVICE),
   rule('GET POST PATCH DELETE', '/rfqs?(/.+)?', LEADS_AND_SERVICE),
 
@@ -54,7 +54,7 @@ const RULES = [
 const ERP_RULES = [
   rule('GET POST', '/leads'),
   rule('PATCH', `/leads/${ID}`),
-  rule('GET', '/(sales|jib-cost-estimate|admin/quotation-folders(/list|/view)?)'),
+  rule('GET', '/(sales|jib-cost-estimate|price-catalog|admin/quotation-folders(/list|/view)?)'),
   rule('POST', '/(rfq/upload-parse|quotations/save-pdf|admin/quotation-folders/parse-(file|upload))')
 ];
 const ERP_ADMIN_RULES = [rule('POST', '/admin/quotation-folders(/sync)?')];

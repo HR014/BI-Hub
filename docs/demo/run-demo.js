@@ -846,6 +846,18 @@ app.patch('/api/project-planning/:id', (req, res) => {
 app.post('/api/project-planning/bulk', (req, res) => res.json({ count: 0 }));
 app.get('/api/project-workflow', (req, res) => res.json({ projects: DEMO_PROJECTS }));
 
+// Fictional parts and prices only: the real price list stays on the office PC
+const DEMO_PRICE_CATALOG = {
+  source: 'Demo price list', priceDate: '2026-12-01',
+  items: [
+    { id: 'SP9001', kind: 'spare', code: 'DEMO 10 - BRK 001', name: 'Brake Coil Assembly', types: ['Demo Chain Hoist'], models: ['DEMO 10'], make: 'Demo', info: '', hsn: '84311090', price: 1000, stock: 'In Stock', days: 7, photo: '', note: '', options: [['Motor Make', [['Make A', 0], ['Make B', 500], ['Make C', -200]]]] },
+    { id: 'SP9002', kind: 'spare', code: 'DEMO 10 - CHN 002', name: 'Load Chain', types: ['Demo Chain Hoist'], models: ['DEMO 10', 'DEMO 20'], make: 'Demo', info: '5 x 15', hsn: '84311090', price: 2000, stock: 'In Stock', days: 7, photo: '', note: '', options: [['Height of Lift', [['3m', 0], ['6m', 900]]]] },
+    { id: 'SP9003', kind: 'spare', code: 'DEMO 20 - PND 003', name: '4 Way Pendant Assembly', types: ['Demo Chain Hoist'], models: ['DEMO 20'], make: 'Demo', info: '', hsn: '84311090', price: 3000, stock: 'Out of Stock', days: 7, photo: '', note: 'Demo note: confirm the cable length.', options: [] },
+    { id: 'H901', kind: 'hoist', code: 'DEMO 10', name: '1000Kg Electric Chain Hoist - Single Fall (DEMO 10)', types: ['Demo Chain Hoist'], models: ['DEMO 10'], make: 'Demo', info: '1000Kg', hsn: '84251910', price: 50000, stock: '', days: 30, photo: '', note: '', options: [['Mounting', [['Hook', 0], ['Trolley', 5000]]], ['Travel', [['None', 0], ['Motorised', 7000]]]], blocked: [['Mounting', 'Hook', 'Travel', 'Motorised']] }
+  ]
+};
+app.get('/api/price-catalog', (req, res) => res.json({ success: true, ...DEMO_PRICE_CATALOG }));
+
 app.get('/api/services', (req, res) => {
   const svc = DEMO_LEADS.filter(l => l['Product Type'] === 'Service').map(l => ({
     Date: l.Date, Company: l['Company Name'], Service: l['Capacity / Specs'], Status: l['Inquiry Status'], Value: l['Quotation Shared Value'] || 0

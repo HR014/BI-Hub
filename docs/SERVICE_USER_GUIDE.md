@@ -54,3 +54,13 @@ Welcome to the **Service Module** in **Malgudi BI Hub** and **Malgudi ERP Core P
 - Submitting a new Service RFQ on **`services.html`** immediately displays the **Service RFQ Saved [Sr #...]** confirmation popup and refreshes the register.
 - Every Service user can update their own password anytime using **Password** in the BI Hub header or **🔑 Password** in the ERP header.
 - Use **`📄 PDF`** to open the original PDF directly from the Service folder, **`🧹 Remove Duplicates`** if a synced file overlaps an existing sequence, and Search / Status / Date filters to track pending drafts.
+
+## Spare parts and hoist prices
+
+1. Open **Services → Spare Parts & Hoists**. Choose the hoist model or type a part name or number.
+2. Select the choices, for example motor make or height of lift, enter the quantity and press **Add**.
+3. Choose the service RFQ, or leave **New quotation**, and press **Prepare quotation in ERP**.
+
+Prices are Carl Stahl website prices on the date shown, without margin. The ERP adds the margin last used on that PC.
+
+To load new prices, replace the workbook in `Carl Stahl Price Lists` beside this project and run `node scripts/import-price-lists.js` in this folder. This writes `backend/data/price_catalog.json`, which is private and never committed. No restart is needed.

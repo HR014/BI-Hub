@@ -36,6 +36,7 @@
   <a href="services.html?view=all" data-svc-view="all" class="active">All (Dashboard + RFQs)</a>
   <a href="services.html?view=dashboard" data-svc-view="dashboard">📊 Service Dashboard</a>
   <a href="services.html?view=rfqs" data-svc-view="rfqs">📋 Service RFQs (One-Shot)</a>
+  <a href="services.html?view=spares" data-svc-view="spares">🔩 Spare Parts &amp; Hoists</a>
 </nav>
 <section id="serviceDashboard" aria-label="Service Dashboard" style="margin-bottom:18px;">
   <div class="kpi-grid">
@@ -53,6 +54,7 @@
   </div>
 </section>
 <section class="tbl-card" id="serviceRFQs" aria-label="Service quotations"></section>
+<section class="tbl-card" id="spareParts" aria-label="Spare parts and hoist prices" hidden></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
@@ -64,8 +66,13 @@ buildNav('services');
   const rfqs = document.getElementById('serviceRFQs');
   if (v === 'dashboard') { if (rfqs) rfqs.hidden = true; }
   else if (v === 'rfqs') { if (dash) dash.hidden = true; }
+  else if (v === 'spares') {
+    dash.hidden = rfqs.hidden = document.querySelector('.filter-bar').hidden = true;
+    document.getElementById('spareParts').hidden = false;
+  }
 })();
 startCountdown(30, c => setV('cdown',c), ()=>{});
 </script>
 <script src="shared/service-rfqs.js?v=20261214b"></script>
+<script src="shared/spare-parts.js?v=20261226a"></script>
 </body></html>
